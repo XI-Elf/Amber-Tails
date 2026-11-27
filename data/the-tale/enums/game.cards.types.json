@@ -1,1034 +1,1110 @@
 {
  "CARD": [
   {
-   "name": {
+   "name": "горсть монет",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddGold(base=1000, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "увесистый кошель",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddGold(base=1000, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "сундучок на счастье",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddGold(base=1000, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "альтернатива",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeAbilitiesChoices()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(3, 'RESET_ABILITIES')]"
    }
   },
   {
-   "name": {
+   "name": "фея-мастерица",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.RepairRandomArtifact()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(3, 'REPAIR_ALL_ARTIFACTS')]"
    }
   },
   {
-   "name": {
+   "name": "благословение Великого Творца",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.RepairAllArtifacts()"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "другие заботы",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.CancelQuest()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(2, 'STOP_IDLENESS', new_cards_number=1)]"
    }
   },
   {
-   "name": {
+   "name": "внезапная находка",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetArtifact(type=0)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "полезный подарок",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetArtifact(type=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "редкое приобретение",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetArtifact(type=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "дар Хранителя",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetArtifact(type=3)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "длань Смерти",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.InstantMonsterKill()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(2, 'HEAL_COMPANION_COMMON', new_cards_number=1)]"
    }
   },
   {
-   "name": {
+   "name": "неразменная монета",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.KeepersGoods(base=1, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "волшебный горшочек",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.KeepersGoods(base=1, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "скатерть самобранка",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.KeepersGoods(base=1, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "несметные богатства",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.KeepersGoods(base=1, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "рог изобилия",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.KeepersGoods(base=1, level=5)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "удачная мысль",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddExperience(base=50, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "чистый разум",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddExperience(base=50, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "неожиданные осложнения",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddExperience(base=50, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "слово Гзанзара",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddExperience(base=50, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "новые обстоятельства",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=5)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "специальная операция",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "слово Дабнглана",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "благословение Дабнглана",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "телепорт",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ShortTeleport()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(3, 'LONG_TELEPORT')]"
    }
   },
   {
-   "name": {
+   "name": "ТАРДИС",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
-    "code": "UNCOMMON"
-   },
    "text": {
-    "code": "effects.LongTeleport()"
-   },
-   "availability": []
-  },
-  {
-   "name": {
-    "code": "FOR_ALL"
-   },
-   "value": {
     "code": "UNCOMMON"
-   },
-   "text": {
-    "code": "effects.SharpRandomArtifact()"
    },
    "availability": {
+    "code": "effects.LongTeleport()"
+   },
+   "rarity": []
+  },
+  {
+   "name": "волшебное точило",
+   "value": {
+    "code": "FOR_ALL"
+   },
+   "text": {
+    "code": "UNCOMMON"
+   },
+   "availability": {
+    "code": "effects.SharpRandomArtifact()"
+   },
+   "rarity": {
     "code": "[reactors.Special(3, 'SHARP_ALL_ARTIFACTS')]"
    }
   },
   {
-   "name": {
+   "name": "суть вещей",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.SharpAllArtifacts()"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "обычный спутник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetCompanion(rarity=companions_relations.RARITY.COMMON)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "необычный спутник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetCompanion(rarity=companions_relations.RARITY.UNCOMMON)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "редкий спутник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetCompanion(rarity=companions_relations.RARITY.RARE)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "эпический спутник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetCompanion(rarity=companions_relations.RARITY.EPIC)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "легендарный спутник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.GetCompanion(rarity=companions_relations.RARITY.LEGENDARY)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2()]"
    }
   },
   {
-   "name": {
+   "name": "благословение Гзанзара",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddExperience(base=50, level=5)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "новый путь",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.ResetAbilities()"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "четыре стороны",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ReleaseCompanion()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(3, 'FREEZE_COMPANION')]"
    }
   },
   {
-   "name": {
+   "name": "передышка",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.HealCompanion(base=15, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "подорожник",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.HealCompanion(base=15, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "священный мёд",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.HealCompanion(base=15, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "молодильное яблоко",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.HealCompanion(base=15, level=4)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "скрытый потенциал",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.UpgradeArtifact()"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "туз в рукаве",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=1)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "новая цель",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeItemOfExpenditure()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2()]"
    }
   },
   {
-   "name": {
+   "name": "свежий взгляд",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangePreference()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2()]"
    }
   },
   {
-   "name": {
+   "name": "сомнения",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHabit(base=10, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "прозрение",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHabit(base=10, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "откровение",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHabit(base=10, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "когнитивный диссонанс",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHabit(base=10, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "экзистенциальный кризис",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHabit(base=10, level=5)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2()]"
    }
   },
   {
-   "name": {
+   "name": "братство",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.CreateClan()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(1, 'QUEST_FOR_EMISSARY', new_cards_number=9)]"
    }
   },
   {
-   "name": {
+   "name": "клад",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddGold(base=1000, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "фарт",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddGold(base=1000, level=5)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "отгул",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.FreezeCompanion()"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "наставление",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddCompanionExpirence(base=10, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(2, 'HEAL_COMPANION_COMMON', new_cards_number=1), reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "совместная тренировка",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddCompanionExpirence(base=10, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "товарищество",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddCompanionExpirence(base=10, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "единство",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddCompanionExpirence(base=10, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "синхронизация",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddCompanionExpirence(base=10, level=5)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "удачный поворот",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveCommonCards(base=1, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "колесо фортуны",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveCommonCards(base=1, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "белая полоса",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveCommonCards(base=1, level=4)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "прядь Кайроса",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveCommonCards(base=1, level=5)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "тишина",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "UNCOMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveStability(base=0.01, level=1)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "спокойствие",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveStability(base=0.01, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "проповедь",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveStability(base=0.01, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "Adeptus Arbites",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.GiveStability(base=0.01, level=4)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "взмах бабочки",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.ChangeHistory()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Same2()]"
    }
   },
   {
-   "name": {
+   "name": "дебют",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=3)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "миттельшпиль",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=2)"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Simple3()]"
    }
   },
   {
-   "name": {
+   "name": "эндшпиль",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "LEGENDARY"
    },
-   "text": {
+   "availability": {
     "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=1)"
    },
-   "availability": []
+   "rarity": []
   },
   {
-   "name": {
+   "name": "гильдейские дела",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.QuestForEmissary()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.SameEqual2(), reactors.Special(2, 'STOP_IDLENESS', new_cards_number=1), reactors.Special(9, 'CREATE_CLAN', new_cards_number=1)]"
    }
   },
   {
-   "name": {
+   "name": "снова в путь",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.StopIdleness()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.Special(2, 'QUEST_FOR_EMISSARY', new_cards_number=1)]"
    }
   },
   {
-   "name": {
+   "name": "общественные дела",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "RARE"
    },
-   "text": {
+   "availability": {
     "code": "effects.QuestForPlace()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.SameEqual2(), reactors.Special(3, 'QUEST_FOR_PERSON', new_cards_number=1)]"
    }
   },
   {
-   "name": {
+   "name": "личные дела",
+   "value": {
     "code": "FOR_PREMIUMS"
    },
-   "value": {
+   "text": {
     "code": "EPIC"
    },
-   "text": {
+   "availability": {
     "code": "effects.QuestForPerson()"
    },
-   "availability": {
+   "rarity": {
     "code": "[reactors.SameEqual2(), reactors.Special(1, 'QUEST_FOR_PLACE', new_cards_number=3)]"
    }
   },
   {
-   "name": {
+   "name": "регенерация",
+   "value": {
     "code": "FOR_ALL"
    },
-   "value": {
+   "text": {
     "code": "COMMON"
    },
-   "text": {
+   "availability": {
     "code": "effects.Regeneration()"
    },
-   "availability": []
+   "rarity": []
   }
  ]
 }

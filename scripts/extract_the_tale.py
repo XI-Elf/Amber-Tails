@@ -47,7 +47,7 @@ for dirpath, dirs, files in os.walk(TT):
                     for r in st.value.elts:
                         if isinstance(r, (ast.Tuple, ast.List)):
                             vals = [val(e) for e in r.elts]
-                            names = ['name', 'value', 'text'] + cols
+                            names = (['name', 'value'] + cols) if 'text' in cols else (['name', 'value', 'text'] + cols)
                             recs.append({(names[i] if i < len(names) else f'col{i}'): v for i, v in enumerate(vals)})
                     if recs:
                         found[cls.name] = recs; enums_total += len(recs)
