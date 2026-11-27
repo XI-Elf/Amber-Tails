@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Entry = Record<string, string> & { name: string; text: string; author: string; url: string };
-const TITLES = { mobs: "Бестиарий", artifacts: "Артефакты", companions: "Спутники" } as const;
+const TITLES = { mobs: "Бестиарий", artifacts: "Артефакты", companions: "Спутники", abilities: "Способности", cards: "Карты Хранителя", collection: "Коллекция" } as const;
 
 export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
   const [data, setData] = useState<Entry[] | null>(null);
@@ -35,8 +35,8 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
               {open === e.name + e.url && (
                 <div className="lore-body">
                   {extra(kind, e)}
-                  <p className="lore-text">{e.text.replace(/^>\s?/gm, "")}</p>
-                  <p className="muted small">Автор: {e.author || "неизвестен"} · источник: <a href={e.url} target="_blank" rel="noreferrer">«Сказка»</a></p>
+                  {e.text && <p className="lore-text">{e.text.replace(/^>\s?/gm, "")}</p>}
+                  <p className="muted small">{e.author && <>Автор: {e.author} · </>}источник: <a href={e.url || "https://github.com/the-tale/the-tale"} target="_blank" rel="noreferrer">«Сказка»</a></p>
                 </div>
               )}
             </li>
@@ -50,10 +50,14 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
 function meta(kind: string, e: Entry) {
   if (kind === "mobs") return `${e.type} · с ${e.level} ур.`;
   if (kind === "artifacts") return `${e.type} · с ${e.level} ур.`;
+  if (kind === "abilities") return `${e.type} · ${e.active} · ${e.availability}`;
+  if (kind === "cards") return e.type;
+  if (kind === "collection") return `${e.type} · ${e.section}`;
   return `${e.type} · ${e.rarity}`;
 }
 function extra(kind: string, e: Entry) {
   if (kind === "mobs") return <p className="small"><b>Добыча:</b> {e.loot || "—"} · <b>Архетип:</b> {e.archetype}</p>;
   if (kind === "artifacts") return <p className="small"><b>Сила:</b> {e.power} · <b>Выпадает с:</b> {e.mobs || "—"}</p>;
+  if (kind !== "companions") return null;
   return <p className="small"><b>Здоровье:</b> {e.health} · <b>Способности:</b> {e.abilities}</p>;
 }

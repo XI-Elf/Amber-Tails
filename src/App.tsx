@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import {
-  expToNext, gearPower, heroAttack, heroDefense, HELP_COST, MAX_ENERGY, SLOTS,
+  ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  heroAttack, heroDefense, HELP_COST, MAX_ENERGY, RACES, SLOTS,
   type DiaryEntry, type HeroState,
 } from "../api/_lib/engine";
 import Lore from "./Lore";
 
-type Tab = "hero" | "mobs" | "artifacts" | "companions" | "top" | "about";
+type Tab = "hero" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "about";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -32,7 +33,7 @@ export default function App() {
         <nav className="tabs">
           {([
             ["hero", "Герой"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
-            ["companions", "Спутники"], ["top", "Рейтинг"], ["about", "О проекте"],
+            ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"], ["about", "О проекте"],
           ] as [Tab, string][]).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
@@ -44,6 +45,9 @@ export default function App() {
         {tab === "mobs" && <Lore kind="mobs" />}
         {tab === "artifacts" && <Lore kind="artifacts" />}
         {tab === "companions" && <Lore kind="companions" />}
+        {tab === "abilities" && <Lore kind="abilities" />}
+        {tab === "cards" && <Lore kind="cards" />}
+        {tab === "collection" && <Lore kind="collection" />}
         {tab === "top" && <Top />}
         {tab === "about" && <About />}
       </main>
@@ -111,7 +115,7 @@ function Game() {
   }, [hero, nextIn]);
 
   if (hero === undefined) return <p className="muted">Ищем вашего героя… {err && <span className="err">{err}</span>}</p>;
-  if (hero === null) return <CreateHero onCreate={(name, gender) => call("create", { name, gender })} err={err} />;
+  if (hero === null) return <CreateHero onCreate={(o) => call("create", o)} err={err} />;
 
   const h = hero;
   return (
@@ -121,7 +125,8 @@ function Game() {
           <div className="avatar">{h.name.slice(0, 1).toUpperCase()}</div>
           <div>
             <h2>{h.name}</h2>
-            <p className="muted">{h.level}-й уровень · {h.gender === "f" ? "героиня" : "герой"} · {modeLabel(h)}</p>
+            <p className="muted">{h.level}-й уровень · {raceName(h)} · {ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]} · {modeLabel(h)}</p>
+            <p className="muted small">{habitText(h, "honor")} · {habitText(h, "peace")}</p>
           </div>
         </div>
         <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" />
@@ -146,7 +151,7 @@ function Game() {
 
       <section className="card now">
         <h3>Сейчас</h3>
-        <Activity h={h} />
+        <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
         <h3>Дневник</h3>
         <Diary entries={h.diary} />
@@ -159,9 +164,55 @@ function Game() {
             <li key={s}><span className="muted">{s}</span><span>{h.equipment[i] ? `${h.equipment[i]!.name} · ${h.equipment[i]!.power}` : "—"}</span></li>
           ))}
         </ul>
-        <h3>Сумка <span className="muted small">{h.inventory.length}/{h.invCap}</span></h3>
+        <h3>Сумка <span className="muted small">{h.inventory.length}/{bagSize(h)}</span></h3>
         {h.inventory.length === 0 ? <p className="muted small">Пусто</p> : (
           <ul className="bag">{h.inventory.map((it, i) => <li key={i}>{it.name} <span className="muted">{it.price} зол.</span></li>)}</ul>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>Спутник</h3>
+        {h.companion ? (
+          <div>
+            <p><b>{h.companion.name}</b> <span className="muted small">{h.companion.type}</span></p>
+            <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
+            <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
+            <p className="small">{h.companion.abilities.map((a) => <span key={a} className="chip" title={COMPANION_ABILITIES[a]?.desc}>{a}</span>)}</p>
+          </div>
+        ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
+        <h3>Способности {h.abilityPoints > 0 && <span className="muted small">свободных очков: {h.abilityPoints}</span>}</h3>
+        <ul className="slots">
+          {Object.entries(h.abilities).map(([id, l]) => (
+            <li key={id} title={ABILITIES[id]?.desc}><span>{ABILITIES[id]?.name ?? id}</span><span className="muted">{l} ур.</span></li>
+          ))}
+        </ul>
+        {h.abilityPoints > 0 && h.choices.length > 0 && (
+          <div className="choices">
+            <p className="muted small">Подскажите герою, что изучить (иначе выберет сам):</p>
+            {h.choices.map((id) => (
+              <button key={id} title={ABILITIES[id]?.desc} onClick={() => call("learn", { ability: id })}>
+                {ABILITIES[id]?.name}{h.abilities[id] ? ` → ${h.abilities[id] + 1}` : ""}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>Карты Хранителя <span className="muted small">{h.cards.length}</span></h3>
+        {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
+          <ul className="cards">
+            {h.cards.map((c, i) => (
+              <li key={i} className={`r${CARDS[c].rarity}`}>
+                <span><b>{CARDS[c].title}</b> <span className="muted small">{RARITY[CARDS[c].rarity]}</span></span>
+                <button disabled={!cardPlayable(c)} onClick={() => call("card", { index: i })}>Применить</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3>Коллекция <span className="muted small">{h.collection.length} / {COLLECTION.length}</span></h3>
+        {h.collection.length === 0 ? <p className="muted small">Герой находит страницы книг в пути.</p> : (
+          <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
         )}
       </section>
     </div>
@@ -184,7 +235,13 @@ function blessHint(h: HeroState) {
   return "Благословение принесёт немного золота.";
 }
 
-function Activity({ h }: { h: HeroState }) {
+const RARITY = ["обычная", "необычная", "редкая", "эпическая", "легендарная"];
+function raceName(h: HeroState) {
+  const r = RACES.find((x) => x[0] === h.race)?.[1] ?? "человек";
+  return h.gender === "f" ? ({ человек: "человек", эльф: "эльфийка", орк: "орчиха", гоблин: "гоблинша", дварф: "дварфийка" } as Record<string, string>)[r] ?? r : r;
+}
+
+function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: 0 | 1) => void }) {
   if (h.mode === "fight" && h.monster) {
     return (
       <div className="activity">
@@ -198,6 +255,14 @@ function Activity({ h }: { h: HeroState }) {
       <div className="activity">
         <p>Задание: <b>{h.quest.title}</b></p>
         <Bar label="Путь" value={h.quest.progress} max={h.quest.length} kind="exp" />
+        {h.quest.choice && h.quest.choice.picked === undefined && (
+          <div className="choices">
+            <p className="muted small">Впереди выбор. Подскажите герою (влияет на черты характера):</p>
+            {h.quest.choice.options.map((o, i) => (
+              <button key={o} className={h.quest!.choice!.vote === i ? "on" : ""} onClick={() => onChoose(i as 0 | 1)}>{o}</button>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -230,19 +295,28 @@ function Diary({ entries }: { entries: DiaryEntry[] }) {
   );
 }
 
-function CreateHero({ onCreate, err }: { onCreate: (name: string, gender: "m" | "f") => void; err: string }) {
+function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "m" | "f"; race: string; archetype: string }) => void; err: string }) {
   const [name, setName] = useState("");
   const [gender, setGender] = useState<"m" | "f">("m");
+  const [race, setRace] = useState("HUMAN");
+  const [archetype, setArchetype] = useState("NEUTRAL");
   return (
     <section className="card narrow">
       <h2>Новый герой</h2>
-      <p className="muted">Вы — Янтарный дух. Герой будет странствовать сам, а вы сможете иногда его благословлять.</p>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); onCreate(name, gender); }}>
+      <p className="muted">Вы — Янтарный дух. Герой будет странствовать сам, а вы сможете иногда его благословлять, подсказывать выбор и разыгрывать карты.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); onCreate({ name, gender, race, archetype }); }}>
         <label>Имя<input required minLength={2} maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <div className="seg">
           <button type="button" className={gender === "m" ? "on" : ""} onClick={() => setGender("m")}>Герой</button>
           <button type="button" className={gender === "f" ? "on" : ""} onClick={() => setGender("f")}>Героиня</button>
         </div>
+        <div className="seg wrap">
+          {RACES.map(([id, n]) => <button type="button" key={id} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{n}</button>)}
+        </div>
+        <div className="seg wrap">
+          {ARCHETYPES.map(([id, n, d]) => <button type="button" key={id} title={d} className={archetype === id ? "on" : ""} onClick={() => setArchetype(id)}>{n}</button>)}
+        </div>
+        <p className="muted small">{ARCHETYPES.find((a) => a[0] === archetype)?.[2]}</p>
         {err && <p className="err">{err}</p>}
         <button className="primary">Отправить в мир</button>
       </form>

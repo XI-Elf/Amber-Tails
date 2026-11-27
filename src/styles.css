@@ -76,3 +76,12 @@ input { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid 
 .prose p { margin: 0 0 .8rem; }
 .license { white-space: pre-wrap; font-size: .75rem; background: var(--surface-2); padding: 12px; border-radius: 8px; overflow-x: auto; }
 .foot { margin-top: 24px; color: var(--muted); font-size: .8rem; text-align: center; }
+.chip { display: inline-block; padding: 1px 8px; margin: 2px 4px 2px 0; border-radius: 99px; background: var(--surface-2); font-size: .8rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.choices p { flex-basis: 100%; margin: 0; }
+.choices button.on { background: var(--amber); border-color: var(--amber); color: #1d1206; }
+.seg.wrap { flex-wrap: wrap; }
+.cards { list-style: none; padding: 0; margin: 0 0 8px; }
+.cards li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+.cards li.r2 b { color: var(--energy); } .cards li.r3 b { color: var(--foe); } .cards li.r4 b { color: var(--amber-ink); }
+.cards button { padding: 3px 10px; font-size: .82rem; }
