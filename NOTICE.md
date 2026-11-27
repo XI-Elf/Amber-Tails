@@ -2,14 +2,22 @@
 
 ## The Tale («Сказка»)
 
-Game mechanics of Amber Tails are inspired by The Tale (https://the-tale.org).
-Lore data — monsters, artifacts, companions and their descriptions — is taken from
-https://github.com/the-tale/the-tale (`docs/lore/*.csv`) and converted by
-`scripts/convert_lore.py` into `api/_lib/lore.ts` and `public/lore/*.json`.
+Game mechanics of Amber Tails are inspired by and partly ported from The Tale (https://the-tale.org).
+Data is taken from the repositories of https://github.com/the-tale:
+
+- `the-tale` — lore (`docs/lore/*.csv`: monsters, artifacts, companions, abilities, collection books),
+  game enums (cards, races, habits, archetypes, companion abilities and others), hero ability parameters,
+  balance constants, lexicon keys;
+- `questgen` — quest types and choice markers;
+- `utg`, `deworld`, `tt_docs` — studied and partly extracted to `data/the-tale/` (design documents, licenses).
+
+Extraction: `scripts/extract_the_tale.py` → `data/the-tale/`; conversion: `scripts/build_tale_data.py` and
+`scripts/convert_lore.py` → `api/_lib/tale.ts` and `public/lore/*.json`. What is ported is listed in
+`docs/THE_TALE_PORT.md`. The game engine itself (`api/_lib/engine.ts`) is new code.
 
 That material is distributed under the BSD 3-Clause License:
 
-    Copyright (c) 2012, Yaletski Aliaksei
+    Copyright (c) 2012-2017, Yaletski Aliaksei (the-tale 2012, questgen 2013, utg 2014, tt_docs 2017, deworld 2012)
     All rights reserved.
 
 The full license text is in `LICENSE-THE-TALE`. It is also shown in the game on the
