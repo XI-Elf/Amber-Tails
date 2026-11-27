@@ -1,7 +1,7 @@
 // Amber Tails — ZPG simulation engine.
 // Pure TypeScript: runs in the Vercel function api/game.ts; types are shared with the client.
 // Monsters, loot and artifacts come from The Tale lore (BSD-3-Clause), see NOTICE.md.
-import { ARTIFACTS, MOBS, SLOTS } from "./lore";
+import { ARTIFACTS, MOBS, SLOTS } from "./lore.js";
 export { SLOTS };
 
 export const TICK_SEC = 15;

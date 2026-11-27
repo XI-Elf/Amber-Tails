@@ -2,7 +2,7 @@
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
 import { createClient } from "@supabase/supabase-js";
-import { advance, bless, newHero, TICK_SEC, type Gender, type HeroState } from "./_lib/engine";
+import { advance, bless, newHero, TICK_SEC, type Gender, type HeroState } from "./_lib/engine.js";
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
