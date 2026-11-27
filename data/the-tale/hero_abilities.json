@@ -1,0 +1,1054 @@
+[
+ {
+  "id": "HIT",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "PRIORITY": [
+   100
+  ],
+  "MAX_LEVEL": 1,
+  "HAS_DAMAGE": true,
+  "NAME": "Удар",
+  "DESCRIPTION": "Каждый уважающий себя боец должен быть в состоянии ударить противника, пнуть или поставить магическую подножку.",
+  "DAMAGE_MODIFIER": [
+   1.0
+  ]
+ },
+ {
+  "id": "CHARGE",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "MAX_LEVEL": 1,
+  "HAS_DAMAGE": true,
+  "NAME": "Заряд",
+  "DESCRIPTION": "Боец создаёт электрический разряд, который может повредить не только противника, но и его вещи. Уничтожается только хлам.",
+  "DAMAGE_MODIFIER": [
+   1.0
+  ],
+  "STRIKES_NUMBER": {
+   "code": "c.BATTLE_LENGTH / 2"
+  },
+  "MEDIUM_ABILITIES_PRIORITY": {
+   "code": "HIT.PRIORITY[0] + 10 * 2.5"
+  },
+  "STAFF_DESTROY_CHANCE": 0.5,
+  "PRIORITY": {
+   "code": "[int(MEDIUM_ABILITIES_PRIORITY / (STRIKES_NUMBER * STAFF_DESTROY_CHANCE))]"
+  }
+ },
+ {
+  "id": "STRONG_HIT",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "HAS_DAMAGE": true,
+  "PRIORITY": [
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "NAME": "Сильный удар",
+  "DESCRIPTION": "Боец наносит очень сильный и болезненный удар по противнику.",
+  "DAMAGE_MODIFIER": [
+   1.25,
+   1.4,
+   1.55,
+   1.7,
+   1.85
+  ]
+ },
+ {
+  "id": "INSANE_STRIKE",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "HAS_DAMAGE": true,
+  "PRIORITY": [
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "NAME": "Безрассудная атака",
+  "DESCRIPTION": "Боец, не ведая страха, бросается в атаку и наносит противнику огромный урон, но и сам получает существенные ранения.",
+  "DEFENDER_DAMAGE_MODIFIER": [
+   1.5,
+   2.0,
+   2.5,
+   3,
+   3.5
+  ],
+  "ATTACKER_DAMAGE_MODIFIER": 0.33
+ },
+ {
+  "id": "MAGIC_MUSHROOM",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   9,
+   11,
+   11,
+   12,
+   12
+  ],
+  "NAME": "Ярость",
+  "DESCRIPTION": "Боец на небольшое время впадает в ярость, существенно увеличивая наносимый урон.",
+  "DAMAGE_FACTORS": [
+   [
+    1.75,
+    1.55,
+    1.25,
+    1.05
+   ],
+   [
+    1.85,
+    1.65,
+    1.4,
+    1.15
+   ],
+   [
+    1.9,
+    1.7,
+    1.45,
+    1.2
+   ],
+   [
+    2.05,
+    1.8,
+    1.6,
+    1.3
+   ],
+   [
+    2.15,
+    1.85,
+    1.7,
+    1.35
+   ]
+  ]
+ },
+ {
+  "id": "SIDESTEP",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   12,
+   13,
+   14,
+   15,
+   16
+  ],
+  "NAME": "Дезориентация",
+  "DESCRIPTION": "Боец дезориентирует противника, из-за чего тот начинает промахиваться.",
+  "MISS_PROBABILITIES": [
+   [
+    1.0,
+    0.35,
+    0.175
+   ],
+   [
+    1.0,
+    0.45,
+    0.2,
+    0.05
+   ],
+   [
+    1.0,
+    0.55,
+    0.225,
+    0.1,
+    0.05
+   ],
+   [
+    1.0,
+    0.65,
+    0.25,
+    0.15,
+    0.1
+   ],
+   [
+    1.0,
+    0.75,
+    0.275,
+    0.2,
+    0.15
+   ]
+  ]
+ },
+ {
+  "id": "RUN_UP_PUSH",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "PRIORITY": [
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "HAS_DAMAGE": true,
+  "NAME": "Ошеломление",
+  "DESCRIPTION": "Боец оглушает противника, и тот пропускает один или несколько ходов.",
+  "DAMAGE_MODIFIER": [
+   0.35,
+   0.45,
+   0.55,
+   0.65,
+   0.75
+  ],
+  "STUN_LENGTH": [
+   [
+    1.0,
+    1.6
+   ],
+   [
+    1.0,
+    1.7
+   ],
+   [
+    1.0,
+    1.9
+   ],
+   [
+    1.0,
+    2.2
+   ],
+   [
+    1.0,
+    2.6
+   ]
+  ]
+ },
+ {
+  "id": "REGENERATION",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "NAME": "Регенерация",
+  "DESCRIPTION": "Во время боя боец может восстановить часть своего здоровья.",
+  "RESTORED_PERCENT": [
+   0.17,
+   0.2,
+   0.23,
+   0.25,
+   0.28
+  ]
+ },
+ {
+  "id": "CRITICAL_HIT",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "NAME": "Критический удар",
+  "DESCRIPTION": "Удача благосклонна к бойцу — урон от любого удара может существенно увеличиться.",
+  "CRITICAL_CHANCE": [
+   0.03,
+   0.06,
+   0.09,
+   0.1,
+   0.13
+  ]
+ },
+ {
+  "id": "BERSERK",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "NAME": "Берсерк",
+  "DESCRIPTION": "Чем меньше у бойца остаётся здоровья, тем больше урона врагу он наносит.",
+  "MAXIMUM_BONUS": [
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25
+  ]
+ },
+ {
+  "id": "NINJA",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "NAME": "Ниндзя",
+  "DESCRIPTION": "Ниндзя может уклониться от атаки противника.",
+  "MISS_PROBABILITY": [
+   0.025,
+   0.05,
+   0.075,
+   0.1,
+   0.12
+  ]
+ },
+ {
+  "id": "FIREBALL",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "PRIORITY": [
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "HAS_DAMAGE": true,
+  "NAME": "Пиромания",
+  "DESCRIPTION": "Боец устраивает огненный взрыв, который наносит большой урон противнику и поджигает его.",
+  "DAMAGE_MODIFIER": [
+   1.45,
+   1.5,
+   1.55,
+   1.6,
+   1.65
+  ],
+  "PERIODIC_DAMAGE_MODIFIERS": [
+   [
+    0.18,
+    0.08
+   ],
+   [
+    0.22,
+    0.12,
+    0.02
+   ],
+   [
+    0.26,
+    0.16,
+    0.06
+   ],
+   [
+    0.3,
+    0.2,
+    0.1,
+    0.05
+   ],
+   [
+    0.34,
+    0.24,
+    0.14,
+    0.09
+   ]
+  ]
+ },
+ {
+  "id": "POISON_CLOUD",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "HAS_DAMAGE": true,
+  "NAME": "Ядовитость",
+  "DESCRIPTION": "Боец отравляет противника и тот начинает постепенно терять здоровье.",
+  "PERIODIC_DAMAGE_MODIFIERS": [
+   [
+    0.75,
+    0.5,
+    0.25
+   ],
+   [
+    0.9,
+    0.65,
+    0.4
+   ],
+   [
+    1.0,
+    0.7,
+    0.45
+   ],
+   [
+    1.05,
+    0.75,
+    0.5
+   ],
+   [
+    1.1,
+    0.8,
+    0.55
+   ]
+  ]
+ },
+ {
+  "id": "VAMPIRE_STRIKE",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITH_CONTACT",
+  "PRIORITY": [
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "HAS_DAMAGE": true,
+  "NAME": "Вампиризм",
+  "DESCRIPTION": "Боец использует одну из секретных техник, чтобы нанести урон противнику и одновременно восстановить часть своего здоровья.",
+  "DAMAGE_FRACTION": [
+   0.85,
+   0.95,
+   1.0,
+   1.1,
+   1.15
+  ],
+  "HEAL_FRACTION": [
+   0.45,
+   0.55,
+   0.65,
+   0.7,
+   0.75
+  ]
+ },
+ {
+  "id": "FREEZING",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   7,
+   8,
+   10,
+   10,
+   11
+  ],
+  "NAME": "Контроль",
+  "DESCRIPTION": "Своими действиями боец замедляет движения противника.",
+  "INITIATIVE_MODIFIERS": [
+   [
+    0.37,
+    0.48,
+    0.58,
+    0.68,
+    0.78,
+    0.88
+   ],
+   [
+    0.33,
+    0.44,
+    0.54,
+    0.64,
+    0.74,
+    0.84,
+    0.94
+   ],
+   [
+    0.29,
+    0.39,
+    0.51,
+    0.61,
+    0.71,
+    0.81,
+    0.91
+   ],
+   [
+    0.25,
+    0.35,
+    0.47,
+    0.57,
+    0.67,
+    0.77,
+    0.87
+   ],
+   [
+    0.23,
+    0.33,
+    0.45,
+    0.55,
+    0.65,
+    0.75,
+    0.85,
+    0.95
+   ]
+  ]
+ },
+ {
+  "id": "SPEEDUP",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "ACTIVE",
+  "LOGIC_TYPE": "WITHOUT_CONTACT",
+  "PRIORITY": [
+   8,
+   10,
+   11,
+   11,
+   12
+  ],
+  "NAME": "Ускорение",
+  "DESCRIPTION": "Боец временно улучшает свои рефлексы.",
+  "INITIATIVE_MODIFIERS": [
+   [
+    2.9,
+    2.4,
+    1.8,
+    1.4
+   ],
+   [
+    3.15,
+    2.55,
+    2.0,
+    1.55,
+    1.05
+   ],
+   [
+    3.2,
+    2.7,
+    2.1,
+    1.7,
+    1.2
+   ],
+   [
+    3.35,
+    2.85,
+    2.35,
+    1.85,
+    1.35
+   ],
+   [
+    3.5,
+    3.0,
+    2.5,
+    2.0,
+    1.5
+   ]
+  ]
+ },
+ {
+  "id": "LAST_CHANCE",
+  "file": "battle.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Последний шанс",
+  "DESCRIPTION": "Способность для тех, кто действительно сражается до конца. Иногда позволяет пережить смертельный удар и продолжить сражаться с 1 здоровьем (может спасать владельца несколько раз за бой).",
+  "PROBABILITIES": [
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5
+  ]
+ },
+ {
+  "id": "CHARISMA",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Харизматичный",
+  "DESCRIPTION": "Герой настолько обаятелен, что умудряется получать лучшие награды за выполнение заданий."
+ },
+ {
+  "id": "HUCKSTER",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Торгаш",
+  "DESCRIPTION": "Увеличивается цена продажи и уменьшаются все траты.",
+  "BUY_BONUS": [
+   -0.025,
+   -0.05,
+   -0.075,
+   -0.1,
+   -0.125
+  ]
+ },
+ {
+  "id": "DANDY",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Щёголь",
+  "DESCRIPTION": "Увеличивает вероятность траты денег на заточку, ремонт и покупку артефактов.",
+  "PRIORITY_MULTIPLIER": [
+   1.4,
+   1.8,
+   2.2,
+   2.6,
+   3.0
+  ]
+ },
+ {
+  "id": "BUSINESSMAN",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Делец",
+  "DESCRIPTION": "Герой имеет больше шансов получить артефакт в награду за выполнение задания.",
+  "PROBABILITY": [
+   0.04,
+   0.08,
+   0.12,
+   0.16,
+   0.2
+  ]
+ },
+ {
+  "id": "PICKY",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Придирчивый",
+  "DESCRIPTION": "Герой с большей вероятностью получает редкие и эпические артефакты.",
+  "PROBABILITY": [
+   1.4,
+   1.8,
+   2.2,
+   2.6,
+   3.0
+  ]
+ },
+ {
+  "id": "WANDERER",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Бродяга",
+  "DESCRIPTION": "Бродяги истоптали тысячи тропинок и всегда найдут кратчайшую дорогу, поэтому путешествуют быстрее остальных.",
+  "SPEED_MULTIPLIER": [
+   1.03,
+   1.06,
+   1.09,
+   1.12,
+   1.15
+  ]
+ },
+ {
+  "id": "GIFTED",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Одарённый",
+  "DESCRIPTION": "Одарённые герои быстрее получают опыт.",
+  "EXPERIENCE_MULTIPLIER": [
+   1.04,
+   1.08,
+   1.12,
+   1.16,
+   1.2
+  ]
+ },
+ {
+  "id": "DIPLOMATIC",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "MAXIMUM_MULTIPLIER": {
+   "code": "tt_politic_power_constants.MODIFIER_HERO_ABILITIES"
+  },
+  "NAME": "Дипломатичный",
+  "DESCRIPTION": {
+   "code": "'Некоторые герои приноровились выполнять задание особенно хитро и тщательно, тем самым увеличивая своё влияние на участников задания. Максимальный бонус к влиянию: %d%%' % (MAXIMUM_MULTIPLIER * 100)"
+  }
+ },
+ {
+  "id": "THRIFTY",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Запасливый",
+  "DESCRIPTION": "Запасливый герой не любит расставаться с добычей, поэтому носит с собой рюкзак большего размера.",
+  "MAX_BAG_SIZE_MODIFIER": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "id": "OPEN_MINDED",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Открытый",
+  "DESCRIPTION": "Герой всегда готов посмотреть на вещи с новой стороны, благодаря чему увеличивается скорость изменения его черт.",
+  "HABIT_MULTIPLIER": [
+   1.2,
+   1.4,
+   1.6,
+   1.8,
+   2.0
+  ]
+ },
+ {
+  "id": "SELFISH",
+  "file": "nonbattle.py",
+  "TYPE": "NONBATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Эгоцентричный",
+  "DESCRIPTION": "Герой чаще выбирает задания, связанные со своими предпочтениями.",
+  "MULTIPLIER": [
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.0
+  ]
+ },
+ {
+  "id": "WALKER",
+  "file": "companions.py",
+  "NAME": "Ходок",
+  "DESCRIPTION": "Ходоки знают как лучше использовать дорожные особенности спутников.",
+  "EFFECT_TYPE": "TRAVEL"
+ },
+ {
+  "id": "COMRADE",
+  "file": "companions.py",
+  "NAME": "Боевой товарищ",
+  "DESCRIPTION": "Герой обращается со спутником как с боевым товарищем, благодаря чему улучшаются все боевые особенности спутника.",
+  "EFFECT_TYPE": "BATTLE"
+ },
+ {
+  "id": "ECONOMIC",
+  "file": "companions.py",
+  "NAME": "Бухгалтер",
+  "DESCRIPTION": "Герои с бухгалтерской жилкой ответственно подходят не только к своему имуществу, но и к имуществу спутника. Способность улучшает денежные особенности спутника.",
+  "EFFECT_TYPE": "MONEY"
+ },
+ {
+  "id": "IMPROVISER",
+  "file": "companions.py",
+  "NAME": "Импровизатор",
+  "DESCRIPTION": "Герой всегда готов помочь своему спутнику в любых его делах, что усиливает его необычные особенности.",
+  "EFFECT_TYPE": "OTHER"
+ },
+ {
+  "id": "THOUGHTFUL",
+  "file": "companions.py",
+  "TYPE": "COMPANION",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Заботливый",
+  "DESCRIPTION": "Окружённый заботой героя, спутник увеличивает своё максимальное здоровье.",
+  "MULTIPLIER": [
+   1.1,
+   1.2,
+   1.3,
+   1.4,
+   1.5
+  ]
+ },
+ {
+  "id": "COHERENCE",
+  "file": "companions.py",
+  "TYPE": "COMPANION",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_PLAYERS",
+  "NAME": "Товарищ",
+  "DESCRIPTION": "Путешествия со спутником сложны и требуют от героя особых навыков. Умение по-товарищески относиться к спутнику определяет максимальную слаженность спутника. Она увеличивается на 20 за уровень способности. При сбросе навыка заработанная слаженность не теряется, но ограничивается его актуальным значением.",
+  "COHERENCE": [
+   20,
+   40,
+   60,
+   80,
+   100
+  ]
+ },
+ {
+  "id": "HEALING",
+  "file": "companions.py",
+  "NAME": "Врачевание",
+  "MODIFIER": "COMPANION_LIVING_HEAL",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'Умение обращаться с ниткой, иголкой и хирургическим ножом позволяет иногда восстановить немного здоровья живому (%s) спутнику.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "MAGE_MECHANICS",
+  "file": "companions.py",
+  "NAME": "Магомеханика",
+  "MODIFIER": "COMPANION_CONSTRUCT_HEAL",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'С помощью плоскогубцев, проволоки и толики магии магомеханик иногда может отремонтировать своего магомеханического (%s) спутника.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "WITCHCRAFT",
+  "file": "companions.py",
+  "NAME": "Ведовство",
+  "MODIFIER": "COMPANION_UNUSUAL_HEAL",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'Герой, сведущий в нетрадиционных областях знаний, иногда может восстановить здоровье особого (%s) спутника.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "SOCIABILITY",
+  "file": "companions.py",
+  "NAME": "Коммуникабельность",
+  "MODIFIER": "COMPANION_LIVING_COHERENCE_SPEED",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'Хороший разговор сближает лучше кровавой стычки, коммуникабельный герой быстрее увеличивает слаженность живого (%s) спутника.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "SERVICE",
+  "file": "companions.py",
+  "NAME": "Обслуживание",
+  "MODIFIER": "COMPANION_CONSTRUCT_COHERENCE_SPEED",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'Каждому магомеханическому (%s) спутнику требуется регулярная смазка, или подзарядка кристаллов, или ещё какая-нибудь заумная операция. Чем ответственнее герой относится к обслуживанию своего спутника, тем быстрее растёт его слаженность.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "SACREDNESS",
+  "file": "companions.py",
+  "NAME": "Сакральность",
+  "MODIFIER": "COMPANION_UNUSUAL_COHERENCE_SPEED",
+  "BEING_TYPES": {
+   "code": "get_being_types(MODIFIER)"
+  },
+  "DESCRIPTION": {
+   "code": "'Особые (%s) спутники настолько необычны, что герою приходится учиться думать как его напарник. Если герою удаётся найти схожие струны в душе спутника, то их слаженность начинает расти быстрее.' % ', '.join(BEING_TYPES)"
+  }
+ },
+ {
+  "id": "EXTRA_SLOW",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Неповоротливый",
+  "DESCRIPTION": "У обладателя этой способности наверняка в роду были ленивцы — в бою он движется очень медленно.",
+  "MODIFIER": [
+   0.95,
+   0.9,
+   0.85,
+   0.8,
+   0.75
+  ]
+ },
+ {
+  "id": "SLOW",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Медленный",
+  "DESCRIPTION": "Не всем существам посчастливилось быть быстроногими, некоторых природа обделила и их скорость в бою обычно чуть меньше, чем у противников.",
+  "MODIFIER": [
+   0.975,
+   0.95,
+   0.875,
+   0.9,
+   0.875
+  ]
+ },
+ {
+  "id": "FAST",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_ALL",
+  "NAME": "Быстрый",
+  "DESCRIPTION": "Обладатель этой способности имеет хорошую реакцию и действует в бою быстрее.",
+  "MODIFIER": [
+   1.025,
+   1.05,
+   1.075,
+   1.1,
+   1.125
+  ]
+ },
+ {
+  "id": "EXTRA_FAST",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Быстрее ветра",
+  "DESCRIPTION": "В столкновении со столь быстрым существом далеко не каждому удаётся устоять под градом стремительных атак.",
+  "MODIFIER": [
+   1.05,
+   1.1,
+   1.15,
+   1.2,
+   1.25
+  ]
+ },
+ {
+  "id": "EXTRA_THIN",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Кожа да кости",
+  "DESCRIPTION": "Обладатель способности не может похвастаться хорошим запасом здоровья.",
+  "MODIFIER": [
+   0.95,
+   0.9,
+   0.85,
+   0.8,
+   0.75
+  ]
+ },
+ {
+  "id": "THIN",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Худой",
+  "DESCRIPTION": "Мир таков, что не все существа обладают крепкими мышцами и хорошим запасом здоровья. Кому-то приходится мириться с уменьшенным количеством HP.",
+  "MODIFIER": [
+   0.975,
+   0.95,
+   0.875,
+   0.9,
+   0.875
+  ]
+ },
+ {
+  "id": "THICK",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_ALL",
+  "NAME": "Здоровяк",
+  "DESCRIPTION": "Герои и монстры, которые много кушали в детстве, становятся немного здоровее остальных.",
+  "MODIFIER": [
+   1.025,
+   1.05,
+   1.075,
+   1.1,
+   1.13
+  ]
+ },
+ {
+  "id": "EXTRA_THICK",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Толстяк",
+  "DESCRIPTION": "Монстр может похвастаться отменным здоровьем и очень большой живучестью.",
+  "MODIFIER": [
+   1.05,
+   1.1,
+   1.15,
+   1.2,
+   1.25
+  ]
+ },
+ {
+  "id": "EXTRA_WEAK",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Тростинка",
+  "DESCRIPTION": "Обычные атаки монстра наносят очень мало урона.",
+  "MODIFIER": [
+   0.95,
+   0.9,
+   0.85,
+   0.8,
+   0.75
+  ]
+ },
+ {
+  "id": "WEAK",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Слабый",
+  "DESCRIPTION": "Слабые монстры иногда стараются компенсировать небольшой недостаток урона за счёт хитрости, но мало у кого это получается.",
+  "MODIFIER": [
+   0.975,
+   0.95,
+   0.875,
+   0.9,
+   0.875
+  ]
+ },
+ {
+  "id": "STRONG",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_ALL",
+  "NAME": "Боец",
+  "DESCRIPTION": "Удары закалённых в постоянных сражениях бойцов наносят больше урона противникам.",
+  "MODIFIER": [
+   1.025,
+   1.05,
+   1.075,
+   1.1,
+   1.125
+  ]
+ },
+ {
+  "id": "EXTRA_STRONG",
+  "file": "attributes.py",
+  "TYPE": "BATTLE",
+  "ACTIVATION_TYPE": "PASSIVE",
+  "AVAILABILITY": "FOR_MONSTERS",
+  "NAME": "Громила",
+  "DESCRIPTION": "Лучше не попадать под удары этого монстра — громила наносит намного больший урон чем другие противники.",
+  "MODIFIER": [
+   1.05,
+   1.1,
+   1.15,
+   1.2,
+   1.25
+  ]
+ }
+]

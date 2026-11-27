@@ -1,0 +1,471 @@
+{
+ "META_TERRAIN": [
+  {
+   "name": "WATER",
+   "value": 0,
+   "text": "вода"
+  },
+  {
+   "name": "MOUNTAINS",
+   "value": 1,
+   "text": "горы"
+  },
+  {
+   "name": "DESERT",
+   "value": 2,
+   "text": "пустыня"
+  },
+  {
+   "name": "SWAMP",
+   "value": 3,
+   "text": "болото"
+  },
+  {
+   "name": "NORMAL",
+   "value": 4,
+   "text": "зелень"
+  },
+  {
+   "name": "JUNGLE",
+   "value": 5,
+   "text": "джунгли"
+  }
+ ],
+ "META_HEIGHT": [
+  {
+   "name": "WATER",
+   "value": 0,
+   "text": "вода"
+  },
+  {
+   "name": "PLAINS",
+   "value": 1,
+   "text": "равнины"
+  },
+  {
+   "name": "HILLS",
+   "value": 2,
+   "text": "холмы"
+  },
+  {
+   "name": "MOUNTAINS",
+   "value": 3,
+   "text": "горы"
+  }
+ ],
+ "META_VEGETATION": [
+  {
+   "name": "NONE",
+   "value": 0,
+   "text": "нет растительности"
+  },
+  {
+   "name": "GRASS",
+   "value": 1,
+   "text": "трава"
+  },
+  {
+   "name": "TREES",
+   "value": 2,
+   "text": "деревья"
+  }
+ ],
+ "TERRAIN": [
+  {
+   "name": "WATER_DEEP",
+   "value": 0,
+   "text": "глубокая вода",
+   "meta_height": {
+    "code": "META_HEIGHT.WATER"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.WATER"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "WATER_SHOAL",
+   "value": 1,
+   "text": "мелкая вода",
+   "meta_height": {
+    "code": "META_HEIGHT.WATER"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.WATER"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "MOUNTAINS_HIGH",
+   "value": 2,
+   "text": "высокие горы",
+   "meta_height": {
+    "code": "META_HEIGHT.MOUNTAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.MOUNTAINS"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "MOUNTAINS_LOW",
+   "value": 3,
+   "text": "низкие горы",
+   "meta_height": {
+    "code": "META_HEIGHT.MOUNTAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.MOUNTAINS"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "PLANE_SAND",
+   "value": 4,
+   "text": "пустыня",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "PLANE_DRY_LAND",
+   "value": 5,
+   "text": "высохшая растрескавшаяся земля",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "PLANE_MUD",
+   "value": 6,
+   "text": "грязь",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "PLANE_DRY_GRASS",
+   "value": 7,
+   "text": "сухие луга",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "PLANE_GRASS",
+   "value": 8,
+   "text": "луга",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "PLANE_SWAMP_GRASS",
+   "value": 9,
+   "text": "болото",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "PLANE_CONIFER_FOREST",
+   "value": 10,
+   "text": "хвойный лес",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "PLANE_GREENWOOD",
+   "value": 11,
+   "text": "лиственный лес",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "PLANE_SWAMP_FOREST",
+   "value": 12,
+   "text": "заболоченный лес",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "PLANE_JUNGLE",
+   "value": 13,
+   "text": "джунгли",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.JUNGLE"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "PLANE_WITHERED_FOREST",
+   "value": 14,
+   "text": "мёртвый лес",
+   "meta_height": {
+    "code": "META_HEIGHT.PLAINS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "HILLS_SAND",
+   "value": 15,
+   "text": "песчаные дюны",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "HILLS_DRY_LAND",
+   "value": 16,
+   "text": "высохшие растрескавшиеся холмы",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "HILLS_MUD",
+   "value": 17,
+   "text": "грязевые холмы",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.NONE"
+   }
+  },
+  {
+   "name": "HILLS_DRY_GRASS",
+   "value": 18,
+   "text": "холмы с высохшей травой",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "HILLS_GRASS",
+   "value": 19,
+   "text": "зелёные холмы",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "HILLS_SWAMP_GRASS",
+   "value": 20,
+   "text": "заболоченные холмы",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.GRASS"
+   }
+  },
+  {
+   "name": "HILLS_CONIFER_FOREST",
+   "value": 21,
+   "text": "хвойный лес на холмах",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "HILLS_GREENWOOD",
+   "value": 22,
+   "text": "лиственный лес на холмах",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.NORMAL"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "HILLS_SWAMP_FOREST",
+   "value": 23,
+   "text": "заболоченный лес на холмах",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.SWAMP"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "HILLS_JUNGLE",
+   "value": 24,
+   "text": "джунгли на холмах",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.JUNGLE"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  },
+  {
+   "name": "HILLS_WITHERED_FOREST",
+   "value": 25,
+   "text": "мёртвый лес на холмах",
+   "meta_height": {
+    "code": "META_HEIGHT.HILLS"
+   },
+   "meta_terrain": {
+    "code": "META_TERRAIN.DESERT"
+   },
+   "meta_vegetation": {
+    "code": "META_VEGETATION.TREES"
+   }
+  }
+ ],
+ "MAP_STATISTICS": [
+  {
+   "name": "LOWLANDS",
+   "value": 0,
+   "text": "низины"
+  },
+  {
+   "name": "PLAINS",
+   "value": 1,
+   "text": "равнины"
+  },
+  {
+   "name": "UPLANDS",
+   "value": 2,
+   "text": "возвышенности"
+  },
+  {
+   "name": "DESERTS",
+   "value": 3,
+   "text": "пустыни"
+  },
+  {
+   "name": "GRASS",
+   "value": 4,
+   "text": "луга"
+  },
+  {
+   "name": "FORESTS",
+   "value": 5,
+   "text": "леса"
+  }
+ ]
+}

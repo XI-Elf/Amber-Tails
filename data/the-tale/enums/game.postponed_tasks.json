@@ -1,0 +1,68 @@
+{
+ "STATE": [
+  {
+   "name": "UNPROCESSED",
+   "value": 1,
+   "text": "в очереди"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 2,
+   "text": "обработано"
+  },
+  {
+   "name": "HERO_CONDITIONS_NOT_PASSED",
+   "value": 3,
+   "text": "не выполнены условия для героя"
+  },
+  {
+   "name": "CAN_NOT_PROCESS",
+   "value": 4,
+   "text": "не удалось обработать"
+  },
+  {
+   "name": "BANNED",
+   "value": 5,
+   "text": "игрок забанен"
+  }
+ ],
+ "STEP": [
+  {
+   "name": "ERROR",
+   "value": 0,
+   "text": "ошибка"
+  },
+  {
+   "name": "LOGIC",
+   "value": 1,
+   "text": "логика"
+  },
+  {
+   "name": "SUCCESS",
+   "value": 4,
+   "text": "обработка завершена"
+  }
+ ],
+ "RESULT": [
+  {
+   "name": "SUCCESSED",
+   "value": 0,
+   "text": "успешно"
+  },
+  {
+   "name": "FAILED",
+   "value": 1,
+   "text": "ошибка"
+  },
+  {
+   "name": "CONTINUE",
+   "value": 2,
+   "text": "продолжить"
+  },
+  {
+   "name": "IGNORE",
+   "value": 3,
+   "text": "игнорировать способность"
+  }
+ ]
+}

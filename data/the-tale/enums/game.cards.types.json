@@ -1,0 +1,1034 @@
+{
+ "CARD": [
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.AddGold(base=1000, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.AddGold(base=1000, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.AddGold(base=1000, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.ChangeAbilitiesChoices()"
+   },
+   "availability": {
+    "code": "[reactors.Special(3, 'RESET_ABILITIES')]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.RepairRandomArtifact()"
+   },
+   "availability": {
+    "code": "[reactors.Special(3, 'REPAIR_ALL_ARTIFACTS')]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.RepairAllArtifacts()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.CancelQuest()"
+   },
+   "availability": {
+    "code": "[reactors.Special(2, 'STOP_IDLENESS', new_cards_number=1)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.GetArtifact(type=0)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.GetArtifact(type=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.GetArtifact(type=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.GetArtifact(type=3)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.InstantMonsterKill()"
+   },
+   "availability": {
+    "code": "[reactors.Special(2, 'HEAL_COMPANION_COMMON', new_cards_number=1)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.KeepersGoods(base=1, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.KeepersGoods(base=1, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.KeepersGoods(base=1, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.KeepersGoods(base=1, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.KeepersGoods(base=1, level=5)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.AddExperience(base=50, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.AddExperience(base=50, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.AddExperience(base=50, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.AddExperience(base=50, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=5)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ShortTeleport()"
+   },
+   "availability": {
+    "code": "[reactors.Special(3, 'LONG_TELEPORT')]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.LongTeleport()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.SharpRandomArtifact()"
+   },
+   "availability": {
+    "code": "[reactors.Special(3, 'SHARP_ALL_ARTIFACTS')]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.SharpAllArtifacts()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.GetCompanion(rarity=companions_relations.RARITY.COMMON)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.GetCompanion(rarity=companions_relations.RARITY.UNCOMMON)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.GetCompanion(rarity=companions_relations.RARITY.RARE)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.GetCompanion(rarity=companions_relations.RARITY.EPIC)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.GetCompanion(rarity=companions_relations.RARITY.LEGENDARY)"
+   },
+   "availability": {
+    "code": "[reactors.Same2()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.AddExperience(base=50, level=5)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.ResetAbilities()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ReleaseCompanion()"
+   },
+   "availability": {
+    "code": "[reactors.Special(3, 'FREEZE_COMPANION')]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.HealCompanion(base=15, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.HealCompanion(base=15, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.HealCompanion(base=15, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.HealCompanion(base=15, level=4)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.UpgradeArtifact()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.AddPoliticPower(base=tt_politic_power_constants.CARD_MAX_POWER, level=1)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ChangeItemOfExpenditure()"
+   },
+   "availability": {
+    "code": "[reactors.Same2()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ChangePreference()"
+   },
+   "availability": {
+    "code": "[reactors.Same2()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ChangeHabit(base=10, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.ChangeHabit(base=10, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.ChangeHabit(base=10, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.ChangeHabit(base=10, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Same2(), reactors.SameHabbits3(), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.ChangeHabit(base=10, level=5)"
+   },
+   "availability": {
+    "code": "[reactors.Same2()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.CreateClan()"
+   },
+   "availability": {
+    "code": "[reactors.Special(1, 'QUEST_FOR_EMISSARY', new_cards_number=9)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.AddGold(base=1000, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.AddGold(base=1000, level=5)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.FreezeCompanion()"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.AddCompanionExpirence(base=10, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Special(2, 'HEAL_COMPANION_COMMON', new_cards_number=1), reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.AddCompanionExpirence(base=10, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.AddCompanionExpirence(base=10, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.AddCompanionExpirence(base=10, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.AddCompanionExpirence(base=10, level=5)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.GiveCommonCards(base=1, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.GiveCommonCards(base=1, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.GiveCommonCards(base=1, level=4)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.GiveCommonCards(base=1, level=5)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "UNCOMMON"
+   },
+   "text": {
+    "code": "effects.GiveStability(base=0.01, level=1)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.GiveStability(base=0.01, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.GiveStability(base=0.01, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.GiveStability(base=0.01, level=4)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.ChangeHistory()"
+   },
+   "availability": {
+    "code": "[reactors.Same2()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=3)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=2)"
+   },
+   "availability": {
+    "code": "[reactors.Simple3()]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "LEGENDARY"
+   },
+   "text": {
+    "code": "effects.AddClansPoints(base=tt_clans_constants.TOP_CARD_POINTS_BONUS, level=1)"
+   },
+   "availability": []
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.QuestForEmissary()"
+   },
+   "availability": {
+    "code": "[reactors.SameEqual2(), reactors.Special(2, 'STOP_IDLENESS', new_cards_number=1), reactors.Special(9, 'CREATE_CLAN', new_cards_number=1)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.StopIdleness()"
+   },
+   "availability": {
+    "code": "[reactors.Special(2, 'QUEST_FOR_EMISSARY', new_cards_number=1)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "RARE"
+   },
+   "text": {
+    "code": "effects.QuestForPlace()"
+   },
+   "availability": {
+    "code": "[reactors.SameEqual2(), reactors.Special(3, 'QUEST_FOR_PERSON', new_cards_number=1)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_PREMIUMS"
+   },
+   "value": {
+    "code": "EPIC"
+   },
+   "text": {
+    "code": "effects.QuestForPerson()"
+   },
+   "availability": {
+    "code": "[reactors.SameEqual2(), reactors.Special(1, 'QUEST_FOR_PLACE', new_cards_number=3)]"
+   }
+  },
+  {
+   "name": {
+    "code": "FOR_ALL"
+   },
+   "value": {
+    "code": "COMMON"
+   },
+   "text": {
+    "code": "effects.Regeneration()"
+   },
+   "availability": []
+  }
+ ]
+}

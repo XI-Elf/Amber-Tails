@@ -1,0 +1,196 @@
+{
+ "WORD_STATE": [
+  {
+   "name": "ON_REVIEW",
+   "value": 0,
+   "text": "на рассмотрении"
+  },
+  {
+   "name": "IN_GAME",
+   "value": 1,
+   "text": "в игре"
+  }
+ ],
+ "WORD_USED_IN_STATUS": [
+  {
+   "name": "IN_INGAME_TEMPLATES",
+   "value": 0,
+   "text": "во фразах игры"
+  },
+  {
+   "name": "IN_ONREVIEW_TEMPLATES",
+   "value": 1,
+   "text": "только во фразах на рассмотрении"
+  },
+  {
+   "name": "NOT_USED",
+   "value": 2,
+   "text": "не используется"
+  }
+ ],
+ "WORD_BLOCK_BASE": [
+  {
+   "name": "NC",
+   "value": 0,
+   "text": "число-падеж",
+   "schema": {
+    "code": "(utg_relations.NUMBER, utg_relations.CASE)"
+   }
+  },
+  {
+   "name": "NCG",
+   "value": 1,
+   "text": "число-падеж-род",
+   "schema": {
+    "code": "(utg_relations.NUMBER, utg_relations.CASE, utg_relations.GENDER)"
+   }
+  },
+  {
+   "name": "NP",
+   "value": 2,
+   "text": "число-лицо",
+   "schema": {
+    "code": "(utg_relations.NUMBER, utg_relations.PERSON)"
+   }
+  },
+  {
+   "name": "NPG",
+   "value": 3,
+   "text": "число-лицо-род",
+   "schema": {
+    "code": "(utg_relations.NUMBER, utg_relations.PERSON, utg_relations.GENDER)"
+   }
+  },
+  {
+   "name": "SINGLE",
+   "value": 4,
+   "text": "одна форма",
+   "schema": []
+  },
+  {
+   "name": "NG",
+   "value": 5,
+   "text": "число-род",
+   "schema": {
+    "code": "(utg_relations.NUMBER, utg_relations.GENDER)"
+   }
+  },
+  {
+   "name": "C",
+   "value": 6,
+   "text": "падеж",
+   "schema": {
+    "code": "(utg_relations.CASE,)"
+   }
+  },
+  {
+   "name": "N",
+   "value": 7,
+   "text": "число",
+   "schema": {
+    "code": "(utg_relations.NUMBER,)"
+   }
+  }
+ ],
+ "TEMPLATE_STATE": [
+  {
+   "name": "ON_REVIEW",
+   "value": 0,
+   "text": "на рассмотрении"
+  },
+  {
+   "name": "IN_GAME",
+   "value": 1,
+   "text": "в игре"
+  },
+  {
+   "name": "REMOVED",
+   "value": 2,
+   "text": "удалена"
+  }
+ ],
+ "TEMPLATE_ERRORS_STATUS": [
+  {
+   "name": "NO_ERRORS",
+   "value": 0,
+   "text": "нет ошибок"
+  },
+  {
+   "name": "HAS_ERRORS",
+   "value": 1,
+   "text": "есть ошибки"
+  }
+ ],
+ "CONTRIBUTION_STATE": [
+  {
+   "name": "ON_REVIEW",
+   "value": 0,
+   "text": "на рассмотрении",
+   "related_template_state": {
+    "code": "TEMPLATE_STATE.ON_REVIEW"
+   },
+   "related_word_state": {
+    "code": "WORD_STATE.ON_REVIEW"
+   }
+  },
+  {
+   "name": "IN_GAME",
+   "value": 1,
+   "text": "в игре",
+   "related_template_state": {
+    "code": "TEMPLATE_STATE.IN_GAME"
+   },
+   "related_word_state": {
+    "code": "WORD_STATE.IN_GAME"
+   }
+  }
+ ],
+ "CONTRIBUTION_TYPE": [
+  {
+   "name": "WORD",
+   "value": 0,
+   "text": "слово"
+  },
+  {
+   "name": "TEMPLATE",
+   "value": 1,
+   "text": "фраза"
+  }
+ ],
+ "CONTRIBUTION_SOURCE": [
+  {
+   "name": "PLAYER",
+   "value": 0,
+   "text": "игрок"
+  },
+  {
+   "name": "MODERATOR",
+   "value": 1,
+   "text": "модератор"
+  }
+ ],
+ "INDEX_ORDER_BY": [
+  {
+   "name": "TEXT",
+   "value": 0,
+   "text": "по тексту"
+  },
+  {
+   "name": "UPDATED_AT",
+   "value": 1,
+   "text": "по дате"
+  }
+ ],
+ "WORD_HAS_PLURAL_FORM": [
+  {
+   "name": "HAS",
+   "value": 0,
+   "text": "имеет"
+  },
+  {
+   "name": "HAS_NO",
+   "value": 1,
+   "text": "не имеет"
+  }
+ ]
+}

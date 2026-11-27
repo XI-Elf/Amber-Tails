@@ -1,0 +1,431 @@
+{
+ "STATE": [
+  {
+   "name": "ACTIVE",
+   "value": 0,
+   "text": "активна"
+  },
+  {
+   "name": "REMOVED",
+   "value": 1,
+   "text": "удалена"
+  }
+ ],
+ "ORDER_BY": [
+  {
+   "name": "NAME_DESC",
+   "value": 0,
+   "text": "имени▲",
+   "order_field": [
+    "-name"
+   ]
+  },
+  {
+   "name": "NAME_ASC",
+   "value": 1,
+   "text": "имени▼",
+   "order_field": [
+    "name"
+   ]
+  },
+  {
+   "name": "ABBR_DESC",
+   "value": 2,
+   "text": "аббревиатуре▲",
+   "order_field": [
+    "-abbr",
+    "name"
+   ]
+  },
+  {
+   "name": "ABBR_ASC",
+   "value": 3,
+   "text": "аббревиатуре▼",
+   "order_field": [
+    "abbr",
+    "name"
+   ]
+  },
+  {
+   "name": "MEMBERS_NUMBER_DESC",
+   "value": 4,
+   "text": "количеству Хранителей▲",
+   "order_field": [
+    "-members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "MEMBERS_NUMBER_ASC",
+   "value": 5,
+   "text": "количеству Хранителей▼",
+   "order_field": [
+    "members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "ACTIVE_MEMBERS_NUMBER_DESC",
+   "value": 6,
+   "text": "количеству активных Хранителей▲",
+   "order_field": [
+    "-active_members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "ACTIVE_MEMBERS_NUMBER_ASC",
+   "value": 7,
+   "text": "количеству активных Хранителей▼",
+   "order_field": [
+    "active_members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "PREMIUM_MEMBERS_NUMBER_DESC",
+   "value": 8,
+   "text": "количеству подписчиков▲",
+   "order_field": [
+    "-premium_members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "PREMIUM_MEMBERS_NUMBER_ASC",
+   "value": 9,
+   "text": "количеству подписчиков▼",
+   "order_field": [
+    "premium_members_number",
+    "name"
+   ]
+  },
+  {
+   "name": "MIGHT_DESC",
+   "value": 10,
+   "text": "могуществу▲",
+   "order_field": [
+    "-might",
+    "name"
+   ]
+  },
+  {
+   "name": "MIGHT_ASC",
+   "value": 11,
+   "text": "могуществу▼",
+   "order_field": [
+    "might",
+    "name"
+   ]
+  },
+  {
+   "name": "CREATED_AT_DESC",
+   "value": 12,
+   "text": "дате создания▲",
+   "order_field": [
+    "-created_at",
+    "name"
+   ]
+  },
+  {
+   "name": "CREATED_AT_ASC",
+   "value": 13,
+   "text": "дате создания▼",
+   "order_field": [
+    "created_at",
+    "name"
+   ]
+  }
+ ],
+ "MEMBERSHIP_REQUEST_TYPE": [
+  {
+   "name": "FROM_CLAN",
+   "value": 0,
+   "text": "от гильдии"
+  },
+  {
+   "name": "FROM_ACCOUNT",
+   "value": 1,
+   "text": "от аккаунта"
+  }
+ ],
+ "PAGE_ID": [
+  {
+   "name": "INDEX",
+   "value": 0,
+   "text": "индексная страница"
+  },
+  {
+   "name": "NEW",
+   "value": 1,
+   "text": "создание гильдии"
+  },
+  {
+   "name": "SHOW",
+   "value": 2,
+   "text": "страница гильдии"
+  },
+  {
+   "name": "EDIT",
+   "value": 3,
+   "text": "редактирование гильдии"
+  },
+  {
+   "name": "FOR_CLAN",
+   "value": 4,
+   "text": "заявки в гильдию"
+  },
+  {
+   "name": "FOR_ACCOUNT",
+   "value": 5,
+   "text": "предложения вступить в гильдию"
+  },
+  {
+   "name": "CHRONICLE",
+   "value": 6,
+   "text": "хроника гильдии"
+  },
+  {
+   "name": "EDIT_MEMBER",
+   "value": 7,
+   "text": "редактирование члена гильдии"
+  }
+ ],
+ "PERMISSION": [
+  {
+   "name": "DESTROY",
+   "value": 0,
+   "text": "Удаление гильдии",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "CHANGE_OWNER",
+   "value": 1,
+   "text": "Передача владения гильдией",
+   "on_member": true,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "EDIT",
+   "value": 2,
+   "text": "Редактирование гильдии",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "CHANGE_ROLE",
+   "value": 3,
+   "text": "Изменение звания",
+   "on_member": true,
+   "help": "Если старое и новое звание Хранителя меньше вашего",
+   "in_development": false
+  },
+  {
+   "name": "POLITICS",
+   "value": 4,
+   "text": "Объявление войны/мира другой гильдии",
+   "on_member": false,
+   "help": null,
+   "in_development": true
+  },
+  {
+   "name": "EMISSARIES_RELOCATION",
+   "value": 5,
+   "text": "Назначение/перемещение/увольнение эмиссаров",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "EMISSARIES_PLANING",
+   "value": 6,
+   "text": "Управление мероприятиями эмиссаров",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "TAKE_MEMBER",
+   "value": 7,
+   "text": "Принятие в гильдию",
+   "on_member": false,
+   "help": "В звании рекрута",
+   "in_development": false
+  },
+  {
+   "name": "REMOVE_MEMBER",
+   "value": 8,
+   "text": "Исключение из гильдии",
+   "on_member": true,
+   "help": "Если ваше звание выше",
+   "in_development": false
+  },
+  {
+   "name": "FORUM_MODERATION",
+   "value": 9,
+   "text": "Модерация гильдейского форума",
+   "on_member": false,
+   "help": null,
+   "in_development": true
+  },
+  {
+   "name": "RECEIVE_MESSAGES",
+   "value": 13,
+   "text": "Получает личные сообщения о важных событиях",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "ACCESS_CHRONICLE",
+   "value": 10,
+   "text": "Просмотр событий гильдии",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  },
+  {
+   "name": "BULK_MAILING",
+   "value": 11,
+   "text": "Массовая рассылка сообщений",
+   "on_member": false,
+   "help": "Отключён интерфейс",
+   "in_development": false
+  },
+  {
+   "name": "EMISSARIES_QUESTS",
+   "value": 12,
+   "text": "Выполнение заданий эмиссаров",
+   "on_member": false,
+   "help": null,
+   "in_development": false
+  }
+ ],
+ "MEMBER_ROLE": [
+  {
+   "name": "MASTER",
+   "value": 0,
+   "text": "Магистр",
+   "priority": 0,
+   "symbol": "♔",
+   "permissions": {
+    "code": "(PERMISSION.DESTROY, PERMISSION.CHANGE_OWNER, PERMISSION.EDIT, PERMISSION.CHANGE_ROLE, PERMISSION.POLITICS, PERMISSION.EMISSARIES_RELOCATION, PERMISSION.EMISSARIES_PLANING, PERMISSION.EMISSARIES_QUESTS, PERMISSION.TAKE_MEMBER, PERMISSION.REMOVE_MEMBER, PERMISSION.FORUM_MODERATION, PERMISSION.ACCESS_CHRONICLE, PERMISSION.BULK_MAILING, PERMISSION.RECEIVE_MESSAGES)"
+   }
+  },
+  {
+   "name": "COMANDOR",
+   "value": 2,
+   "text": "Командор",
+   "priority": 1,
+   "symbol": "♕",
+   "permissions": {
+    "code": "(PERMISSION.EDIT, PERMISSION.CHANGE_ROLE, PERMISSION.POLITICS, PERMISSION.EMISSARIES_RELOCATION, PERMISSION.EMISSARIES_PLANING, PERMISSION.EMISSARIES_QUESTS, PERMISSION.TAKE_MEMBER, PERMISSION.REMOVE_MEMBER, PERMISSION.FORUM_MODERATION, PERMISSION.ACCESS_CHRONICLE, PERMISSION.BULK_MAILING, PERMISSION.RECEIVE_MESSAGES)"
+   }
+  },
+  {
+   "name": "OFFICER",
+   "value": 3,
+   "text": "Офицер",
+   "priority": 2,
+   "symbol": "♗",
+   "permissions": {
+    "code": "(PERMISSION.EMISSARIES_PLANING, PERMISSION.EMISSARIES_QUESTS, PERMISSION.TAKE_MEMBER, PERMISSION.REMOVE_MEMBER, PERMISSION.FORUM_MODERATION, PERMISSION.ACCESS_CHRONICLE, PERMISSION.BULK_MAILING, PERMISSION.RECEIVE_MESSAGES)"
+   }
+  },
+  {
+   "name": "FIGHTER",
+   "value": 4,
+   "text": "Боец",
+   "priority": 3,
+   "symbol": "♘",
+   "permissions": {
+    "code": "(PERMISSION.EMISSARIES_QUESTS, PERMISSION.ACCESS_CHRONICLE, PERMISSION.BULK_MAILING)"
+   }
+  },
+  {
+   "name": "RECRUIT",
+   "value": 1,
+   "text": "Рекрут",
+   "priority": 4,
+   "symbol": "♙",
+   "permissions": []
+  }
+ ],
+ "CURRENCY": [
+  {
+   "name": "ACTION_POINTS",
+   "value": 0,
+   "text": "очки действий"
+  },
+  {
+   "name": "FREE_QUESTS",
+   "value": 1,
+   "text": "задания для неподписчиков"
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": 2,
+   "text": "опыт"
+  }
+ ],
+ "UPGRADABLE_PROPERTIES": [
+  {
+   "name": "FIGHTERS_MAXIMUM",
+   "value": 0,
+   "text": "максимум членов гильдии",
+   "property": "fighters_maximum_level",
+   "maximum": {
+    "code": "tt_clans_constants.FIGHTERS_MAXIMUM_LEVEL_STEPS"
+   },
+   "experience": {
+    "code": "tt_clans_constants.FIGHTERS_MAXIMUM_LEVELS_EXPERIENCE"
+   },
+   "delta": 1
+  },
+  {
+   "name": "EMISSARIES_MAXIMUM",
+   "value": 1,
+   "text": "максимум эмиссаров",
+   "property": "emissary_maximum_level",
+   "maximum": {
+    "code": "tt_clans_constants.EMISSARY_MAXIMUM_LEVEL_STEPS"
+   },
+   "experience": {
+    "code": "tt_clans_constants.EMISSARY_MEXIMUM_LEVELS_EXPERIENCE"
+   },
+   "delta": 1
+  },
+  {
+   "name": "POINTS_GAIN",
+   "value": 2,
+   "text": "скорость прироста очков действия",
+   "property": "points_gain_level",
+   "maximum": {
+    "code": "tt_clans_constants.POINTS_GAIN_LEVEL_STEPS"
+   },
+   "experience": {
+    "code": "tt_clans_constants.POINTS_GAIN_LEVELS_EXPERIENCE"
+   },
+   "delta": {
+    "code": "tt_clans_constants.POINTS_GAIN_INCREMENT_ON_LEVEL_UP"
+   }
+  },
+  {
+   "name": "FREE_QUESTS_MAXIMUM",
+   "value": 3,
+   "text": "максимум свободных заданий",
+   "property": "free_quests_maximum_level",
+   "maximum": {
+    "code": "tt_clans_constants.FREE_QUESTS_MAXIMUM_LEVEL_STEPS"
+   },
+   "experience": {
+    "code": "tt_clans_constants.FREE_QUESTS_MAXIMUM_LEVELS_EXPERIENCE"
+   },
+   "delta": 1
+  }
+ ]
+}

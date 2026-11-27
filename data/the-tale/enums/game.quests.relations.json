@@ -1,0 +1,261 @@
+{
+ "ACTOR_TYPE": [
+  {
+   "name": "PERSON",
+   "value": 0,
+   "text": "житель"
+  },
+  {
+   "name": "PLACE",
+   "value": 1,
+   "text": "место"
+  },
+  {
+   "name": "MONEY_SPENDING",
+   "value": 2,
+   "text": "трата денег"
+  }
+ ],
+ "DONOTHING_TYPE": [
+  {
+   "name": "DRUNK_SONG",
+   "value": "drunk_song",
+   "text": "пьяная песня",
+   "duration": 6,
+   "messages_probability": 0.3
+  },
+  {
+   "name": "STAGGER_STREETS",
+   "value": "stagger_streets",
+   "text": "шляться по улицам",
+   "duration": 10,
+   "messages_probability": 0.3
+  },
+  {
+   "name": "CHATTING",
+   "value": "chatting",
+   "text": "общение с друзьями",
+   "duration": 5,
+   "messages_probability": 0.3
+  },
+  {
+   "name": "SEARCH_OLD_FRIENDS",
+   "value": "search_old_friends",
+   "text": "поиск старых друзей",
+   "duration": 7,
+   "messages_probability": 0.3
+  },
+  {
+   "name": "REMEMBER_NAMES",
+   "value": "remember_names",
+   "text": "вспоминание имён",
+   "duration": 3,
+   "messages_probability": 0.3
+  },
+  {
+   "name": "SPEAK_WITH_GURU",
+   "value": "speak_with_guru",
+   "text": "общение с гуру",
+   "duration": 5,
+   "messages_probability": 0.1
+  },
+  {
+   "name": "STAGGER_HOLY_STREETS",
+   "value": "stagger_holy_streets",
+   "text": "бродить по святым улицам",
+   "duration": 5,
+   "messages_probability": 0.1
+  }
+ ],
+ "QUEST_TYPE": [
+  {
+   "name": "NORMAL",
+   "value": 0,
+   "text": "обычный"
+  },
+  {
+   "name": "CHARACTER",
+   "value": 1,
+   "text": "характерный"
+  },
+  {
+   "name": "UNIQUE",
+   "value": 2,
+   "text": "уникальный"
+  }
+ ],
+ "QUESTS": [
+  {
+   "name": "SPYING",
+   "value": 0,
+   "text": "шпионаж",
+   "quest_class": {
+    "code": "questgen_quests_spying.Spying"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": true
+  },
+  {
+   "name": "HUNT",
+   "value": 1,
+   "text": "охота",
+   "quest_class": {
+    "code": "questgen_quests_hunt.Hunt"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.CHARACTER"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": false
+  },
+  {
+   "name": "HOMETOWN",
+   "value": 2,
+   "text": "посетить родной город",
+   "quest_class": {
+    "code": "questgen_quests_hometown.Hometown"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.CHARACTER"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": false
+  },
+  {
+   "name": "SEARCH_SMITH",
+   "value": 3,
+   "text": "посетить кузнеца",
+   "quest_class": {
+    "code": "questgen_quests_search_smith.SearchSmith"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 0.25,
+   "allowed_for_cards": false
+  },
+  {
+   "name": "DELIVERY",
+   "value": 4,
+   "text": "доставка",
+   "quest_class": {
+    "code": "questgen_quests_delivery.Delivery"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": true
+  },
+  {
+   "name": "CARAVAN",
+   "value": 5,
+   "text": "караван",
+   "quest_class": {
+    "code": "questgen_quests_caravan.Caravan"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": true
+  },
+  {
+   "name": "COLLECT_DEBT",
+   "value": 6,
+   "text": "возвращение долга",
+   "quest_class": {
+    "code": "questgen_quests_collect_debt.CollectDebt"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": true
+  },
+  {
+   "name": "HELP_FRIEND",
+   "value": 7,
+   "text": "помощь соратнику",
+   "quest_class": {
+    "code": "questgen_quests_help_friend.HelpFriend"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.CHARACTER"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": false
+  },
+  {
+   "name": "INTERFERE_ENEMY",
+   "value": 8,
+   "text": "вред противнику",
+   "quest_class": {
+    "code": "questgen_quests_interfere_enemy.InterfereEnemy"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.CHARACTER"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": false
+  },
+  {
+   "name": "HELP",
+   "value": 9,
+   "text": "помощь",
+   "quest_class": {
+    "code": "questgen_quests_help.Help"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.NORMAL"
+   },
+   "priority": 1.0,
+   "allowed_for_cards": true
+  },
+  {
+   "name": "PILGRIMAGE",
+   "value": 10,
+   "text": "паломничество",
+   "quest_class": {
+    "code": "questgen_quests_pilgrimage.Pilgrimage"
+   },
+   "quest_type": {
+    "code": "QUEST_TYPE.UNIQUE"
+   },
+   "priority": 0.1,
+   "allowed_for_cards": false
+  }
+ ],
+ "UPGRADE_EQUIPMENT_VARIANTS": [
+  {
+   "name": "BUY",
+   "value": 0,
+   "text": "купить"
+  },
+  {
+   "name": "SHARP",
+   "value": 1,
+   "text": "заточить"
+  },
+  {
+   "name": "REPAIR",
+   "value": 2,
+   "text": "починить"
+  }
+ ],
+ "PERSON_ACTION": [
+  {
+   "name": "HELP",
+   "value": 0,
+   "text": "помочь"
+  },
+  {
+   "name": "HARM",
+   "value": 1,
+   "text": "навредить"
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "RARITY": [
+  {
+   "name": "COMMON",
+   "value": 0,
+   "text": "обычная карта",
+   "priority": {
+    "code": "3 ** 4"
+   },
+   "short_text": "обычная"
+  },
+  {
+   "name": "UNCOMMON",
+   "value": 1,
+   "text": "необычная карта",
+   "priority": {
+    "code": "3 ** 3"
+   },
+   "short_text": "необычная"
+  },
+  {
+   "name": "RARE",
+   "value": 2,
+   "text": "редкая карта",
+   "priority": {
+    "code": "3 ** 2"
+   },
+   "short_text": "редкая"
+  },
+  {
+   "name": "EPIC",
+   "value": 3,
+   "text": "эпическая карта",
+   "priority": {
+    "code": "3 ** 1"
+   },
+   "short_text": "эпическая"
+  },
+  {
+   "name": "LEGENDARY",
+   "value": 4,
+   "text": "легендарная карта",
+   "priority": {
+    "code": "3 ** 0"
+   },
+   "short_text": "легендарная"
+  }
+ ],
+ "AVAILABILITY": [
+  {
+   "name": "FOR_ALL",
+   "value": 0,
+   "text": "стандартный набор"
+  },
+  {
+   "name": "FOR_PREMIUMS",
+   "value": 1,
+   "text": "только расширенный набор"
+  }
+ ],
+ "COMBINED_CARD_RESULT": [
+  {
+   "name": "NO_CARDS",
+   "value": 0,
+   "text": "Нечего превращать"
+  },
+  {
+   "name": "EQUAL_RARITY_REQUIRED",
+   "value": 1,
+   "text": "Карты должны быть одной редкости"
+  },
+  {
+   "name": "DUPLICATE_IDS",
+   "value": 2,
+   "text": "Попытка передать одну карту как две"
+  },
+  {
+   "name": "COMBINE_1_COMMON",
+   "value": 3,
+   "text": "Нельзя превращать одну обычную карту"
+  },
+  {
+   "name": "COMBINE_3_LEGENDARY",
+   "value": 4,
+   "text": "Нельзя превращать три легендарные карты"
+  },
+  {
+   "name": "SUCCESS",
+   "value": 5,
+   "text": "Карты превращены успешно"
+  },
+  {
+   "name": "TOO_MANY_CARDS",
+   "value": 6,
+   "text": "Вы пытаетесь объединить слишком много карт"
+  }
+ ],
+ "STORAGE": [
+  {
+   "name": "FAST",
+   "value": 0,
+   "text": "колода быстрого доступа"
+  },
+  {
+   "name": "ARCHIVE",
+   "value": 1,
+   "text": "хранилище редко используемых карт"
+  },
+  {
+   "name": "NEW",
+   "value": 2,
+   "text": "новые карты"
+  }
+ ],
+ "RECEIVE_MODE": [
+  {
+   "name": "PERSONAL_ONLY",
+   "value": 0,
+   "text": "стандартный набор"
+  },
+  {
+   "name": "ALL",
+   "value": 1,
+   "text": "расширенный набор"
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "CHOOSE_HERO_ABILITY_STATE": [
+  {
+   "name": "UNPROCESSED",
+   "value": 0,
+   "text": "в очереди"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 1,
+   "text": "обработана"
+  },
+  {
+   "name": "WRONG_ID",
+   "value": 2,
+   "text": "неверный идентификатор способности"
+  },
+  {
+   "name": "NOT_IN_CHOICE_LIST",
+   "value": 3,
+   "text": "способность недоступна для выбора"
+  },
+  {
+   "name": "NOT_FOR_PLAYERS",
+   "value": 4,
+   "text": "способность не для игроков"
+  },
+  {
+   "name": "MAXIMUM_ABILITY_POINTS_NUMBER",
+   "value": 5,
+   "text": "все доступные способности выбраны"
+  },
+  {
+   "name": "ALREADY_MAX_LEVEL",
+   "value": 6,
+   "text": "способность уже имеет максимальный уровень"
+  }
+ ],
+ "CHANGE_HERO_TASK_STATE": [
+  {
+   "name": "UNPROCESSED",
+   "value": 0,
+   "text": "в очереди"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 1,
+   "text": "обработана"
+  }
+ ],
+ "STATE": [
+  {
+   "name": "UNPROCESSED",
+   "value": 0,
+   "text": "в очереди"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 1,
+   "text": "обработана"
+  },
+  {
+   "name": "METHOD_NOT_FOUND",
+   "value": 2,
+   "text": "метод не обнаружен"
+  }
+ ]
+}

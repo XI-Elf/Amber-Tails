@@ -1,0 +1,215 @@
+[
+ {
+  "file": "base_quest.py",
+  "class": "ROLES",
+  "doc": null,
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "base_quest.py",
+  "class": "RESULTS",
+  "doc": null,
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "base_quest.py",
+  "class": "BaseQuest",
+  "doc": null,
+  "type": null,
+  "tags": [],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "base_quest.py",
+  "class": "QuestBetween2",
+  "doc": null,
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "caravan.py",
+  "class": "Caravan",
+  "doc": null,
+  "type": "caravan",
+  "tags": [
+   "can_start",
+   "can_continue"
+  ],
+  "markers": [
+   "DISHONORABLE",
+   "HONORABLE"
+  ],
+  "states": []
+ },
+ {
+  "file": "collect_debt.py",
+  "class": "CollectDebt",
+  "doc": null,
+  "type": "collect_debt",
+  "tags": [
+   "can_start",
+   "has_subquests"
+  ],
+  "markers": [
+   "AGGRESSIVE",
+   "UNAGGRESSIVE"
+  ],
+  "states": []
+ },
+ {
+  "file": "complex.py",
+  "class": "Complex",
+  "doc": null,
+  "type": "complex",
+  "tags": [
+   "can_start"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "delivery.py",
+  "class": "Delivery",
+  "doc": null,
+  "type": "delivery",
+  "tags": [
+   "can_start",
+   "can_continue"
+  ],
+  "markers": [
+   "DISHONORABLE",
+   "HONORABLE"
+  ],
+  "states": []
+ },
+ {
+  "file": "help.py",
+  "class": "Help",
+  "doc": null,
+  "type": "help",
+  "tags": [
+   "can_start",
+   "has_subquests",
+   "can_continue"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "help_friend.py",
+  "class": "HelpFriend",
+  "doc": null,
+  "type": "help_friend",
+  "tags": [
+   "can_start",
+   "has_subquests"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "hometown.py",
+  "class": "Hometown",
+  "doc": null,
+  "type": "hometown",
+  "tags": [
+   "can_start"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "hunt.py",
+  "class": "Hunt",
+  "doc": null,
+  "type": "hunt",
+  "tags": [
+   "can_start"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "interfere_enemy.py",
+  "class": "InterfereEnemy",
+  "doc": null,
+  "type": "interfere_enemy",
+  "tags": [
+   "can_start",
+   "has_subquests"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "pilgrimage.py",
+  "class": "Pilgrimage",
+  "doc": null,
+  "type": "pilgrimage",
+  "tags": [
+   "can_start"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "quests_base.py",
+  "class": "QuestsBase",
+  "doc": null,
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "search_smith.py",
+  "class": "SearchSmith",
+  "doc": null,
+  "type": "search_smith",
+  "tags": [
+   "can_start",
+   "has_subquests"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "simple.py",
+  "class": "Simple",
+  "doc": null,
+  "type": "simple",
+  "tags": [
+   "can_start",
+   "can_continue"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "simplest.py",
+  "class": "Simplest",
+  "doc": null,
+  "type": "simplest",
+  "tags": [
+   "can_start"
+  ],
+  "markers": [],
+  "states": []
+ },
+ {
+  "file": "spying.py",
+  "class": "Spying",
+  "doc": null,
+  "type": "spying",
+  "tags": [
+   "can_start",
+   "can_continue"
+  ],
+  "markers": [
+   "DISHONORABLE",
+   "HONORABLE"
+  ],
+  "states": []
+ }
+]

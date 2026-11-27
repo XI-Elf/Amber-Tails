@@ -1,0 +1,308 @@
+{
+ "PERSON_TYPE": [
+  {
+   "name": "BLACKSMITH",
+   "value": 0,
+   "text": "кузнец",
+   "male_text": "кузнец",
+   "female_text": "кузнец",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.SMITHY"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.BLACKSMITH"
+   }
+  },
+  {
+   "name": "FISHERMAN",
+   "value": 1,
+   "text": "рыбак",
+   "male_text": "рыбак",
+   "female_text": "рыбачка",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.FISHING_LODGE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "TAILOR",
+   "value": 2,
+   "text": "портной",
+   "male_text": "портной",
+   "female_text": "портная",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.TAILOR_SHOP"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "CARPENTER",
+   "value": 3,
+   "text": "плотник",
+   "male_text": "плотник",
+   "female_text": "плотник",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.SAWMILL"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "HUNTER",
+   "value": 4,
+   "text": "охотник",
+   "male_text": "охотник",
+   "female_text": "охотница",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.HUNTER_HOUSE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "WARDEN",
+   "value": 5,
+   "text": "стражник",
+   "male_text": "стражник",
+   "female_text": "стражница",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.WATCHTOWER"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "MERCHANT",
+   "value": 6,
+   "text": "торговец",
+   "male_text": "торговец",
+   "female_text": "торговка",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.TRADING_POST"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "INNKEEPER",
+   "value": 7,
+   "text": "трактирщик",
+   "male_text": "трактирщик",
+   "female_text": "трактирщица",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.INN"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "ROGUE",
+   "value": 8,
+   "text": "вор",
+   "male_text": "вор",
+   "female_text": "воровка",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.DEN_OF_THIEVE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.ROGUE"
+   }
+  },
+  {
+   "name": "FARMER",
+   "value": 9,
+   "text": "фермер",
+   "male_text": "фермер",
+   "female_text": "фермерша",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.FARM"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "MINER",
+   "value": 10,
+   "text": "шахтёр",
+   "male_text": "шахтёр",
+   "female_text": "шахтёрка",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.MINE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "PRIEST",
+   "value": 11,
+   "text": "священник",
+   "male_text": "священник",
+   "female_text": "священница",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.TEMPLE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "PHYSICIAN",
+   "value": 12,
+   "text": "лекарь",
+   "male_text": "лекарь",
+   "female_text": "лекарь",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.HOSPITAL"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "ALCHEMIST",
+   "value": 13,
+   "text": "алхимик",
+   "male_text": "алхимик",
+   "female_text": "алхимик",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.LABORATORY"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "EXECUTIONER",
+   "value": 14,
+   "text": "палач",
+   "male_text": "палач",
+   "female_text": "палач",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.SCAFFOLD"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "MAGICIAN",
+   "value": 15,
+   "text": "волшебник",
+   "male_text": "волшебник",
+   "female_text": "волшебница",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.MAGE_TOWER"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "USURER",
+   "value": 16,
+   "text": "ростовщик",
+   "male_text": "ростовщик",
+   "female_text": "ростовщица",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.GUILDHALL"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "CLERK",
+   "value": 17,
+   "text": "писарь",
+   "male_text": "писарь",
+   "female_text": "писарь",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.BUREAU"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "MAGOMECHANIC",
+   "value": 18,
+   "text": "магомеханик",
+   "male_text": "магомеханик",
+   "female_text": "магомеханик",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.MANOR"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "BARD",
+   "value": 19,
+   "text": "бард",
+   "male_text": "бард",
+   "female_text": "бардесса",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.SCENE"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "TAMER",
+   "value": 20,
+   "text": "дрессировщик",
+   "male_text": "дрессировщик",
+   "female_text": "дрессировщица",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.MEWS"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  },
+  {
+   "name": "HERDSMAN",
+   "value": 21,
+   "text": "скотовод",
+   "male_text": "скотовод",
+   "female_text": "скотовод",
+   "building_type": {
+    "code": "places_relations.BUILDING_TYPE.RANCH"
+   },
+   "quest_profession": {
+    "code": "questgen_relations.PROFESSION.NONE"
+   }
+  }
+ ],
+ "SOCIAL_CONNECTION_TYPE": [
+  {
+   "name": "PARTNER",
+   "value": 0,
+   "text": "партнёр",
+   "questgen_type": {
+    "code": "questgen_relations.SOCIAL_RELATIONS.PARTNER"
+   }
+  },
+  {
+   "name": "CONCURRENT",
+   "value": 1,
+   "text": "конкурент",
+   "questgen_type": {
+    "code": "questgen_relations.SOCIAL_RELATIONS.CONCURRENT"
+   }
+  }
+ ]
+}

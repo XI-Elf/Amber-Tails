@@ -1,0 +1,1489 @@
+{
+ "RISK_LEVEL": [
+  {
+   "name": "VERY_HIGH",
+   "value": 0,
+   "text": "очень высокий",
+   "health_percent_to_rest": 0.7,
+   "experience_modifier": 1.3,
+   "reward_modifier": 2.0,
+   "expected_battle_complexity": 0.0,
+   "rung_bonus": 0.5,
+   "description": "Больше опыта, наград и влияния за задания, +200% к денежным наградам за задания. При поиске пути герой полностью игнорирует безопасность региона."
+  },
+  {
+   "name": "HIGH",
+   "value": 1,
+   "text": "высокий",
+   "health_percent_to_rest": 0.85,
+   "experience_modifier": 1.15,
+   "reward_modifier": 1.0,
+   "expected_battle_complexity": 0.5,
+   "rung_bonus": 0.25,
+   "description": "Немного больше опыта, наград и влияния за задания, +100% к денежным наградам за задания. При поиске пути герой ценит транспорт региона больше безопасности"
+  },
+  {
+   "name": "NORMAL",
+   "value": 2,
+   "text": "обычный",
+   "health_percent_to_rest": 1.0,
+   "experience_modifier": 1.0,
+   "reward_modifier": 0.0,
+   "expected_battle_complexity": 1.0,
+   "rung_bonus": 0.0,
+   "description": "Никакого влияния на опыт, награды и влияние героя. При поиске пути герой одинаково учитывает и транспорт и безопасность региона."
+  },
+  {
+   "name": "LOW",
+   "value": 3,
+   "text": "низкий",
+   "health_percent_to_rest": 1.15,
+   "experience_modifier": 0.85,
+   "reward_modifier": -1.0,
+   "expected_battle_complexity": 2.0,
+   "rung_bonus": -0.25,
+   "description": "Немного меньше опыта, наград и влияния за задания, -100% к денежным наградам за задания. При поиске пути герой ценит безопасность региона больше транспорта."
+  },
+  {
+   "name": "VERY_LOW",
+   "value": 4,
+   "text": "очень низкий",
+   "health_percent_to_rest": 1.3,
+   "experience_modifier": 0.7,
+   "reward_modifier": -2.0,
+   "expected_battle_complexity": 4.0,
+   "rung_bonus": -0.5,
+   "description": "Меньше опыта, наград и влияния за задания, -200% к денежным наградам за задания. При поиске пути герой оценивает безопасность региона значительно сильнее транспорта."
+  }
+ ],
+ "PREFERENCE_TYPE": [
+  {
+   "name": "MOB",
+   "value": 0,
+   "text": "любимая добыча",
+   "base_name": "mob",
+   "prepair_method": "_prepair_mob",
+   "nullable": true
+  },
+  {
+   "name": "PLACE",
+   "value": 1,
+   "text": "родной город",
+   "base_name": "place",
+   "prepair_method": "_prepair_place",
+   "nullable": true
+  },
+  {
+   "name": "FRIEND",
+   "value": 2,
+   "text": "соратник",
+   "base_name": "friend",
+   "prepair_method": "_prepair_person",
+   "nullable": true
+  },
+  {
+   "name": "ENEMY",
+   "value": 3,
+   "text": "противник",
+   "base_name": "enemy",
+   "prepair_method": "_prepair_person",
+   "nullable": true
+  },
+  {
+   "name": "RELIGION_TYPE",
+   "value": 4,
+   "text": "религиозность",
+   "base_name": "religion_type",
+   "prepair_method": "_prepair_religion_type",
+   "nullable": false
+  },
+  {
+   "name": "EQUIPMENT_SLOT",
+   "value": 5,
+   "text": "экипировка",
+   "base_name": "equipment_slot",
+   "prepair_method": "_prepair_equipment_slot",
+   "nullable": true
+  },
+  {
+   "name": "RISK_LEVEL",
+   "value": 6,
+   "text": "уровень риска",
+   "base_name": "risk_level",
+   "prepair_method": "_prepair_risk_level",
+   "nullable": false
+  },
+  {
+   "name": "FAVORITE_ITEM",
+   "value": 7,
+   "text": "любимая вещь",
+   "base_name": "favorite_item",
+   "prepair_method": "_prepair_equipment_slot",
+   "nullable": true
+  },
+  {
+   "name": "ARCHETYPE",
+   "value": 8,
+   "text": "архетип",
+   "base_name": "archetype",
+   "prepair_method": "_prepair_archetype",
+   "nullable": false
+  },
+  {
+   "name": "COMPANION_DEDICATION",
+   "value": 9,
+   "text": "отношения со спутником",
+   "base_name": "companion_dedication",
+   "prepair_method": "_prepair_companion_dedication",
+   "nullable": false
+  },
+  {
+   "name": "COMPANION_EMPATHY",
+   "value": 10,
+   "text": "эмпатия",
+   "base_name": "companion_empathy",
+   "prepair_method": "_prepair_companion_empathy",
+   "nullable": false
+  },
+  {
+   "name": "QUESTS_REGION",
+   "value": 11,
+   "text": "центр области заданий",
+   "base_name": "quests_region",
+   "prepair_method": "_prepair_place",
+   "nullable": true
+  },
+  {
+   "name": "QUESTS_REGION_SIZE",
+   "value": 12,
+   "text": "размер области заданий",
+   "base_name": "quests_region_size",
+   "prepair_method": "_prepair_quests_region_size",
+   "nullable": false
+  }
+ ],
+ "COMPANION_DEDICATION": [
+  {
+   "name": "EGOISM",
+   "value": 0,
+   "text": "эгоизм",
+   "block_multiplier": {
+    "code": "1.0 + c.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA"
+   },
+   "heal_spending_priority": 0.75,
+   "description": "спутник чаще защищает героя в бою"
+  },
+  {
+   "name": "NORMAL",
+   "value": 1,
+   "text": "нейтралитет",
+   "block_multiplier": 1.0,
+   "heal_spending_priority": 1.0,
+   "description": "спутник защищает героя с обычной частотой"
+  },
+  {
+   "name": "ALTRUISM",
+   "value": 2,
+   "text": "альтруизм",
+   "block_multiplier": {
+    "code": "1.0 - c.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA"
+   },
+   "heal_spending_priority": 1.25,
+   "description": "спутник реже защищает героя в бою"
+  },
+  {
+   "name": "EVERY_MAN_FOR_HIMSELF",
+   "value": 3,
+   "text": "каждый сам за себя",
+   "block_multiplier": {
+    "code": "1.0 - c.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA"
+   },
+   "heal_spending_priority": 0.0,
+   "description": "спутник реже защищает героя в бою, герой ничего не делает для лечения спутника, помощь герою не лечит спутника"
+  }
+ ],
+ "COMPANION_EMPATHY": [
+  {
+   "name": "EGOCENTRIC",
+   "value": 0,
+   "text": "эгоцентрик",
+   "habit_multiplier": {
+    "code": "1.0 - c.COMPANIONS_HABITS_DELTA"
+   },
+   "description": "черты спутника оказывают меньшее влияние на черты героя"
+  },
+  {
+   "name": "ORDINAL",
+   "value": 1,
+   "text": "обыкновенный",
+   "habit_multiplier": 1.0,
+   "description": "черты спутника оказывают обычное влияние на черты героя"
+  },
+  {
+   "name": "EMPATH",
+   "value": 2,
+   "text": "эмпат",
+   "habit_multiplier": {
+    "code": "1.0 + c.COMPANIONS_HABITS_DELTA"
+   },
+   "description": "черты спутника оказывают большее влияние на черты героя"
+  }
+ ],
+ "MONEY_SOURCE": [
+  {
+   "name": "EARNED_FROM_LOOT",
+   "value": 0,
+   "text": "заработано продажей добычи"
+  },
+  {
+   "name": "EARNED_FROM_ARTIFACTS",
+   "value": 1,
+   "text": "заработано продажей артефактов"
+  },
+  {
+   "name": "EARNED_FROM_QUESTS",
+   "value": 2,
+   "text": "заработано выполнением квестов"
+  },
+  {
+   "name": "EARNED_FROM_HELP",
+   "value": 3,
+   "text": "получено от хранителя"
+  },
+  {
+   "name": "EARNED_FROM_HABITS",
+   "value": 4,
+   "text": "получено от черт"
+  },
+  {
+   "name": "EARNED_FROM_COMPANIONS",
+   "value": 5,
+   "text": "получено от спутников"
+  },
+  {
+   "name": "EARNED_FROM_MASTERS",
+   "value": 6,
+   "text": "получено от мастеров"
+  },
+  {
+   "name": "SPEND_FOR_HEAL",
+   "value": 1000,
+   "text": "потрачено на лечение"
+  },
+  {
+   "name": "SPEND_FOR_ARTIFACTS",
+   "value": 1001,
+   "text": "потрачено на покупку артефактов"
+  },
+  {
+   "name": "SPEND_FOR_SHARPENING",
+   "value": 1002,
+   "text": "потрачено на заточку артефактов"
+  },
+  {
+   "name": "SPEND_FOR_USELESS",
+   "value": 1003,
+   "text": "потрачено без пользы"
+  },
+  {
+   "name": "SPEND_FOR_IMPACT",
+   "value": 1004,
+   "text": "потрачено на изменение влияния"
+  },
+  {
+   "name": "SPEND_FOR_EXPERIENCE",
+   "value": 1005,
+   "text": "потрачено на обучение"
+  },
+  {
+   "name": "SPEND_FOR_REPAIRING",
+   "value": 1006,
+   "text": "потрачено на починку"
+  },
+  {
+   "name": "SPEND_FOR_TAX",
+   "value": 1007,
+   "text": "потрачено на пошлину"
+  },
+  {
+   "name": "SPEND_FOR_COMPANIONS",
+   "value": 1008,
+   "text": "потрачено на спутников"
+  }
+ ],
+ "ITEMS_OF_EXPENDITURE": [
+  {
+   "name": "INSTANT_HEAL",
+   "value": 0,
+   "text": "лечение",
+   "ui_id": "heal",
+   "priority": 20,
+   "price_fraction": 0.3,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_HEAL"
+   },
+   "description": "Собирает деньги, чтобы поправить здоровье, если понадобится."
+  },
+  {
+   "name": "BUYING_ARTIFACT",
+   "value": 1,
+   "text": "покупка артефакта",
+   "ui_id": "artifact",
+   "priority": 4,
+   "price_fraction": 3.0,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_ARTIFACTS"
+   },
+   "description": "Планирует приобретение новой экипировки."
+  },
+  {
+   "name": "SHARPENING_ARTIFACT",
+   "value": 2,
+   "text": "заточка артефакта",
+   "ui_id": "sharpening",
+   "priority": 3,
+   "price_fraction": 2.0,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_SHARPENING"
+   },
+   "description": "Собирает на улучшение экипировки."
+  },
+  {
+   "name": "USELESS",
+   "value": 3,
+   "text": "на себя",
+   "ui_id": "useless",
+   "priority": 7,
+   "price_fraction": 0.4,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_USELESS"
+   },
+   "description": "Копит золото для не очень полезных, но безусловно необходимых, трат."
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": 5,
+   "text": "обучение",
+   "ui_id": "experience",
+   "priority": 2,
+   "price_fraction": 4.0,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_EXPERIENCE"
+   },
+   "description": "Копит деньги в надежде немного повысить свою грамотность."
+  },
+  {
+   "name": "REPAIRING_ARTIFACT",
+   "value": 6,
+   "text": "починка артефакта",
+   "ui_id": "repairing",
+   "priority": 15,
+   "price_fraction": 1.5,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_REPAIRING"
+   },
+   "description": "Копит на починку экипировки"
+  },
+  {
+   "name": "HEAL_COMPANION",
+   "value": 7,
+   "text": "лечение спутника",
+   "ui_id": "heal_companion",
+   "priority": 10,
+   "price_fraction": 0.3,
+   "money_source": {
+    "code": "MONEY_SOURCE.SPEND_FOR_COMPANIONS"
+   },
+   "description": "Копит на лечение спутника, если оно понадобится"
+  }
+ ],
+ "EQUIPMENT_SLOT": [
+  {
+   "name": "HAND_PRIMARY",
+   "value": 0,
+   "text": "основная рука",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.MAIN_HAND"
+   },
+   "default": "default_weapon"
+  },
+  {
+   "name": "HAND_SECONDARY",
+   "value": 1,
+   "text": "вспомогательная рука",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.OFF_HAND"
+   },
+   "default": null
+  },
+  {
+   "name": "HELMET",
+   "value": 2,
+   "text": "шлем",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.HELMET"
+   },
+   "default": null
+  },
+  {
+   "name": "AMULET",
+   "value": 9,
+   "text": "амулет",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.AMULET"
+   },
+   "default": null
+  },
+  {
+   "name": "SHOULDERS",
+   "value": 3,
+   "text": "наплечники",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.SHOULDERS"
+   },
+   "default": null
+  },
+  {
+   "name": "PLATE",
+   "value": 4,
+   "text": "доспех",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.PLATE"
+   },
+   "default": "default_plate"
+  },
+  {
+   "name": "GLOVES",
+   "value": 5,
+   "text": "перчатки",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.GLOVES"
+   },
+   "default": "default_gloves"
+  },
+  {
+   "name": "CLOAK",
+   "value": 6,
+   "text": "плащ",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.CLOAK"
+   },
+   "default": null
+  },
+  {
+   "name": "PANTS",
+   "value": 7,
+   "text": "штаны",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.PANTS"
+   },
+   "default": "default_pants"
+  },
+  {
+   "name": "BOOTS",
+   "value": 8,
+   "text": "сапоги",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.BOOTS"
+   },
+   "default": "default_boots"
+  },
+  {
+   "name": "RING",
+   "value": 10,
+   "text": "кольцо",
+   "artifact_type": {
+    "code": "artifacts_relations.ARTIFACT_TYPE.RING"
+   },
+   "default": null
+  }
+ ],
+ "MODIFIERS": [
+  {
+   "name": "INITIATIVE",
+   "value": 0,
+   "text": "инициатива",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "HEALTH",
+   "value": 1,
+   "text": "здоровье",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "DAMAGE",
+   "value": 2,
+   "text": "урон",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "SPEED",
+   "value": 3,
+   "text": "скорость",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": 5,
+   "text": "опыт",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "MAX_BAG_SIZE",
+   "value": 6,
+   "text": "максимальный размер рюкзака",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "POWER",
+   "value": 7,
+   "text": "влияние героя",
+   "default": {
+    "code": "lambda: 0.0"
+   }
+  },
+  {
+   "name": "QUEST_MONEY_REWARD",
+   "value": 8,
+   "text": "денежная награда за выполнение задения",
+   "default": {
+    "code": "lambda: 0.0"
+   }
+  },
+  {
+   "name": "BUY_PRICE",
+   "value": 9,
+   "text": "цена покупки",
+   "default": {
+    "code": "lambda: 0.0"
+   }
+  },
+  {
+   "name": "SELL_PRICE",
+   "value": 10,
+   "text": "цена продажи",
+   "default": {
+    "code": "lambda: 0.0"
+   }
+  },
+  {
+   "name": "ITEMS_OF_EXPENDITURE_PRIORITIES",
+   "value": 11,
+   "text": "приортет трат",
+   "default": {
+    "code": "lambda: {record: record.priority for record in ITEMS_OF_EXPENDITURE.records}"
+   }
+  },
+  {
+   "name": "GET_ARTIFACT_FOR_QUEST",
+   "value": 12,
+   "text": "получить артефакты за задания",
+   "default": {
+    "code": "lambda: c.ARTIFACT_FOR_QUEST_PROBABILITY"
+   }
+  },
+  {
+   "name": "KILL_BEFORE_BATTLE",
+   "value": 14,
+   "text": "убить монстра перед боем",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "PICKED_UP_IN_ROAD",
+   "value": 15,
+   "text": "ехать на попутных телегах",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "QUEST_MARKERS",
+   "value": 18,
+   "text": "маркеры задания",
+   "default": {
+    "code": "lambda: {}"
+   }
+  },
+  {
+   "name": "QUEST_MARKERS_REWARD_BONUS",
+   "value": 19,
+   "text": "бонус наград за правильный выбор",
+   "default": {
+    "code": "lambda: {}"
+   }
+  },
+  {
+   "name": "LOOT_PROBABILITY",
+   "value": 21,
+   "text": "вероятность получить лут после боя",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "EXP_FOR_KILL",
+   "value": 22,
+   "text": "опыт за убийство моснтра",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "PEACEFULL_BATTLE",
+   "value": 23,
+   "text": "мирный бой",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "FRIEND_QUEST_PRIORITY",
+   "value": 24,
+   "text": "приоритет задания на помощь другу",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "ENEMY_QUEST_PRIORITY",
+   "value": 25,
+   "text": "приоритет задания на вредительство врагу",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "HONOR_EVENTS",
+   "value": 26,
+   "text": "события для черт",
+   "default": {
+    "code": "lambda: set()"
+   }
+  },
+  {
+   "name": "SAFE_ARTIFACT_INTEGRITY",
+   "value": 27,
+   "text": "сохранить целостность артефакта",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "MAGIC_DAMAGE",
+   "value": 28,
+   "text": "бонус к магическому урону",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "PHYSIC_DAMAGE",
+   "value": 29,
+   "text": "бонус к физическому урону",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "REST_LENGTH",
+   "value": 31,
+   "text": "длительность отдыха",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "RESURRECT_LENGTH",
+   "value": 32,
+   "text": "длительность воскрешения",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "IDLE_LENGTH",
+   "value": 33,
+   "text": "длительность бездействия",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "DOUBLE_RELIGION_PROFIT",
+   "value": 35,
+   "text": "вероятность увеличить эффект религиозных обрядов в 2 раза",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "BONUS_ARTIFACT_POWER",
+   "value": 36,
+   "text": "бонус к силе артефактов получаемых",
+   "default": {
+    "code": "lambda: power.Power(0, 0)"
+   }
+  },
+  {
+   "name": "ADDITIONAL_ABILITIES",
+   "value": 37,
+   "text": "дополнительные способности",
+   "default": {
+    "code": "lambda: []"
+   }
+  },
+  {
+   "name": "FEAR",
+   "value": 39,
+   "text": "монстры могу убежать в начале боя",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "CLOUDED_MIND",
+   "value": 40,
+   "text": "поступки героя перестают зависеть от черт",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "RARE",
+   "value": 41,
+   "text": "увеличиена вероятность получить редкий артефакт",
+   "default": {
+    "code": "lambda: 1"
+   }
+  },
+  {
+   "name": "EPIC",
+   "value": 42,
+   "text": "увеличиена вероятность получить эпический артефакт",
+   "default": {
+    "code": "lambda: 1"
+   }
+  },
+  {
+   "name": "HABITS_INCREASE",
+   "value": 43,
+   "text": "скорость роста черт",
+   "default": {
+    "code": "lambda: 1"
+   }
+  },
+  {
+   "name": "HABITS_DECREASE",
+   "value": 44,
+   "text": "скорость уменьшения черт",
+   "default": {
+    "code": "lambda: 1"
+   }
+  },
+  {
+   "name": "SAFE_INTEGRITY",
+   "value": 45,
+   "text": "вероятность сохранить целостность артефакта после боя",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COHERENCE_EXPERIENCE",
+   "value": 46,
+   "text": "опыт слаженности спутника",
+   "default": {
+    "code": "lambda: 1"
+   }
+  },
+  {
+   "name": "HABITS_SOURCES",
+   "value": 47,
+   "text": "источники изменения черт",
+   "default": {
+    "code": "lambda: set()"
+   }
+  },
+  {
+   "name": "BATTLES_PER_TURN",
+   "value": 48,
+   "text": "веротяность начала битвы",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_DAMAGE",
+   "value": 49,
+   "text": "урон по спутнику",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_DAMAGE_PROBABILITY",
+   "value": 50,
+   "text": "вероятность урона по спутнику",
+   "default": {
+    "code": "lambda: c.COMPANIONS_WOUND_ON_DEFEND_PROBABILITY_FROM_WOUNDS"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_MONEY",
+   "value": 51,
+   "text": "что спутник крадёт деньги при посещении города",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_ITEM",
+   "value": 52,
+   "text": "что спутник крадёт предмет при посещении города",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_SPARE_PARTS",
+   "value": 53,
+   "text": "при смерти спутника, герой получает очень дорогие запчасти",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_SAY_WISDOM",
+   "value": 54,
+   "text": "спутник периодически изрекает мудрые мысли, дающие герою опыт",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_EXP_PER_HEAL",
+   "value": 55,
+   "text": "герой получает опыт за каждый уход за спутником",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_EAT_CORPSES",
+   "value": 56,
+   "text": "спутник восстанавливает здоровье, поедая трупы враго",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_REGENERATE",
+   "value": 57,
+   "text": "спутник восстанавливает здоровье, после ухода за ним героя",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_MONEY_FOR_FOOD",
+   "value": 58,
+   "text": "множитель денег, которые тратятся на еду для спутника",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_DRINK_ARTIFACT",
+   "value": 59,
+   "text": "спутник пропивает артефакты",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_EXORCIST",
+   "value": 60,
+   "text": "спутник является экзорцистом",
+   "default": {
+    "code": "lambda: False"
+   }
+  },
+  {
+   "name": "COMPANION_BLOCK_PROBABILITY",
+   "value": 61,
+   "text": "вероятность, что спутник заблокирует удар врага",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_TELEPORTATOR",
+   "value": 62,
+   "text": "вероятность телепортировать героя между городами",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_FLYER",
+   "value": 63,
+   "text": "вероятность телепортировать героя в движении",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_LEAVE_IN_PLACE",
+   "value": 64,
+   "text": "вероятность, что спутник покинет героя в городе",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_ABILITIES_LEVELS",
+   "value": 65,
+   "text": "уровень способностей спутника",
+   "default": {
+    "code": "lambda: {}"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_MONEY_MULTIPLIER",
+   "value": 66,
+   "text": "множитель денег, когда спутник крадёт деньги при посещении города",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_ITEM_MULTIPLIER",
+   "value": 67,
+   "text": "вероятсноть артефакта, когда спутник крадёт предмет при посещении города",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_EAT_CORPSES_PROBABILITY",
+   "value": 69,
+   "text": "вероятность, что спутник восстанавливает здоровье, поедая трупы враго",
+   "default": {
+    "code": "lambda: c.COMPANIONS_EATEN_CORPSES_PER_BATTLE"
+   }
+  },
+  {
+   "name": "COMPANION_SAY_WISDOM_PROBABILITY",
+   "value": 70,
+   "text": "вероятсность, что спутник периодически изрекает мудрые мысли, дающие герою опыт",
+   "default": {
+    "code": "lambda: c.COMPANIONS_EXP_PER_MOVE_PROBABILITY"
+   }
+  },
+  {
+   "name": "COMPANION_EXP_PER_HEAL_PROBABILITY",
+   "value": 71,
+   "text": "вероятность, что герой получает опыт за каждый уход за спутником",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_REGENERATE_PROBABILITY",
+   "value": 72,
+   "text": "вероятсность, что спутник восстанавливает здоровье, после ухода за ним героя",
+   "default": {
+    "code": "lambda: c.COMPANIONS_REGEN_ON_HEAL_PER_HEAL"
+   }
+  },
+  {
+   "name": "COMPANION_DRINK_ARTIFACT_PROBABILITY",
+   "value": 73,
+   "text": "вероятсность, что спутник пропивает артефакты",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_EXORCIST_PROBABILITY",
+   "value": 74,
+   "text": "шанс, что спутник изгонит демона",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_MAX_HEALTH",
+   "value": 75,
+   "text": "множитель максимального здоровья спутника",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_MAX_COHERENCE",
+   "value": 76,
+   "text": "максимальный уровень слаженности",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_LIVING_HEAL",
+   "value": 77,
+   "text": "шанс подлечить живого спутника",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_CONSTRUCT_HEAL",
+   "value": 78,
+   "text": "шанс подлечить конструкта",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_UNUSUAL_HEAL",
+   "value": 79,
+   "text": "шанс подлечить особого спутника",
+   "default": {
+    "code": "lambda: 0"
+   }
+  },
+  {
+   "name": "COMPANION_LIVING_COHERENCE_SPEED",
+   "value": 80,
+   "text": "скорость развития живого спутника",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_CONSTRUCT_COHERENCE_SPEED",
+   "value": 81,
+   "text": "скорость развития конструкта",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "COMPANION_UNUSUAL_COHERENCE_SPEED",
+   "value": 82,
+   "text": "скорость развития особого спутника",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  },
+  {
+   "name": "CHARACTER_QUEST_PRIORITY",
+   "value": 83,
+   "text": "приоритет заданий связанных с героем",
+   "default": {
+    "code": "lambda: 1.0"
+   }
+  }
+ ],
+ "HABIT_CHANGE_SOURCE": [
+  {
+   "name": "QUEST_HONORABLE",
+   "value": 0,
+   "text": "выбор чести в задании игроком",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.HONORABLE"
+   },
+   "quest_default": false,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "c.HABITS_ACTIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "QUEST_DISHONORABLE",
+   "value": 1,
+   "text": "выбор бесчестия в задании игроком",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.DISHONORABLE"
+   },
+   "quest_default": false,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "-c.HABITS_ACTIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "QUEST_AGGRESSIVE",
+   "value": 2,
+   "text": "выборе агрессивности в задании игроком",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.AGGRESSIVE"
+   },
+   "quest_default": false,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "-c.HABITS_ACTIVE_DELTA"
+   }
+  },
+  {
+   "name": "QUEST_UNAGGRESSIVE",
+   "value": 3,
+   "text": "выбор миролюбия в задании игроком",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.UNAGGRESSIVE"
+   },
+   "quest_default": false,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "c.HABITS_ACTIVE_DELTA"
+   }
+  },
+  {
+   "name": "QUEST_HONORABLE_DEFAULT",
+   "value": 4,
+   "text": "выбор чести в задании героем",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.HONORABLE"
+   },
+   "quest_default": true,
+   "correlation_requirements": false,
+   "honor": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "QUEST_DISHONORABLE_DEFAULT",
+   "value": 5,
+   "text": "выбор бесчестия в задании героем",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.DISHONORABLE"
+   },
+   "quest_default": true,
+   "correlation_requirements": false,
+   "honor": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "QUEST_AGGRESSIVE_DEFAULT",
+   "value": 6,
+   "text": "выборе агрессивности в задании героем",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.AGGRESSIVE"
+   },
+   "quest_default": true,
+   "correlation_requirements": false,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "QUEST_UNAGGRESSIVE_DEFAULT",
+   "value": 7,
+   "text": "выбор миролюбия в задании героем",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.UNAGGRESSIVE"
+   },
+   "quest_default": true,
+   "correlation_requirements": false,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "COMPANION_DISHONORABLE",
+   "value": 12,
+   "text": "спутник склоняет к бесчестию",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "COMPANION_HONOR_NEUTRAL_1",
+   "value": 13,
+   "text": "спутник склоняет к нейтральной чести 1",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": false,
+   "honor": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "COMPANION_HONOR_NEUTRAL_2",
+   "value": 14,
+   "text": "спутник склоняет к нейтральной чести 2",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": false,
+   "honor": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "COMPANION_HONORABLE",
+   "value": 15,
+   "text": "спутнки склоняет к чести",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "COMPANION_AGGRESSIVE",
+   "value": 16,
+   "text": "спутнки склоняет к агрессивности",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "COMPANION_PEACEFULL_NEUTRAL_1",
+   "value": 17,
+   "text": "спутник склоняет к нейтральной агрессивности 1",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": false,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "COMPANION_PEACEFULL_NEUTRAL_2",
+   "value": 18,
+   "text": "спутник склоняет к нейтральной агрессивности 2",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": false,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "COMPANION_PEACEFULL",
+   "value": 19,
+   "text": "спутник склоняет к миролюбию",
+   "quest_marker": null,
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "MASTER_QUEST_HONORABLE",
+   "value": 20,
+   "text": "бонус от мастера к чести",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.HONORABLE"
+   },
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "MASTER_QUEST_DISHONORABLE",
+   "value": 21,
+   "text": "бонус от мастера к бесчестью",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.DISHONORABLE"
+   },
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   },
+   "peacefulness": 0.0
+  },
+  {
+   "name": "MASTER_QUEST_AGGRESSIVE",
+   "value": 22,
+   "text": "бонус от мастера к аггресивности",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.AGGRESSIVE"
+   },
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "-c.HABITS_PASSIVE_DELTA"
+   }
+  },
+  {
+   "name": "MASTER_QUEST_UNAGGRESSIVE",
+   "value": 23,
+   "text": "бонус от мастера к миролюбию",
+   "quest_marker": {
+    "code": "questgen_relations.OPTION_MARKERS.UNAGGRESSIVE"
+   },
+   "quest_default": null,
+   "correlation_requirements": null,
+   "honor": 0.0,
+   "peacefulness": {
+    "code": "c.HABITS_PASSIVE_DELTA"
+   }
+  }
+ ],
+ "RELIGION_TYPE": [
+  {
+   "name": "PRAY",
+   "value": 0,
+   "text": "молитва",
+   "delay": 1,
+   "period": {
+    "code": "1 * _PERIOD"
+   },
+   "amount": {
+    "code": "1 * _AMOUNT"
+   },
+   "length": {
+    "code": "1 * _LENGTH"
+   },
+   "linguistics_slugs": [
+    "pray"
+   ]
+  },
+  {
+   "name": "SACRIFICE",
+   "value": 1,
+   "text": "жертвоприношение",
+   "delay": 2,
+   "period": {
+    "code": "2 * _PERIOD"
+   },
+   "amount": {
+    "code": "2 * _AMOUNT"
+   },
+   "length": {
+    "code": "2 * _LENGTH"
+   },
+   "linguistics_slugs": [
+    "sacrifice_fire",
+    "sacrifice_blood",
+    "sacrifice_knife"
+   ]
+  },
+  {
+   "name": "INCENSE",
+   "value": 2,
+   "text": "благовония",
+   "delay": 4,
+   "period": {
+    "code": "4 * _PERIOD"
+   },
+   "amount": {
+    "code": "4 * _AMOUNT"
+   },
+   "length": {
+    "code": "4 * _LENGTH"
+   },
+   "linguistics_slugs": [
+    "incense"
+   ]
+  },
+  {
+   "name": "SYMBOLS",
+   "value": 3,
+   "text": "символы",
+   "delay": 3,
+   "period": {
+    "code": "3 * _PERIOD"
+   },
+   "amount": {
+    "code": "3 * _AMOUNT"
+   },
+   "length": {
+    "code": "3 * _LENGTH"
+   },
+   "linguistics_slugs": [
+    "symbols_stone",
+    "symbols_ground",
+    "symbols_tree"
+   ]
+  },
+  {
+   "name": "MEDITATION",
+   "value": 4,
+   "text": "медитация",
+   "delay": 2,
+   "period": {
+    "code": "2 * _PERIOD"
+   },
+   "amount": {
+    "code": "2 * _AMOUNT"
+   },
+   "length": {
+    "code": "2 * _LENGTH"
+   },
+   "linguistics_slugs": [
+    "meditation"
+   ]
+  }
+ ],
+ "CLAN_MEMBERSHIP": [
+  {
+   "name": "NOT_IN_CLAN",
+   "value": 0,
+   "text": "не состоит в гильдии"
+  },
+  {
+   "name": "IN_CLAN",
+   "value": 1,
+   "text": "состоит в гильдии"
+  }
+ ],
+ "PROTECTORAT_OWNERSHIP": [
+  {
+   "name": "HAS_PROTECTORAT",
+   "value": 0,
+   "text": "гильдия героя — протектор города, в окрестнотсях которого тот находится"
+  },
+  {
+   "name": "NO_PROTECTORAT",
+   "value": 1,
+   "text": "гильдия героя не является протектором города, в окрестнотсях которого тот находится"
+  }
+ ]
+}

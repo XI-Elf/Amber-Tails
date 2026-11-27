@@ -1,0 +1,444 @@
+{
+ "METATYPE": [
+  {
+   "name": "TRAVEL",
+   "value": 0,
+   "text": "дорожная",
+   "description": "влияет на скорость путешествия героя"
+  },
+  {
+   "name": "BATTLE",
+   "value": 1,
+   "text": "боевая",
+   "description": "влияет на битвы"
+  },
+  {
+   "name": "MONEY",
+   "value": 2,
+   "text": "денежная",
+   "description": "влияет на деньги и предметы"
+  },
+  {
+   "name": "OTHER",
+   "value": 3,
+   "text": "необычная",
+   "description": "имеет особый эффект"
+  },
+  {
+   "name": "UNCHANGEBLE",
+   "value": 4,
+   "text": "неизменная",
+   "description": "оказывает постоянный эффект, независимо от других свойств спутника или героя"
+  }
+ ],
+ "EFFECT": [
+  {
+   "name": "COHERENCE_SPEED",
+   "value": 0,
+   "text": "скорость изменения слаженности",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "CHANGE_HABITS",
+   "value": 1,
+   "text": "изменение характера",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "QUEST_MONEY_REWARD",
+   "value": 2,
+   "text": "денежная награда за задание",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "MAX_BAG_SIZE",
+   "value": 3,
+   "text": "максимальный размер рюкзака",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "POLITICS_POWER",
+   "value": 4,
+   "text": "бонус к влиянию",
+   "metatype": {
+    "code": "METATYPE.OTHER"
+   }
+  },
+  {
+   "name": "MAGIC_DAMAGE_BONUS",
+   "value": 5,
+   "text": "бонус к магическому урону героя",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "PHYSIC_DAMAGE_BONUS",
+   "value": 6,
+   "text": "бонус к физическому урону героя",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "SPEED",
+   "value": 7,
+   "text": "бонус к скорости движения героя",
+   "metatype": {
+    "code": "METATYPE.TRAVEL"
+   }
+  },
+  {
+   "name": "INITIATIVE",
+   "value": 9,
+   "text": "инициатива",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_PROBABILITY",
+   "value": 10,
+   "text": "вероятность начала боя",
+   "metatype": {
+    "code": "METATYPE.TRAVEL"
+   }
+  },
+  {
+   "name": "LOOT_PROBABILITY",
+   "value": 11,
+   "text": "вероятность получить добычу",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "COMPANION_DAMAGE",
+   "value": 12,
+   "text": "урон по спутнику",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "COMPANION_DAMAGE_PROBABILITY",
+   "value": 13,
+   "text": "вероятность получить урон",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_MONEY",
+   "value": 14,
+   "text": "спутник крадёт деньги",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "COMPANION_STEAL_ITEM",
+   "value": 15,
+   "text": "спутник крадёт предметы",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "COMPANION_SPARE_PARTS",
+   "value": 16,
+   "text": "спутник разваливается на дорогие запчасти",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "COMPANION_EXPERIENCE",
+   "value": 17,
+   "text": "спутник так или иначе приносит опыт",
+   "metatype": {
+    "code": "METATYPE.OTHER"
+   }
+  },
+  {
+   "name": "COMPANION_DOUBLE_RELIGION_PROFIT",
+   "value": 18,
+   "text": "эффект ритуалов героя в честь Хранителя увеличен в 2 раза",
+   "metatype": {
+    "code": "METATYPE.OTHER"
+   }
+  },
+  {
+   "name": "COMPANION_REGENERATION",
+   "value": 19,
+   "text": "спутник как-либо восстанавливает своё здоровье",
+   "metatype": {
+    "code": "METATYPE.OTHER"
+   }
+  },
+  {
+   "name": "COMPANION_EAT",
+   "value": 20,
+   "text": "спутник требует покупки еды",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "COMPANION_EAT_DISCOUNT",
+   "value": 21,
+   "text": "у спутника есть скидка на покупку еды",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "COMPANION_DRINK_ARTIFACT",
+   "value": 22,
+   "text": "спутник пропивает артефакты при посещении города",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "COMPANION_EXORCIST",
+   "value": 23,
+   "text": "спутник является экзорцистом",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "REST_LENGTH",
+   "value": 24,
+   "text": "изменение скорости лечения на отдыхе",
+   "metatype": {
+    "code": "METATYPE.TRAVEL"
+   }
+  },
+  {
+   "name": "IDLE_LENGTH",
+   "value": 25,
+   "text": "изменение времени бездействия",
+   "metatype": {
+    "code": "METATYPE.TRAVEL"
+   }
+  },
+  {
+   "name": "COMPANION_BLOCK_PROBABILITY",
+   "value": 26,
+   "text": "вероятность блока спутника",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "HUCKSTER",
+   "value": 27,
+   "text": "спутник даёт бонус к цене продажи и покупки",
+   "metatype": {
+    "code": "METATYPE.MONEY"
+   }
+  },
+  {
+   "name": "CHARACTER_QUEST_PRIORITY",
+   "value": 28,
+   "text": "приоритет заданий, связанных с предпочтениями",
+   "metatype": {
+    "code": "METATYPE.OTHER"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_HIT",
+   "value": 29,
+   "text": "небольшое увеличение инициативы и способность удар",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_STRONG_HIT",
+   "value": 30,
+   "text": "небольшое увеличение инициативы и способность сильный удар",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_RUN_UP_PUSH",
+   "value": 31,
+   "text": "небольшое увеличение инициативы и способность ошеломление",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_FIREBALL",
+   "value": 32,
+   "text": "небольшое увеличение инициативы и способность пиромания",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_POSION_CLOUD",
+   "value": 33,
+   "text": "небольшое увеличение инициативы и способность ядовитость",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "BATTLE_ABILITY_FREEZING",
+   "value": 34,
+   "text": "небольшое увеличение инициативы и способность контроль",
+   "metatype": {
+    "code": "METATYPE.BATTLE"
+   }
+  },
+  {
+   "name": "COMPANION_TELEPORTATION",
+   "value": 35,
+   "text": "спутник как-либо перемещает героя в пути",
+   "metatype": {
+    "code": "METATYPE.TRAVEL"
+   }
+  },
+  {
+   "name": "DEATHY",
+   "value": 36,
+   "text": "для смерти, распугивает всех",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "RARITY",
+   "value": 37,
+   "text": "редкость",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  },
+  {
+   "name": "LEAVE_HERO",
+   "value": 38,
+   "text": "покидает героя",
+   "metatype": {
+    "code": "METATYPE.UNCHANGEBLE"
+   }
+  }
+ ],
+ "FIELDS": [
+  {
+   "name": "COHERENCE_SPEED",
+   "value": 0,
+   "text": "слаженность",
+   "common": false
+  },
+  {
+   "name": "HONOR",
+   "value": 1,
+   "text": "честь",
+   "common": false
+  },
+  {
+   "name": "PEACEFULNESS",
+   "value": 2,
+   "text": "миролюбие",
+   "common": false
+  },
+  {
+   "name": "START_1",
+   "value": 3,
+   "text": "начальная 1",
+   "common": false
+  },
+  {
+   "name": "START_2",
+   "value": 4,
+   "text": "начальная 2",
+   "common": false
+  },
+  {
+   "name": "START_3",
+   "value": 5,
+   "text": "начальная 3",
+   "common": false
+  },
+  {
+   "name": "START_4",
+   "value": 6,
+   "text": "начальная 4",
+   "common": false
+  },
+  {
+   "name": "START_5",
+   "value": 7,
+   "text": "начальная 5",
+   "common": false
+  },
+  {
+   "name": "ABILITY_1",
+   "value": 8,
+   "text": "способность 1",
+   "common": true
+  },
+  {
+   "name": "ABILITY_2",
+   "value": 9,
+   "text": "способность 2",
+   "common": true
+  },
+  {
+   "name": "ABILITY_3",
+   "value": 10,
+   "text": "способность 3",
+   "common": true
+  },
+  {
+   "name": "ABILITY_4",
+   "value": 11,
+   "text": "способность 4",
+   "common": true
+  },
+  {
+   "name": "ABILITY_5",
+   "value": 12,
+   "text": "способность 5",
+   "common": true
+  },
+  {
+   "name": "ABILITY_6",
+   "value": 13,
+   "text": "способность 6",
+   "common": true
+  },
+  {
+   "name": "ABILITY_7",
+   "value": 14,
+   "text": "способность 7",
+   "common": true
+  },
+  {
+   "name": "ABILITY_8",
+   "value": 15,
+   "text": "способность 8",
+   "common": true
+  },
+  {
+   "name": "ABILITY_9",
+   "value": 16,
+   "text": "способность 9",
+   "common": true
+  }
+ ]
+}

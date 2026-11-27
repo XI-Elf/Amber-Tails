@@ -1,0 +1,334 @@
+{
+ "LEXICON_GROUP": [
+  {
+   "name": "ACTION_BATTLEPVE1X1",
+   "value": 0,
+   "text": "Действие: сражение с монстром",
+   "index_group": 0,
+   "description": "Описание событий, происходящих при сражении с монстрами.",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ACTOR: 'герой или монстр', V.ACTOR__WEAPON: 'оружие героя или монстра', V.DAMAGE: 'количество урона', V.EXPERIENCE: 'опыт', V.ARTIFACT: 'предмет', V.DROPPED_ARTIFACT: 'выкинутый предмет', V.MOB: 'монстр', V.MOB__WEAPON: 'оружие монстра', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_EQUIPPING",
+   "value": 1,
+   "text": "Действие: экипировка",
+   "index_group": 10000,
+   "description": "Описание событий во время изменения экипировки героя.",
+   "variables": {
+    "code": "{V.UNEQUIPPED: 'снимаемый артефакт', V.ITEM: 'артефакт', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.EQUIPPED: 'экипируемый артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_EVENT",
+   "value": 2,
+   "text": "Небольшие события",
+   "index_group": 20000,
+   "description": "Описания небольших событий во время действий героя.",
+   "variables": {
+    "code": "{V.PLACE: 'город', V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.EXPERIENCE: 'опыт', V.ARTIFACT: 'артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_IDLENESS",
+   "value": 3,
+   "text": "Действие: бездействие героя",
+   "index_group": 30000,
+   "description": "Описание моментов, когда герой ничего не делает.",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время', V.CLAN: 'гильдия героя', V.CLAN_ABBR: 'аббревиатура гильдии героя', V.CLAN_MOTTO: 'девиз гильдии героя'}"
+   }
+  },
+  {
+   "name": "ACTION_INPLACE",
+   "value": 4,
+   "text": "Действие: посещение города",
+   "index_group": 40000,
+   "description": "Описание событий, происходящих при посещении героем города.",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'количество монет', V.ARTIFACT: 'предмет', V.SELL_PRICE: 'цена продажи', V.PERSON: 'житель', V.PLACE: 'город', V.EXPERIENCE: 'количество опыта', V.OLD_ARTIFACT: 'старый артефакт', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.HEALTH: 'количество здоровья', V.DATE: 'дата', V.TIME: 'время', V.CLAN: 'гильдия героя', V.CLAN_ABBR: 'аббревиатура гильдии героя', V.CLAN_MOTTO: 'девиз гильдии героя'}"
+   }
+  },
+  {
+   "name": "ACTION_MOVE_SIMPLE_NEAR",
+   "value": 5,
+   "text": "Действие: путешествие в окрестностях города",
+   "index_group": 50000,
+   "description": "Описание действий, происходящих при путешествии героя в окрестностях города.",
+   "variables": {
+    "code": "{V.PLACE: 'город', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_MOVE_SIMPLE_TO",
+   "value": 6,
+   "text": "Действие: путешествие в город",
+   "index_group": 60000,
+   "description": "Описание событий при путешествии героя в город",
+   "variables": {
+    "code": "{V.DESTINATION: 'конечное место назначения', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.CURRENT_DESTINATION: 'текущее место назначения', V.DATE: 'дата', V.TIME: 'время', V.CLAN: 'гильдия героя', V.CLAN_ABBR: 'аббревиатура гильдии героя', V.CLAN_MOTTO: 'девиз гильдии героя'}"
+   }
+  },
+  {
+   "name": "ACTION_QUEST",
+   "value": 7,
+   "text": "Действие: выполнение задания",
+   "index_group": 70000,
+   "description": "Герой выполняет специфические для задания действия.",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_RELIGION",
+   "value": 8,
+   "text": "Действие: проведение обряда в честь Хранителя",
+   "index_group": 80000,
+   "description": "Описание событий во время проведения героем религиозных обрядов в честь Хранителя героя.",
+   "variables": {
+    "code": "{V.EXPERIENCE: 'количество опыта', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_REST",
+   "value": 9,
+   "text": "Действие: лечение",
+   "index_group": 90000,
+   "description": "Описание действий во время лечения героя.",
+   "variables": {
+    "code": "{V.HEALTH: 'количество здоровья', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_RESURRECT",
+   "value": 10,
+   "text": "Действие: воскрешение героя",
+   "index_group": 100000,
+   "description": "Описание событий при воскрешении героя",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_TRADING",
+   "value": 11,
+   "text": "Действие: торговля",
+   "index_group": 110000,
+   "description": "Описание действий во время торговли",
+   "variables": {
+    "code": "{V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ARTIFACT: 'предмет', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "CARDS",
+   "value": 12,
+   "text": "Карты Судьбы",
+   "index_group": 120000,
+   "description": "Описание эффектов при использовании некоторых Карт Судьбы",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'количество монет', V.EXPERIENCE: 'количество опыта', V.HEALTH: 'количество здоровья', V.MOB: 'монстр', V.MOB__WEAPON: 'оружие монстра', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.DAMAGE: 'урон', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "HERO_ABILITY",
+   "value": 14,
+   "text": "Способности",
+   "index_group": 140000,
+   "description": "Описание применения способностей героем (или монстром)",
+   "variables": {
+    "code": "{V.ATTACKER: 'атакующий', V.ATTACKER__WEAPON: 'оружие атакующего', V.HEALTH: 'количество вылеченного здоровья', V.DAMAGE: 'количество урона', V.ATTACKER_DAMAGE: 'количество урона по атакующему', V.ACTOR: 'герой или монстр', V.ACTOR__WEAPON: 'оружие героя или монстра', V.DEFENDER: 'защищающийся', V.DEFENDER__WEAPON: 'оружие защищающегося', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.DATE: 'дата', V.TIME: 'время', V.ARTIFACT: 'артефакт'}"
+   }
+  },
+  {
+   "name": "HERO_COMMON",
+   "value": 15,
+   "text": "Общие сообщения, относящиеся к герою",
+   "index_group": 150000,
+   "description": "Сообщение, относящиеся к герою и не вошедшие в другие модули",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.LEVEL: 'уровень', V.ARTIFACT: 'артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "META_ACTION_ARENA_PVP_1X1",
+   "value": 16,
+   "text": "Действие: дуэль на арене",
+   "index_group": 160000,
+   "description": "Описание действий во время PvP дуэли на арене",
+   "variables": {
+    "code": "{V.DUELIST_2: '2-ой участник дуэли', V.DUELIST_2__WEAPON: 'оружие 2 участника дуэли', V.DUELIST_1: '1-ый участник дуэли', V.DUELIST_1__WEAPON: 'оружие 1 участника дуэли', V.KILLER: 'победитель', V.KILLER__WEAPON: 'оружие победителя', V.ATTACKER: 'атакующий', V.ATTACKER__WEAPON: 'оружие атакующего', V.VICTIM: 'проигравший', V.VICTIM__WEAPON: 'оружие проигравшего', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "PVP",
+   "value": 17,
+   "text": "PvP: фразы",
+   "index_group": 170000,
+   "description": "Фразы, употребляющиеся при PvP.",
+   "variables": {
+    "code": "{V.TEXT: 'любой текст', V.EFFECTIVENESS: 'изменение эффективности', V.DUELIST_2: '2-ой участник дуэли', V.DUELIST_2__WEAPON: 'оружие 2 участника дуэли', V.DUELIST_1: '1-ый участник дуэли', V.DUELIST_1__WEAPON: 'оружие 1 участника дуэли', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_CARAVAN",
+   "value": 18,
+   "text": "Задание: провести караван",
+   "index_group": 180000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.INITIATOR: 'житель, начинающий задание', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ANTAGONIST_POSITION: 'место продажи награбленного', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.INITIATOR_POSITION: 'место начала задания', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_COLLECT_DEBT",
+   "value": 19,
+   "text": "Задание: чужие обязательства",
+   "index_group": 190000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.INITIATOR: 'житель, начинающий задание', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.INITIATOR_POSITION: 'место начала задания', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_DELIVERY",
+   "value": 20,
+   "text": "Задание: доставить письмо",
+   "index_group": 200000,
+   "description": "Тексты, относящиеся к заданию",
+   "variables": {
+    "code": "{V.INITIATOR: 'житель, начинающий задание', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ANTAGONIST_POSITION: 'место скупки краденого', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.INITIATOR_POSITION: 'место начала задания', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.ANTAGONIST: 'житель, скупающий краденое', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_HELP",
+   "value": 21,
+   "text": "Задание: помощь",
+   "index_group": 210000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.INITIATOR: 'житель, начинающий задание', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.INITIATOR_POSITION: 'место начала задания', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_HELP_FRIEND",
+   "value": 22,
+   "text": "Задание: помощь соратнику",
+   "index_group": 220000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.RECEIVER_POSITION: 'место окончания задания', V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ARTIFACT: 'артефакт', V.RECEIVER: 'житель, заканчивающий задание', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_HOMETOWN",
+   "value": 23,
+   "text": "Задание: путешествие в родной город",
+   "index_group": 230000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.RECEIVER_POSITION: 'место окончания задания', V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.INITIATOR_POSITION: 'место начала задания', V.ARTIFACT: 'артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_HUNT",
+   "value": 24,
+   "text": "Задание: охота",
+   "index_group": 240000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.RECEIVER_POSITION: 'место окончания задания', V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ARTIFACT: 'артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_INTERFERE_ENEMY",
+   "value": 25,
+   "text": "Задание: навредить противнику",
+   "index_group": 250000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.ANTAGONIST_POSITION: 'место деятельности противника', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.RECEIVER: 'противник', V.RECEIVER_POSITION: 'место жительства противника', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_PILGRIMAGE",
+   "value": 26,
+   "text": "Задание: паломничество в святой город",
+   "index_group": 260000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.RECEIVER_POSITION: 'место окончания задания', V.COINS: 'количество монет', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.INITIATOR_POSITION: 'место начала задания', V.ARTIFACT: 'артефакт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_SEARCH_SMITH",
+   "value": 27,
+   "text": "Задание: посещение кузнеца",
+   "index_group": 270000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.UNEQUIPPED: 'снимаемый артефакт', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'цена работы кузнеца', V.ARTIFACT: 'артефакт', V.SELL_PRICE: 'цена продажи', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "QUEST_SPYING",
+   "value": 28,
+   "text": "Задание: шпионаж",
+   "index_group": 280000,
+   "description": "Тексты, относящиеся к заданию.",
+   "variables": {
+    "code": "{V.INITIATOR: 'житель, начинающий задание', V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COINS: 'количество монет', V.ARTIFACT: 'артефакт', V.INITIATOR_POSITION: 'место начала задания', V.RECEIVER: 'житель, заканчивающий задание', V.RECEIVER_POSITION: 'место окончания задания', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "COMPANIONS",
+   "value": 29,
+   "text": "Спутники",
+   "index_group": 290000,
+   "description": "Тексты, относящиеся к спутникам.",
+   "variables": {
+    "code": "{V.COMPANION_OWNER: 'владелец спутника', V.COMPANION_OWNER__WEAPON: 'оружие владелеца спутника', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.ATTACKER: 'атакущий спутника', V.ATTACKER__WEAPON: 'оружие того, кто атакует спутника', V.COINS: 'вырученные средства', V.EXPERIENCE: 'опыт', V.HEALTH: 'количество здоровья', V.MOB: 'монстр', V.MOB__WEAPON: 'оружие монстра', V.DESTINATION: 'место назначения', V.DAMAGE: 'урон', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_HEAL_COMPANION",
+   "value": 30,
+   "text": "Действие: уход за спутником",
+   "index_group": 300000,
+   "description": "Герой ухаживает за спутником (обрабатывает раны, смазывает детальки, чистит карму, в зависимости от спутника).",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.COMPANION: 'спутник', V.COMPANION__WEAPON: 'оружие спутника', V.HEALTH: 'количество здоровья', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "JOBS",
+   "value": 31,
+   "text": "Занятия Мастеров",
+   "index_group": 310000,
+   "description": "Названия занятий и записи в дневник героев",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.PERSON: 'мастер', V.PLACE: 'город', V.COINS: 'монеты', V.ARTIFACT: 'артефакт', V.EXPERIENCE: 'опыт', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "ACTION_FIRST_STEPS",
+   "value": 32,
+   "text": "Действие: первые шаги героя",
+   "index_group": 320000,
+   "description": "\n<p>Герой только что завершил инициацию и осознаёт свою новую роль в мире.</p>\n\n<p>Во фразах этой группы рекомендуется активно использовать ограничения переменной героя по свойствам, задаваемым игроком во время его создания.</p>",
+   "variables": {
+    "code": "{V.HERO: 'герой', V.HERO__WEAPON: 'оружие героя', V.PLACE: 'город', V.DATE: 'дата', V.TIME: 'время'}"
+   }
+  },
+  {
+   "name": "HERO_HISTORY",
+   "value": 33,
+   "text": "Предыстория героя",
+   "index_group": 330000,
+   "description": "\n<p>Фразы описания предыстории героя (до первой смерти включительно).</p>\n\n<p>Предыстория героя строится из трёх частей: детство (происхождение), юношество (становление), смерть (финал).</p>\n\n<p>Во фразах истории для переменной героя допустимо использовать только следующие ограничения:</p>\n\n<ul>\n  <li>пол;</li>\n  <li>раса;</li>\n  <li>честь: только порочный или порядочный;</li>\n  <li>миролюбие: только задира или доброхот;</li>\n  <li>архетип;</li>\n  <li>воспитание;</li>\n  <li>первая смерть;</li>\n  <li>возраст первой смерти.</li>\n</ul>\n\n<p>Для истории всегда выбирается фраза, которая по б<b>о</b>льшему количеству ограничений соответствует параметрам героя.</p>\n\n<p>Для одного типа фраз истории нельзя создать два шаблона с одинаковыми ограничениями.</p>\n\n               ",
+   "variables": {
+    "code": "{V.HERO: 'герой'}"
+   }
+  }
+ ]
+}

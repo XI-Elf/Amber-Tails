@@ -1,0 +1,1114 @@
+{
+ "VALUE_TYPE": [
+  {
+   "name": "INT",
+   "value": 0,
+   "text": "int"
+  },
+  {
+   "name": "FLOAT",
+   "value": 1,
+   "text": "float"
+  }
+ ],
+ "RECORD_TYPE": [
+  {
+   "name": "TEST_INT",
+   "value": 0,
+   "text": "тестовые данные (int)",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "тестовые данные (int)"
+  },
+  {
+   "name": "TEST_FLOAT",
+   "value": 1,
+   "text": "тестовые данные (float)",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "тестовые данные (float)"
+  },
+  {
+   "name": "REGISTRATIONS_COMPLETED",
+   "value": 10,
+   "text": "завершённые регистрации в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "завершённые регистрации (в день)"
+  },
+  {
+   "name": "REGISTRATIONS_TRIES",
+   "value": 11,
+   "text": "попытки регистраций в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "все попытки регистраций (в день)"
+  },
+  {
+   "name": "REGISTRATIONS_COMPLETED_PERCENTS",
+   "value": 12,
+   "text": "процент завершённых регистрации в день",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "процент завершённх регистраций (в день)"
+  },
+  {
+   "name": "REGISTRATIONS_TOTAL",
+   "value": 13,
+   "text": "всего аккаунтов",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "всего аккаунтов"
+  },
+  {
+   "name": "ALIVE_AFTER_DAY",
+   "value": 14,
+   "text": "конверсия 1-ого дня",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через день"
+  },
+  {
+   "name": "ALIVE_AFTER_WEEK",
+   "value": 15,
+   "text": "конверсия 1-ой недели",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через неделю"
+  },
+  {
+   "name": "ALIVE_AFTER_MONTH",
+   "value": 16,
+   "text": "конверсия 1-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через месяц"
+  },
+  {
+   "name": "ALIVE_AFTER_3_MONTH",
+   "value": 17,
+   "text": "конверсия 3-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через 3 месяца"
+  },
+  {
+   "name": "ALIVE_AFTER_6_MONTH",
+   "value": 18,
+   "text": "конверсия 6-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через 6 месяцев"
+  },
+  {
+   "name": "ALIVE_AFTER_YEAR",
+   "value": 19,
+   "text": "конверсия 1-ого года",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались и были в игре через год"
+  },
+  {
+   "name": "ALIVE_AFTER_0",
+   "value": 20,
+   "text": "всего регистраций",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "зарегистрировались"
+  },
+  {
+   "name": "LIFETIME",
+   "value": 21,
+   "text": "lifetime",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средне время жизни игроков"
+  },
+  {
+   "name": "LIFETIME_PERCENT",
+   "value": 22,
+   "text": "lifetime процент от максимума",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "процент времени жизни игроков от максимума"
+  },
+  {
+   "name": "REFERRALS",
+   "value": 23,
+   "text": "рефералы в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "завершённые рефералы (в день)"
+  },
+  {
+   "name": "REFERRALS_TOTAL",
+   "value": 24,
+   "text": "всего рефералов",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "всего рефералов"
+  },
+  {
+   "name": "REFERRALS_PERCENTS",
+   "value": 25,
+   "text": "процент рефералов",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "процент рефералов"
+  },
+  {
+   "name": "PAYERS",
+   "value": 26,
+   "text": "количество плательщиков в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "количество плательщиков за день"
+  },
+  {
+   "name": "INCOME",
+   "value": 27,
+   "text": "куплено печенек в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "куплено печенек за день"
+  },
+  {
+   "name": "ARPPU",
+   "value": 28,
+   "text": "ARPPU в день",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний чек на плательщика (Average Revenue per Paying User)"
+  },
+  {
+   "name": "INCOME_TOTAL",
+   "value": 29,
+   "text": "куплено печенек всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "куплено печенек всего"
+  },
+  {
+   "name": "DAYS_BEFORE_PAYMENT",
+   "value": 30,
+   "text": "дней до 1-ой покупки",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "дней до 1-ой покупки"
+  },
+  {
+   "name": "APRNU_WEEK",
+   "value": 31,
+   "text": "APRNU за неделю",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний доход с нового игрока за неделю (Average Revenue per New User)"
+  },
+  {
+   "name": "APRNU_MONTH",
+   "value": 32,
+   "text": "APRNU за месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний доход с нового игрока за месяц (Average Revenue per New User)"
+  },
+  {
+   "name": "APRNU_3_MONTH",
+   "value": 33,
+   "text": "APRNU за 3 месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний доход с нового игрока за 3 месяца(Average Revenue per New User)"
+  },
+  {
+   "name": "LTV",
+   "value": 34,
+   "text": "Life Time Value",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний доход с нового игрока за всё время"
+  },
+  {
+   "name": "INCOME_FROM_FORUM",
+   "value": 35,
+   "text": "доход от форумчан",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от форумчан за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_SILENT",
+   "value": 36,
+   "text": "доход от молчунов",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от молчунов за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_GUILD_MEMBERS",
+   "value": 37,
+   "text": "доход от гильдейцев",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от гильдейцев за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_SINGLES",
+   "value": 38,
+   "text": "доход от одиночек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от одиночек за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREMIUM",
+   "value": 39,
+   "text": "доход от подписок",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от подписок за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_ENERGY",
+   "value": 40,
+   "text": "доход от энергии",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от энергии за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_CHEST",
+   "value": 41,
+   "text": "доход от сундуков",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от сундуков за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREFERENCES",
+   "value": 42,
+   "text": "доход от предпочтений",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от предпочтений за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREFERENCES_RESET",
+   "value": 43,
+   "text": "доход от сброса предпочтений",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от сброса предпочтений за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_HABITS",
+   "value": 44,
+   "text": "доход от черт",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от черт за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_ABILITIES",
+   "value": 45,
+   "text": "доход от способностей",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от способностей за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_CLANS",
+   "value": 46,
+   "text": "доход от гильдий",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от гильдий за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_OTHER",
+   "value": 47,
+   "text": "доход от остального",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от остального за день"
+  },
+  {
+   "name": "PREMIUMS",
+   "value": 48,
+   "text": "количество подписчиков",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "количество подписчиков"
+  },
+  {
+   "name": "PREMIUMS_PERCENTS",
+   "value": 49,
+   "text": "процент подписчиков",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "процент подписчиков"
+  },
+  {
+   "name": "ACTIVE",
+   "value": 50,
+   "text": "активных за день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "количество активных игроков"
+  },
+  {
+   "name": "DAU",
+   "value": 51,
+   "text": "DAU",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "DAU"
+  },
+  {
+   "name": "MAU",
+   "value": 52,
+   "text": "MAU",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "MAU"
+  },
+  {
+   "name": "ARPU",
+   "value": 53,
+   "text": "ARPU в день",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний доход на активного игрока в день"
+  },
+  {
+   "name": "PU",
+   "value": 54,
+   "text": "заплатившие хоть раз",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "заплатившие хоть раз"
+  },
+  {
+   "name": "PU_PERCENTS",
+   "value": 55,
+   "text": "процент заплативших хоть раз",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "процент заплативших хоть раз"
+  },
+  {
+   "name": "INCOME_GROUP_0_500",
+   "value": 56,
+   "text": "заплатило 0-500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "заплатило 0-500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_500_1000",
+   "value": 57,
+   "text": "заплатило 500-1000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "заплатило 500-1000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_1000_2500",
+   "value": 58,
+   "text": "заплатило 1000-2500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "заплатило 1000-2500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_2500_10000",
+   "value": 59,
+   "text": "заплатило 2500-10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "заплатило 2500-10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_10000",
+   "value": 60,
+   "text": "заплатило >10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "заплатило >10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_0_500_PERCENTS",
+   "value": 61,
+   "text": "% заплатило 0-500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% заплатило 0-500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_500_1000_PERCENTS",
+   "value": 62,
+   "text": "% заплатило 500-1000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% заплатило 500-1000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_1000_2500_PERCENTS",
+   "value": 63,
+   "text": "% заплатило 1000-2500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% заплатило 1000-2500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_2500_10000_PERCENTS",
+   "value": 64,
+   "text": "% заплатило 2500-10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% заплатило 2500-10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_10000_PERCENTS",
+   "value": 65,
+   "text": "% заплатило >10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% заплатило >10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_0_500_INCOME",
+   "value": 66,
+   "text": "от заплативших 0-500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доходов от заплативших 0-500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_500_1000_INCOME",
+   "value": 67,
+   "text": "от заплативших 500-1000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доходов от заплативших 500-1000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_1000_2500_INCOME",
+   "value": 68,
+   "text": "от заплативших 1000-2500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доходов от заплативших 1000-2500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_2500_10000_INCOME",
+   "value": 69,
+   "text": "от заплативших 2500-10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доходов от заплативших 2500-10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_10000_INCOME",
+   "value": 70,
+   "text": "от заплативших >10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доходов от заплативших >10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_0_500_INCOME_PERCENTS",
+   "value": 71,
+   "text": "% от заплативших 0-500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% доходов от заплативших 0-500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_500_1000_INCOME_PERCENTS",
+   "value": 72,
+   "text": "% от заплативших 500-1000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% доходов от заплативших 500-1000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_1000_2500_INCOME_PERCENTS",
+   "value": 73,
+   "text": "% от заплативших 1000-2500 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% доходов от заплативших 1000-2500 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_2500_10000_INCOME_PERCENTS",
+   "value": 74,
+   "text": "% от заплативших 2500-10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% доходов от заплативших 2500-10000 печенек"
+  },
+  {
+   "name": "INCOME_GROUP_10000_INCOME_PERCENTS",
+   "value": 75,
+   "text": "% от заплативших >10000 печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% доходов от заплативших >10000 печенек"
+  },
+  {
+   "name": "ACTIVE_OLDER_DAY",
+   "value": 76,
+   "text": "старше 1-ого дня",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение дня"
+  },
+  {
+   "name": "ACTIVE_OLDER_WEEK",
+   "value": 77,
+   "text": "старше 1-ой недели",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение недели"
+  },
+  {
+   "name": "ACTIVE_OLDER_MONTH",
+   "value": 78,
+   "text": "старше 1-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение месяца"
+  },
+  {
+   "name": "ACTIVE_OLDER_3_MONTH",
+   "value": 79,
+   "text": "старше 3-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение 3 месяцев"
+  },
+  {
+   "name": "ACTIVE_OLDER_6_MONTH",
+   "value": 80,
+   "text": "старше 6-ого месяца",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение 6 месяцев"
+  },
+  {
+   "name": "ACTIVE_OLDER_YEAR",
+   "value": 81,
+   "text": "старше 1-ого года",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "активны и зарегистрировались в течение года"
+  },
+  {
+   "name": "INCOME_FROM_FORUM_PERCENTS",
+   "value": 82,
+   "text": "% дохода от форумчан",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от форумчан за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_SILENT_PERCENTS",
+   "value": 83,
+   "text": "% дохода от молчунов",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от молчунов за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_GUILD_MEMBERS_PERCENTS",
+   "value": 84,
+   "text": "% дохода от гильдейцев",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от гильдейцев за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_SINGLES_PERCENTS",
+   "value": 85,
+   "text": "% дохода от одиночек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от одиночек за последний месяц"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREMIUM_PERCENTS",
+   "value": 86,
+   "text": "% дохода от подписок",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от подписок за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_ENERGY_PERCENTS",
+   "value": 87,
+   "text": "% дохода от энергии",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от энергии за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_CHEST_PERCENTS",
+   "value": 88,
+   "text": "% дохода от сундуков",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от сундуков за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREFERENCES_PERCENTS",
+   "value": 89,
+   "text": "% дохода от предпочтений",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от предпочтений за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_PREFERENCES_RESET_PERCENTS",
+   "value": 90,
+   "text": "% дохода от сброса предпочтений",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от сброса предпочтений за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_HABITS_PERCENTS",
+   "value": 91,
+   "text": "% дохода от черт",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от черт за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_ABILITIES_PERCENTS",
+   "value": 92,
+   "text": "% дохода от способностей",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от способностей за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_CLANS_PERCENTS",
+   "value": 93,
+   "text": "% дохода от гильдий",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от гильдий за день"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_OTHER_PERCENTS",
+   "value": 94,
+   "text": "% дохода от остального",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от остального за день"
+  },
+  {
+   "name": "REVENUE",
+   "value": 95,
+   "text": "Доход (за предыдущий месяц)",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход за предыдущий месяц"
+  },
+  {
+   "name": "PAYERS_IN_MONTH",
+   "value": 96,
+   "text": "количество плательщиков в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "количество плательщиков за месяц"
+  },
+  {
+   "name": "INCOME_IN_MONTH",
+   "value": 97,
+   "text": "куплено печенек в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "куплено печенек за месяц"
+  },
+  {
+   "name": "ARPPU_IN_MONTH",
+   "value": 98,
+   "text": "ARPPU в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний чек на плательщика за месяц"
+  },
+  {
+   "name": "ARPU_IN_MONTH",
+   "value": 99,
+   "text": "ARPU в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "средний чек на активного игрока за месяц"
+  },
+  {
+   "name": "REGISTRATIONS_COMPLETED_IN_MONTH",
+   "value": 100,
+   "text": "завершённые регистрации в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "завершённые регистрации (в месяц)"
+  },
+  {
+   "name": "REGISTRATIONS_TRIES_IN_MONTH",
+   "value": 101,
+   "text": "попытки регистраций в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "все попытки регистраций (в месяц)"
+  },
+  {
+   "name": "REGISTRATIONS_COMPLETED_PERCENTS_IN_MONTH",
+   "value": 102,
+   "text": "процент завершённых регистрации в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "процент завершённх регистраций (в месяц)"
+  },
+  {
+   "name": "REFERRALS_IN_MONTH",
+   "value": 103,
+   "text": "рефералы в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "завершённые рефералы (в месяц)"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_MARKET_COMMISSION",
+   "value": 104,
+   "text": "доход от комиссии на рынке",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от комиссии на рынке"
+  },
+  {
+   "name": "INCOME_FROM_GOODS_MARKET_COMMISSION_PERCENTS",
+   "value": 105,
+   "text": "% дохода от комиссии на рынке",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода от комиссии на рынке за день"
+  },
+  {
+   "name": "INFINIT_PREMIUMS",
+   "value": 106,
+   "text": "количество вечных подписчиков",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "количество вечных подписчиков"
+  },
+  {
+   "name": "INCOME_FROM_TRANSFER_MONEY_COMMISSION",
+   "value": 107,
+   "text": "доход от комиссии за перечисление печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "доход от комиссии за перечисление печенек"
+  },
+  {
+   "name": "INCOME_FROM_TRANSFER_MONEY_COMMISSION_PERCENTS",
+   "value": 108,
+   "text": "% дохода за перечисления печенек",
+   "value_type": {
+    "code": "VALUE_TYPE.FLOAT"
+   },
+   "comment": "% дохода за перечисления печенек"
+  },
+  {
+   "name": "FORUM_POSTS",
+   "value": 109,
+   "text": "сообщений на форуме в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "сообщений на форуме в день"
+  },
+  {
+   "name": "FORUM_POSTS_IN_MONTH",
+   "value": 110,
+   "text": "сообщений на форуме в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "сообщений на форуме в месяц"
+  },
+  {
+   "name": "FORUM_POSTS_TOTAL",
+   "value": 111,
+   "text": "сообщений на форуме всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "сообщений на форуме всего"
+  },
+  {
+   "name": "FORUM_THREADS",
+   "value": 112,
+   "text": "тем на форуме в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "тем на форуме в день"
+  },
+  {
+   "name": "FORUM_THREADS_IN_MONTH",
+   "value": 113,
+   "text": "тем на форуме в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "тем на форуме в месяц"
+  },
+  {
+   "name": "FORUM_THREADS_TOTAL",
+   "value": 114,
+   "text": "тем на форуме всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "тем на форуме всего"
+  },
+  {
+   "name": "FORUM_POSTS_PER_THREAD_IN_MONTH",
+   "value": 115,
+   "text": "сообщений на тему на форуме в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "соообщений на тему на форуме в месяц"
+  },
+  {
+   "name": "BILLS",
+   "value": 116,
+   "text": "записей в Книгу Судеб в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "записей в Книгу Судеб в день"
+  },
+  {
+   "name": "BILLS_IN_MONTH",
+   "value": 117,
+   "text": "записей в Книгу Судеб в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "записей в Книгу Судеб в месяц"
+  },
+  {
+   "name": "BILLS_TOTAL",
+   "value": 118,
+   "text": "записей в Книгу Судеб всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "записей в Книгу Судеб всего"
+  },
+  {
+   "name": "BILLS_VOTES",
+   "value": 119,
+   "text": "голосов за запись в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за запись в день"
+  },
+  {
+   "name": "BILLS_VOTES_IN_MONTH",
+   "value": 120,
+   "text": "голосов за запись в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за запись в месяц"
+  },
+  {
+   "name": "BILLS_VOTES_TOTAL",
+   "value": 121,
+   "text": "голосов за запись всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за запись всего"
+  },
+  {
+   "name": "BILLS_VOTES_PER_BILL_IN_MONTH",
+   "value": 122,
+   "text": "голосов на закон в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов на закон в месяц"
+  },
+  {
+   "name": "FOLCLOR_POSTS",
+   "value": 123,
+   "text": "произведений фольклора в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "произведений фольклора в день"
+  },
+  {
+   "name": "FOLCLOR_POSTS_IN_MONTH",
+   "value": 124,
+   "text": "произведений фольклора в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "произведений фольклора в месяц"
+  },
+  {
+   "name": "FOLCLOR_POSTS_TOTAL",
+   "value": 125,
+   "text": "произведений фольклора всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "фольклора всего"
+  },
+  {
+   "name": "FOLCLOR_VOTES",
+   "value": 126,
+   "text": "голосов за произведение в день",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за произведение в день"
+  },
+  {
+   "name": "FOLCLOR_VOTES_IN_MONTH",
+   "value": 127,
+   "text": "голосов за произведение в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за произведение в месяц"
+  },
+  {
+   "name": "FOLCLOR_VOTES_TOTAL",
+   "value": 128,
+   "text": "голосов за произведение всего",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов за произведение всего"
+  },
+  {
+   "name": "FOLCLOR_VOTES_PER_POST_IN_MONTH",
+   "value": 129,
+   "text": "голосов на произведение в месяц",
+   "value_type": {
+    "code": "VALUE_TYPE.INT"
+   },
+   "comment": "голосов на произведение в месяц"
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "ABILITY_TYPE": [
+  {
+   "name": "BATTLE",
+   "value": 0,
+   "text": "боевая"
+  },
+  {
+   "name": "NONBATTLE",
+   "value": 1,
+   "text": "мирная"
+  },
+  {
+   "name": "COMPANION",
+   "value": 2,
+   "text": "для спутника"
+  }
+ ],
+ "ABILITY_ACTIVATION_TYPE": [
+  {
+   "name": "ACTIVE",
+   "value": 0,
+   "text": "активная"
+  },
+  {
+   "name": "PASSIVE",
+   "value": 1,
+   "text": "пассивная"
+  }
+ ],
+ "ABILITY_LOGIC_TYPE": [
+  {
+   "name": "WITHOUT_CONTACT",
+   "value": 0,
+   "text": "безконтактная"
+  },
+  {
+   "name": "WITH_CONTACT",
+   "value": 1,
+   "text": "контактная"
+  }
+ ],
+ "ABILITY_AVAILABILITY": [
+  {
+   "name": "FOR_PLAYERS",
+   "value": 1,
+   "text": "только для игроков"
+  },
+  {
+   "name": "FOR_MONSTERS",
+   "value": 2,
+   "text": "только для монстров"
+  },
+  {
+   "name": "FOR_ALL",
+   "value": 3,
+   "text": "для всех"
+  }
+ ]
+}

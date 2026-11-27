@@ -1,0 +1,120 @@
+{
+ "STATE": [
+  {
+   "name": "ENABLED",
+   "value": 0,
+   "text": "в игре"
+  },
+  {
+   "name": "DISABLED",
+   "value": 1,
+   "text": "вне игры"
+  }
+ ],
+ "MODE": [
+  {
+   "name": "AUTOMATIC",
+   "value": 0,
+   "text": "автоматический"
+  },
+  {
+   "name": "MANUAL",
+   "value": 1,
+   "text": "ручной"
+  }
+ ],
+ "DEDICATION": [
+  {
+   "name": "INDECISIVE",
+   "value": 0,
+   "text": "нерешительный",
+   "block_multiplier": {
+    "code": "1.0 - c.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA"
+   }
+  },
+  {
+   "name": "BOLD",
+   "value": 1,
+   "text": "смелый",
+   "block_multiplier": {
+    "code": "1.0 - c.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA / 2"
+   }
+  },
+  {
+   "name": "BRAVE",
+   "value": 2,
+   "text": "храбрый",
+   "block_multiplier": 1.0
+  },
+  {
+   "name": "VALIANT",
+   "value": 3,
+   "text": "доблестный",
+   "block_multiplier": {
+    "code": "1.0 + c.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA / 2"
+   }
+  },
+  {
+   "name": "HEROIC",
+   "value": 4,
+   "text": "героический",
+   "block_multiplier": {
+    "code": "1.0 + c.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA"
+   }
+  }
+ ],
+ "RARITY": [
+  {
+   "name": "COMMON",
+   "value": 0,
+   "text": "обычный спутник",
+   "card_rarity": {
+    "code": "cards_relations.RARITY.COMMON"
+   }
+  },
+  {
+   "name": "UNCOMMON",
+   "value": 1,
+   "text": "необычный спутник",
+   "card_rarity": {
+    "code": "cards_relations.RARITY.UNCOMMON"
+   }
+  },
+  {
+   "name": "RARE",
+   "value": 2,
+   "text": "редкий спутник",
+   "card_rarity": {
+    "code": "cards_relations.RARITY.RARE"
+   }
+  },
+  {
+   "name": "EPIC",
+   "value": 3,
+   "text": "эпический спутник",
+   "card_rarity": {
+    "code": "cards_relations.RARITY.EPIC"
+   }
+  },
+  {
+   "name": "LEGENDARY",
+   "value": 4,
+   "text": "легендарный спутник",
+   "card_rarity": {
+    "code": "cards_relations.RARITY.LEGENDARY"
+   }
+  }
+ ],
+ "COMPANION_EXISTENCE": [
+  {
+   "name": "HAS",
+   "value": 0,
+   "text": "есть спутник"
+  },
+  {
+   "name": "HAS_NO",
+   "value": 1,
+   "text": "нет спутника"
+  }
+ ]
+}

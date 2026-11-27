@@ -1,0 +1,247 @@
+{
+ "ACHIEVEMENT_GROUP": [
+  {
+   "name": "TIME",
+   "value": 0,
+   "text": "Время",
+   "slug": "time"
+  },
+  {
+   "name": "MONEY",
+   "value": 1,
+   "text": "Деньги",
+   "slug": "money"
+  },
+  {
+   "name": "MOBS",
+   "value": 2,
+   "text": "Монстры",
+   "slug": "mobs"
+  },
+  {
+   "name": "ARTIFACTS",
+   "value": 3,
+   "text": "Артефакты",
+   "slug": "artifacts"
+  },
+  {
+   "name": "QUESTS",
+   "value": 4,
+   "text": "Задания",
+   "slug": "quests"
+  },
+  {
+   "name": "DEATHS",
+   "value": 5,
+   "text": "Смерти",
+   "slug": "deaths"
+  },
+  {
+   "name": "PVP",
+   "value": 6,
+   "text": "PvP",
+   "slug": "pvp"
+  },
+  {
+   "name": "POLITICS",
+   "value": 7,
+   "text": "Книга Судеб",
+   "slug": "politics"
+  },
+  {
+   "name": "KEEPER",
+   "value": 8,
+   "text": "Хранитель",
+   "slug": "keeper"
+  },
+  {
+   "name": "CHARACTER",
+   "value": 9,
+   "text": "Характер",
+   "slug": "character"
+  },
+  {
+   "name": "CARDS",
+   "value": 10,
+   "text": "Карты Судьбы",
+   "slug": "cards"
+  },
+  {
+   "name": "LEGENDS",
+   "value": 11,
+   "text": "Легенды",
+   "slug": "legends"
+  }
+ ],
+ "ACHIEVEMENTS_SOURCE": [
+  {
+   "name": "ACCOUNT",
+   "value": 0,
+   "text": "аккаунт"
+  },
+  {
+   "name": "GAME_OBJECT",
+   "value": 1,
+   "text": "игровой объект"
+  },
+  {
+   "name": "NONE",
+   "value": 2,
+   "text": "нет источника"
+  }
+ ],
+ "ACHIEVEMENT_TYPE": [
+  {
+   "name": "TIME",
+   "value": 0,
+   "text": "Время",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "MONEY",
+   "value": 1,
+   "text": "Деньги",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "MOBS",
+   "value": 2,
+   "text": "Монстры",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "ARTIFACTS",
+   "value": 3,
+   "text": "Артефакты",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "QUESTS",
+   "value": 4,
+   "text": "Задания",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "DEATHS",
+   "value": 5,
+   "text": "Смерти",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "PVP_BATTLES_1X1",
+   "value": 6,
+   "text": "PvP бои",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "PVP_VICTORIES_1X1",
+   "value": 7,
+   "text": "Процент PvP побед",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "POLITICS_ACCEPTED_BILLS",
+   "value": 8,
+   "text": "Принятые записи в Книге Судеб",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.ACCOUNT"
+   }
+  },
+  {
+   "name": "POLITICS_VOTES_TOTAL",
+   "value": 9,
+   "text": "Отданные голосов",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.ACCOUNT"
+   }
+  },
+  {
+   "name": "POLITICS_VOTES_FOR",
+   "value": 10,
+   "text": "Голоса, отданные «за»",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.ACCOUNT"
+   }
+  },
+  {
+   "name": "POLITICS_VOTES_AGAINST",
+   "value": 11,
+   "text": "Голоса, отданные «против»",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.ACCOUNT"
+   }
+  },
+  {
+   "name": "KEEPER_HELP_COUNT",
+   "value": 12,
+   "text": "Помощь герою",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.NONE"
+   }
+  },
+  {
+   "name": "KEEPER_MIGHT",
+   "value": 13,
+   "text": "Могущество",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.ACCOUNT"
+   }
+  },
+  {
+   "name": "HABITS_HONOR",
+   "value": 14,
+   "text": "Черты: Честь",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "HABITS_PEACEFULNESS",
+   "value": 15,
+   "text": "Черты: Миролюбие",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "KEEPER_CARDS_USED",
+   "value": 16,
+   "text": "Использовано карт",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "KEEPER_CARDS_COMBINED",
+   "value": 17,
+   "text": "Объединено карт",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.GAME_OBJECT"
+   }
+  },
+  {
+   "name": "LEGENDS",
+   "value": 18,
+   "text": "Легендарный подвиг",
+   "source": {
+    "code": "ACHIEVEMENTS_SOURCE.NONE"
+   }
+  }
+ ]
+}
