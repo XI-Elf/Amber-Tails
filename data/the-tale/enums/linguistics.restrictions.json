@@ -1,0 +1,529 @@
+{
+ "GROUP": [
+  {
+   "name": "GENDER",
+   "value": 0,
+   "text": "пол",
+   "static_relation": {
+    "code": "game_relations.GENDER"
+   },
+   "sort": true
+  },
+  {
+   "name": "RACE",
+   "value": 1,
+   "text": "раса",
+   "static_relation": {
+    "code": "game_relations.RACE"
+   },
+   "sort": true
+  },
+  {
+   "name": "CITY_MODIFIER",
+   "value": 2,
+   "text": "специализация города",
+   "static_relation": {
+    "code": "places_modifiers.CITY_MODIFIERS"
+   },
+   "sort": true
+  },
+  {
+   "name": "HABIT_HONOR",
+   "value": 3,
+   "text": "честь",
+   "static_relation": {
+    "code": "game_relations.HABIT_HONOR_INTERVAL"
+   },
+   "sort": true
+  },
+  {
+   "name": "HABIT_PEACEFULNESS",
+   "value": 4,
+   "text": "миролюбие",
+   "static_relation": {
+    "code": "game_relations.HABIT_PEACEFULNESS_INTERVAL"
+   },
+   "sort": true
+  },
+  {
+   "name": "PERSON_TYPE",
+   "value": 5,
+   "text": "профессия",
+   "static_relation": {
+    "code": "persons_relations.PERSON_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARTIFACT_TYPE",
+   "value": 6,
+   "text": "тип экипировки",
+   "static_relation": {
+    "code": "artifacts_relations.ARTIFACT_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARTIFACT_POWER_TYPE",
+   "value": 7,
+   "text": "тип силы",
+   "static_relation": {
+    "code": "artifacts_relations.ARTIFACT_POWER_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARTIFACT_RARITY",
+   "value": 8,
+   "text": "редкость артефакта",
+   "static_relation": {
+    "code": "artifacts_relations.RARITY"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARTIFACT_EFFECT",
+   "value": 9,
+   "text": "эффект артефакта",
+   "static_relation": {
+    "code": "artifacts_relations.ARTIFACT_EFFECT"
+   },
+   "sort": true
+  },
+  {
+   "name": "MOB_TYPE",
+   "value": 10,
+   "text": "тип существа",
+   "static_relation": {
+    "code": "tt_beings_relations.TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARTIFACT",
+   "value": 11,
+   "text": "артефакт",
+   "static_relation": null,
+   "sort": true
+  },
+  {
+   "name": "MOB",
+   "value": 12,
+   "text": "монстр",
+   "static_relation": null,
+   "sort": true
+  },
+  {
+   "name": "COMPANION",
+   "value": 13,
+   "text": "спутник",
+   "static_relation": null,
+   "sort": true
+  },
+  {
+   "name": "COMPANION_DEDICATION",
+   "value": 15,
+   "text": "тип самоотверженности спутника",
+   "static_relation": {
+    "code": "companions_relations.DEDICATION"
+   },
+   "sort": true
+  },
+  {
+   "name": "ARCHETYPE",
+   "value": 17,
+   "text": "архетип",
+   "static_relation": {
+    "code": "game_relations.ARCHETYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "TERRAIN",
+   "value": 18,
+   "text": "тип местности",
+   "static_relation": {
+    "code": "map_relations.TERRAIN"
+   },
+   "sort": true
+  },
+  {
+   "name": "BUILDING_TYPE",
+   "value": 19,
+   "text": "тип здания",
+   "static_relation": {
+    "code": "places_relations.BUILDING_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "ACTION_TYPE",
+   "value": 20,
+   "text": "тип действия героя",
+   "static_relation": {
+    "code": "actions_relations.ACTION_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "META_TERRAIN",
+   "value": 21,
+   "text": "мета-тип местности",
+   "static_relation": {
+    "code": "map_relations.META_TERRAIN"
+   },
+   "sort": true
+  },
+  {
+   "name": "META_HEIGHT",
+   "value": 22,
+   "text": "мета-тип высоты",
+   "static_relation": {
+    "code": "map_relations.META_HEIGHT"
+   },
+   "sort": true
+  },
+  {
+   "name": "META_VEGETATION",
+   "value": 23,
+   "text": "мета-тип растительности",
+   "static_relation": {
+    "code": "map_relations.META_VEGETATION"
+   },
+   "sort": true
+  },
+  {
+   "name": "COMMUNICATION_VERBAL",
+   "value": 24,
+   "text": "вербальная коммуникация",
+   "static_relation": {
+    "code": "tt_beings_relations.COMMUNICATION_VERBAL"
+   },
+   "sort": true
+  },
+  {
+   "name": "COMMUNICATION_GESTURES",
+   "value": 25,
+   "text": "невербальная коммуникация",
+   "static_relation": {
+    "code": "tt_beings_relations.COMMUNICATION_GESTURES"
+   },
+   "sort": true
+  },
+  {
+   "name": "COMMUNICATION_TELEPATHIC",
+   "value": 26,
+   "text": "телепатия",
+   "static_relation": {
+    "code": "tt_beings_relations.COMMUNICATION_TELEPATHIC"
+   },
+   "sort": true
+  },
+  {
+   "name": "INTELLECT_LEVEL",
+   "value": 27,
+   "text": "уровень интеллекта",
+   "static_relation": {
+    "code": "tt_beings_relations.INTELLECT_LEVEL"
+   },
+   "sort": true
+  },
+  {
+   "name": "ACTOR",
+   "value": 28,
+   "text": "мета-тип существа",
+   "static_relation": {
+    "code": "game_relations.ACTOR"
+   },
+   "sort": true
+  },
+  {
+   "name": "PLURAL_FORM",
+   "value": 29,
+   "text": "есть множественное число",
+   "static_relation": {
+    "code": "relations.WORD_HAS_PLURAL_FORM"
+   },
+   "sort": true
+  },
+  {
+   "name": "PERSON_PERSONALITY_COSMETIC",
+   "value": 30,
+   "text": "косметическая особенность характера",
+   "static_relation": {
+    "code": "persons_relations.PERSONALITY_COSMETIC"
+   },
+   "sort": true
+  },
+  {
+   "name": "PERSON_PERSONALITY_PRACTICAL",
+   "value": 31,
+   "text": "практическая особенность характера",
+   "static_relation": {
+    "code": "persons_relations.PERSONALITY_PRACTICAL"
+   },
+   "sort": true
+  },
+  {
+   "name": "COMPANION_ABILITY",
+   "value": 32,
+   "text": "особенность спутника",
+   "static_relation": {
+    "code": "companions_abilities_effects.ABILITIES"
+   },
+   "sort": true
+  },
+  {
+   "name": "COMPANION_EXISTENCE",
+   "value": 33,
+   "text": "наличие спутника",
+   "static_relation": {
+    "code": "companions_relations.COMPANION_EXISTENCE"
+   },
+   "sort": true
+  },
+  {
+   "name": "REAL_FEAST",
+   "value": 34,
+   "text": "праздники из реального мира",
+   "static_relation": {
+    "code": "tt_calendar.REAL_FEAST"
+   },
+   "sort": true
+  },
+  {
+   "name": "CALENDAR_DATE",
+   "value": 35,
+   "text": "важные даты календаря",
+   "static_relation": {
+    "code": "tt_calendar.DATE"
+   },
+   "sort": true
+  },
+  {
+   "name": "PHYSICS_DATE",
+   "value": 36,
+   "text": "важные даты для физического мира",
+   "static_relation": {
+    "code": "tt_calendar.PHYSICS_DATE"
+   },
+   "sort": false
+  },
+  {
+   "name": "DAY_TIME",
+   "value": 37,
+   "text": "время суток",
+   "static_relation": {
+    "code": "tt_calendar.DAY_TIME"
+   },
+   "sort": false
+  },
+  {
+   "name": "MONTH",
+   "value": 38,
+   "text": "месяц",
+   "static_relation": {
+    "code": "tt_calendar.MONTH"
+   },
+   "sort": false
+  },
+  {
+   "name": "QUINT",
+   "value": 39,
+   "text": "квинт",
+   "static_relation": {
+    "code": "tt_calendar.QUINT"
+   },
+   "sort": false
+  },
+  {
+   "name": "QUINT_DAY",
+   "value": 40,
+   "text": "день квинта",
+   "static_relation": {
+    "code": "tt_calendar.QUINT_DAY"
+   },
+   "sort": false
+  },
+  {
+   "name": "DAY_TYPE",
+   "value": 41,
+   "text": "тип дня",
+   "static_relation": {
+    "code": "tt_calendar.DAY_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "COINS_AMOUNT",
+   "value": 42,
+   "text": "величина суммы монет",
+   "static_relation": {
+    "code": "game_relations.COINS_AMOUNT"
+   },
+   "sort": true
+  },
+  {
+   "name": "WEAPON_TYPE",
+   "value": 43,
+   "text": "тип оружия",
+   "static_relation": {
+    "code": "tt_artifacts_relations.WEAPON_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "DAMAGE_TYPE",
+   "value": 44,
+   "text": "тип нанесения урона",
+   "static_relation": {
+    "code": "tt_artifacts_relations.DAMAGE_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "MATERIAL",
+   "value": 45,
+   "text": "основной материал",
+   "static_relation": {
+    "code": "tt_artifacts_relations.MATERIAL"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_STRUCTURE",
+   "value": 46,
+   "text": "структура",
+   "static_relation": {
+    "code": "tt_beings_relations.STRUCTURE"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_FEATURE",
+   "value": 47,
+   "text": "особенность существа",
+   "static_relation": {
+    "code": "tt_beings_relations.FEATURE"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_MOVEMENT",
+   "value": 48,
+   "text": "способ передвижения",
+   "static_relation": {
+    "code": "tt_beings_relations.MOVEMENT"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_BODY",
+   "value": 49,
+   "text": "телосложение",
+   "static_relation": {
+    "code": "tt_beings_relations.BODY"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_SIZE",
+   "value": 50,
+   "text": "размер",
+   "static_relation": {
+    "code": "tt_beings_relations.SIZE"
+   },
+   "sort": true
+  },
+  {
+   "name": "BEING_ORIENTATION",
+   "value": 51,
+   "text": "положение тела",
+   "static_relation": {
+    "code": "tt_beings_relations.ORIENTATION"
+   },
+   "sort": true
+  },
+  {
+   "name": "UPBRINGING",
+   "value": 52,
+   "text": "воспитание",
+   "static_relation": {
+    "code": "tt_beings_relations.UPBRINGING"
+   },
+   "sort": true
+  },
+  {
+   "name": "FIRST_DEATH",
+   "value": 53,
+   "text": "первая смерть",
+   "static_relation": {
+    "code": "tt_beings_relations.FIRST_DEATH"
+   },
+   "sort": true
+  },
+  {
+   "name": "AGE",
+   "value": 54,
+   "text": "возраст в котором умер",
+   "static_relation": {
+    "code": "tt_beings_relations.AGE"
+   },
+   "sort": false
+  },
+  {
+   "name": "CLAN_MEMBERSHIP",
+   "value": 55,
+   "text": "членство в гильдии",
+   "static_relation": {
+    "code": "heroes_relations.CLAN_MEMBERSHIP"
+   },
+   "sort": true
+  },
+  {
+   "name": "PROTECTORAT_OWNERSHIP",
+   "value": 56,
+   "text": "в своём протекторате",
+   "static_relation": {
+    "code": "heroes_relations.PROTECTORAT_OWNERSHIP"
+   },
+   "sort": true
+  },
+  {
+   "name": "HERO_PREFERENCE_RELIGION_TYPE",
+   "value": 57,
+   "text": "религиозность",
+   "static_relation": {
+    "code": "heroes_relations.RELIGION_TYPE"
+   },
+   "sort": true
+  },
+  {
+   "name": "HERO_PREFERENCE_RISK_LEVEL",
+   "value": 58,
+   "text": "уровень риска",
+   "static_relation": {
+    "code": "heroes_relations.RISK_LEVEL"
+   },
+   "sort": true
+  },
+  {
+   "name": "HERO_PREFERENCE_COMPANION_DEDICATION",
+   "value": 60,
+   "text": "отношения со спутником",
+   "static_relation": {
+    "code": "heroes_relations.COMPANION_DEDICATION"
+   },
+   "sort": true
+  },
+  {
+   "name": "HERO_PREFERENCE_COMPANION_EMPATHY",
+   "value": 61,
+   "text": "эмпатия",
+   "static_relation": {
+    "code": "heroes_relations.COMPANION_EMPATHY"
+   },
+   "sort": true
+  }
+ ]
+}

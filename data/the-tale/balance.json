@@ -1,0 +1,1307 @@
+[
+ {
+  "name": "TIME_TO_LVL_DELTA",
+  "expr": "7",
+  "comment": "разница во времени получения двух соседних уровней"
+ },
+ {
+  "name": "TIME_TO_LVL_MULTIPLIER",
+  "expr": "1.02",
+  "comment": "множитель опыта, возводится в степень уровня"
+ },
+ {
+  "name": "INITIAL_HP",
+  "expr": "500",
+  "comment": "начальное здоровье героя"
+ },
+ {
+  "name": "HP_PER_LVL",
+  "expr": "50",
+  "comment": "бонус к здоровью на уровень"
+ },
+ {
+  "name": "MOB_HP_MULTIPLIER",
+  "expr": "0.25",
+  "comment": "какой процент здоровье среднего моба составляет от здоровья героя"
+ },
+ {
+  "name": "BOSS_HP_MULTIPLIER",
+  "expr": "0.5",
+  "comment": "какой процент здоровье среднего моба составляет от здоровья героя"
+ },
+ {
+  "name": "TURN_DELTA",
+  "expr": "10",
+  "comment": "в секундах - задержка одного хода"
+ },
+ {
+  "name": "TURNS_IN_HOUR",
+  "expr": "60.0 * 60 / TURN_DELTA",
+  "comment": "количество ходов в 1 часе"
+ },
+ {
+  "name": "POWER_PER_LVL",
+  "expr": "1",
+  "comment": "значение \"чистой\" силы героя (т.е. без артефактов)"
+ },
+ {
+  "name": "EQUIP_SLOTS_NUMBER",
+  "expr": "11",
+  "comment": "количество слотов экипировки"
+ },
+ {
+  "name": "ARTIFACTS_LOOT_PER_DAY",
+  "expr": "2.0",
+  "comment": "количество новых артефактов, в реальный день"
+ },
+ {
+  "name": "ARTIFACT_FOR_QUEST_PROBABILITY",
+  "expr": "0.2",
+  "comment": "вероятность получить артефакт в награда за квест"
+ },
+ {
+  "name": "INCOME_LOOT_FRACTION",
+  "expr": "0.6",
+  "comment": ""
+ },
+ {
+  "name": "INCOME_ARTIFACTS_FRACTION",
+  "expr": "1.0 - INCOME_LOOT_FRACTION",
+  "comment": ""
+ },
+ {
+  "name": "EXPECTED_QUESTS_IN_DAY",
+  "expr": "2.0",
+  "comment": ""
+ },
+ {
+  "name": "ARTIFACTS_BREAKING_SPEED",
+  "expr": "EQUIP_SLOTS_NUMBER / (3 * 7.0)",
+  "comment": ""
+ },
+ {
+  "name": "EQUIPMENT_BREAK_FRACTION",
+  "expr": "0.5",
+  "comment": "доля артифактов в экипировке, которые могут сломаться"
+ },
+ {
+  "name": "NORMAL_SLOT_REPAIR_PRIORITY",
+  "expr": "1.0",
+  "comment": "приоритет починки обычного слота"
+ },
+ {
+  "name": "SPECIAL_SLOT_REPAIR_PRIORITY",
+  "expr": "2.0",
+  "comment": "приоритет починки слота из предпочтения"
+ },
+ {
+  "name": "EXP_PER_HOUR",
+  "expr": "10",
+  "comment": "опыт в час"
+ },
+ {
+  "name": "EXP_PER_QUEST_FRACTION",
+  "expr": "0.33",
+  "comment": "разброс опыта за задание"
+ },
+ {
+  "name": "COMPANIONS_BONUS_EXP_FRACTION",
+  "expr": "0.2",
+  "comment": "доля бонусного опыта, которую могут приносить спутники"
+ },
+ {
+  "name": "EXP_FOR_PREMIUM_ACCOUNT",
+  "expr": "1.0",
+  "comment": "модификатор опыта для премиум аккаунтов"
+ },
+ {
+  "name": "EXP_FOR_NORMAL_ACCOUNT",
+  "expr": "0.66",
+  "comment": "модификатор опыта для обычных акканутов"
+ },
+ {
+  "name": "HERO_MOVE_SPEED",
+  "expr": "0.1",
+  "comment": "базовая скорость героя расстояние в ход"
+ },
+ {
+  "name": "BATTLE_LENGTH",
+  "expr": "16",
+  "comment": "ходов - средняя длительность одного боя (количество действий в бой)"
+ },
+ {
+  "name": "INTERVAL_BETWEEN_BATTLES",
+  "expr": "3",
+  "comment": "ходов - время, между двумя битвами"
+ },
+ {
+  "name": "BATTLES_BEFORE_HEAL",
+  "expr": "8",
+  "comment": "количество боёв в непрерывной цепочке битв"
+ },
+ {
+  "name": "MOVE_TURNS_IN_ACTION_CYCLE",
+  "expr": "INTERVAL_BETWEEN_BATTLES * BATTLES_BEFORE_HEAL",
+  "comment": ""
+ },
+ {
+  "name": "DISTANCE_IN_ACTION_CYCLE",
+  "expr": "HERO_MOVE_SPEED * MOVE_TURNS_IN_ACTION_CYCLE",
+  "comment": ""
+ },
+ {
+  "name": "HEAL_TIME_FRACTION",
+  "expr": "0.2",
+  "comment": "доля времени от цепочки битв, которую занимает полный отхил героя"
+ },
+ {
+  "name": "HEAL_STEP_FRACTION",
+  "expr": "0.2",
+  "comment": "разброс регенерации за один ход"
+ },
+ {
+  "name": "HEALTH_IN_SETTLEMENT_TO_START_HEAL_FRACTION",
+  "expr": "0.33",
+  "comment": "если у героя здоровья меньше, чем указанная доля и он в городе, то он будет лечиться"
+ },
+ {
+  "name": "HEALTH_IN_MOVE_TO_START_HEAL_FRACTION",
+  "expr": "2 * (1.0 / BATTLES_BEFORE_HEAL)",
+  "comment": "если у героя здоровья меньше, чем указанная доля и он в походе, то он будет лечиться"
+ },
+ {
+  "name": "TURNS_TO_IDLE",
+  "expr": "6",
+  "comment": "количество ходов на уровень, которое герой бездельничает в соответствующей action"
+ },
+ {
+  "name": "TURNS_TO_RESURRECT",
+  "expr": "TURNS_TO_IDLE * 3",
+  "comment": "количество ходов на уровень, необходимое для воскрешения"
+ },
+ {
+  "name": "GET_LOOT_PROBABILITY",
+  "expr": "0.5",
+  "comment": "вероятность получить добычу после боя, если не получен артефакт"
+ },
+ {
+  "name": "EPIC_ARTIFACT_PROBABILITY",
+  "expr": "0.005",
+  "comment": ""
+ },
+ {
+  "name": "RARE_ARTIFACT_PROBABILITY",
+  "expr": "0.05",
+  "comment": ""
+ },
+ {
+  "name": "NORMAL_ARTIFACT_PROBABILITY",
+  "expr": "1 - RARE_ARTIFACT_PROBABILITY - EPIC_ARTIFACT_PROBABILITY",
+  "comment": ""
+ },
+ {
+  "name": "NORMAL_LOOT_COST",
+  "expr": "1",
+  "comment": "стоимость разной добычи на единицу уровня"
+ },
+ {
+  "name": "MAX_BAG_SIZE",
+  "expr": "12",
+  "comment": "максимальный размер рюкзака героя"
+ },
+ {
+  "name": "BAG_SIZE_TO_SELL_LOOT_FRACTION",
+  "expr": "0.33",
+  "comment": "процент заполненности рюкзака, после которого герой начнёт продавать вещи"
+ },
+ {
+  "name": "BASE_EXPERIENCE_FOR_MONEY_SPEND",
+  "expr": "int(24 * EXP_PER_HOUR * 0.4)",
+  "comment": ""
+ },
+ {
+  "name": "EXPERIENCE_DELTA_FOR_MONEY_SPEND",
+  "expr": "0.5",
+  "comment": ""
+ },
+ {
+  "name": "POWER_TO_LVL",
+  "expr": "EQUIP_SLOTS_NUMBER",
+  "comment": "бонус к ожидаемой силе на уровнеь героя"
+ },
+ {
+  "name": "ARTIFACT_POWER_DELTA",
+  "expr": "0.2",
+  "comment": "дельта, на которую может изменяться сила артифакта"
+ },
+ {
+  "name": "ARTIFACT_BETTER_MIN_POWER_DELTA",
+  "expr": "5",
+  "comment": "минимальная дельта, на которую может изменятся сила лучшего артефакта (для магазина)"
+ },
+ {
+  "name": "BATTLES_LINE_LENGTH",
+  "expr": "BATTLES_BEFORE_HEAL * (BATTLE_LENGTH + INTERVAL_BETWEEN_BATTLES) - INTERVAL_BETWEEN_BATTLES",
+  "comment": ""
+ },
+ {
+  "name": "BATTLES_PER_TURN",
+  "expr": "1.0 / (INTERVAL_BETWEEN_BATTLES + 1)",
+  "comment": ""
+ },
+ {
+  "name": "WHILD_BATTLES_PER_TURN_BONUS",
+  "expr": "0.05",
+  "comment": ""
+ },
+ {
+  "name": "MAX_BATTLES_PER_TURN",
+  "expr": "0.9",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_DEFENDS_IN_BATTLE",
+  "expr": "1.5",
+  "comment": "среднее количество «защит» героя средним спутником за 1 бой"
+ },
+ {
+  "name": "COMPANIONS_HEAL_FRACTION",
+  "expr": "0.05",
+  "comment": "доля действия уход за спутнкиком со средним количеством здоровья от всех действий героя"
+ },
+ {
+  "name": "HEAL_LENGTH",
+  "expr": "math.floor(BATTLES_LINE_LENGTH * HEAL_TIME_FRACTION)",
+  "comment": "ходов - длительность лечения героя"
+ },
+ {
+  "name": "ACTIONS_CYCLE_LENGTH",
+  "expr": "math.ceil((BATTLES_LINE_LENGTH + HEAL_LENGTH) / (1 - COMPANIONS_HEAL_FRACTION))",
+  "comment": "ходов - длинна одного \"игрового цикла\" - цепочка боёв + хил"
+ },
+ {
+  "name": "MOVE_TURNS_IN_HOUR",
+  "expr": "MOVE_TURNS_IN_ACTION_CYCLE * (ACTIONS_CYCLE_LENGTH * TURN_DELTA / float(60 * 60))",
+  "comment": ""
+ },
+ {
+  "name": "BATTLES_PER_HOUR",
+  "expr": "TURNS_IN_HOUR * (float(BATTLES_BEFORE_HEAL) / ACTIONS_CYCLE_LENGTH)",
+  "comment": ""
+ },
+ {
+  "name": "ARTIFACTS_PER_BATTLE",
+  "expr": "ARTIFACTS_LOOT_PER_DAY / (BATTLES_PER_HOUR * 24)",
+  "comment": ""
+ },
+ {
+  "name": "ARTIFACTS_BREAKS_PER_BATTLE",
+  "expr": "ARTIFACTS_BREAKING_SPEED / (BATTLES_PER_HOUR * 24)",
+  "comment": ""
+ },
+ {
+  "name": "ARTIFACT_FROM_PREFERED_SLOT_PROBABILITY",
+  "expr": "0.25",
+  "comment": "вероятность выбрать для покупки/обновления артефакт из предпочитаемого слота"
+ },
+ {
+  "name": "ARTIFACT_INTEGRITY_DAMAGE_PER_BATTLE",
+  "expr": "1",
+  "comment": "уменьшение целостности артефактов за бой"
+ },
+ {
+  "name": "ARTIFACT_INTEGRITY_DAMAGE_FOR_FAVORITE_ITEM",
+  "expr": "0.5",
+  "comment": "модификатор повреждений целостности любимого предмета"
+ },
+ {
+  "name": "_INTEGRITY_LOST_IN_DAY",
+  "expr": "BATTLES_PER_HOUR * 24 * ARTIFACT_INTEGRITY_DAMAGE_PER_BATTLE",
+  "comment": ""
+ },
+ {
+  "name": "ARTIFACT_RARE_MAX_INTEGRITY_MULTIPLIER",
+  "expr": "1.5",
+  "comment": "коофициент увеличения максимальной целостности для редких артефактов"
+ },
+ {
+  "name": "ARTIFACT_EPIC_MAX_INTEGRITY_MULTIPLIER",
+  "expr": "2",
+  "comment": "коофициент увеличения максимальной целостности для эпических артефактов"
+ },
+ {
+  "name": "ARTIFACT_MAX_INTEGRITY_DELTA",
+  "expr": "0.25",
+  "comment": "разброс допустимой максимальной целостности"
+ },
+ {
+  "name": "ARTIFACT_MAX_INTEGRITY",
+  "expr": "int(round(_INTEGRITY_LOST_IN_DAY * 30, -3))",
+  "comment": "максимальная целостность обычного артефакта"
+ },
+ {
+  "name": "ARTIFACT_SHARP_MAX_INTEGRITY_LOST_FRACTION",
+  "expr": "0.04",
+  "comment": "доля максимальной целостности, теряемая при заточке"
+ },
+ {
+  "name": "ARTIFACT_INTEGRITY_SAFE_BARRIER",
+  "expr": "0.2",
+  "comment": "доля от максимальной целостности, артефакт не может сломаться, если его целостность отличается от максимальной меньше чем на эту долю"
+ },
+ {
+  "name": "ARTIFACT_BREAK_POWER_FRACTIONS",
+  "expr": "(0.2, 0.3)",
+  "comment": "на сколько артефакт может сломаться за раз"
+ },
+ {
+  "name": "ARTIFACT_BREAK_INTEGRITY_FRACTIONS",
+  "expr": "(0.1, 0.2)",
+  "comment": "на сколько артефакт может сломаться за раз"
+ },
+ {
+  "name": "PREFERED_MOB_LOOT_PROBABILITY_MULTIPLIER",
+  "expr": "2.0",
+  "comment": "множитель вероятности получения лута из любимой добычи"
+ },
+ {
+  "name": "DAMAGE_TO_HERO_PER_HIT_FRACTION",
+  "expr": "1.0 / (BATTLES_BEFORE_HEAL * (BATTLE_LENGTH / 2 - COMPANIONS_DEFENDS_IN_BATTLE))",
+  "comment": "доля урона, наносимого герою за удар"
+ },
+ {
+  "name": "DAMAGE_TO_MOB_PER_HIT_FRACTION",
+  "expr": "1.0 / (BATTLE_LENGTH / 2)",
+  "comment": "доля урона, наносимого мобу за удар"
+ },
+ {
+  "name": "DAMAGE_DELTA",
+  "expr": "0.2",
+  "comment": "разброс в значениях урона [1-DAMAGE_DELTA, 1+DAMAGE_DELTA]"
+ },
+ {
+  "name": "DAMAGE_CRIT_MULTIPLIER",
+  "expr": "2.0",
+  "comment": "во сколько раз увеличивается урон при критическом ударе"
+ },
+ {
+  "name": "DESTINY_POINT_IN_LEVELS",
+  "expr": "5",
+  "comment": "раз в сколько уровней давать очко абилок"
+ },
+ {
+  "name": "SPEND_MONEY_FOR_HEAL_HEALTH_FRACTION",
+  "expr": "0.75",
+  "comment": "герой будет тратить деньги на лечение, когда его здоровье будет меньше этого параметра"
+ },
+ {
+  "name": "_SAFETY_TO_TRANSPORT",
+  "expr": "round(-speed_from_safety(0.01, BATTLES_PER_TURN) / 0.01)",
+  "comment": ""
+ },
+ {
+  "name": "MINIMUM_QUESTS_REGION_SIZE",
+  "expr": "15",
+  "comment": ""
+ },
+ {
+  "name": "DEFAULT_QUESTS_REGION_SIZE",
+  "expr": "25",
+  "comment": ""
+ },
+ {
+  "name": "MAP_SYNC_TIME_HOURS",
+  "expr": "1",
+  "comment": ""
+ },
+ {
+  "name": "MAP_SYNC_TIME",
+  "expr": "int(TURNS_IN_HOUR * MAP_SYNC_TIME_HOURS)",
+  "comment": "синхронизируем карту раз в N часов"
+ },
+ {
+  "name": "CELL_SAFETY_MIN",
+  "expr": "0.05",
+  "comment": ""
+ },
+ {
+  "name": "CELL_SAFETY_MAX",
+  "expr": "0.95",
+  "comment": ""
+ },
+ {
+  "name": "CELL_SAFETY_DELTA",
+  "expr": "0.01",
+  "comment": ""
+ },
+ {
+  "name": "CELL_SAFETY_NO_PATRULES",
+  "expr": "-0.5",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_MIN",
+  "expr": "CELL_SAFETY_MIN * _SAFETY_TO_TRANSPORT",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_DELTA",
+  "expr": "CELL_SAFETY_DELTA * _SAFETY_TO_TRANSPORT",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_MAGIC",
+  "expr": "-CELL_TRANSPORT_DELTA",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_HAS_MAIN_ROAD",
+  "expr": "0.5",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_HAS_OFF_ROAD",
+  "expr": "CELL_TRANSPORT_HAS_MAIN_ROAD / 2",
+  "comment": ""
+ },
+ {
+  "name": "CELL_TRANSPORT_BASE",
+  "expr": "1.0 - CELL_TRANSPORT_HAS_MAIN_ROAD",
+  "comment": ""
+ },
+ {
+  "name": "PATH_MODIFIER_MINOR_DELTA",
+  "expr": "0.05",
+  "comment": ""
+ },
+ {
+  "name": "PATH_MODIFIER_NORMAL_DELTA",
+  "expr": "0.15",
+  "comment": ""
+ },
+ {
+  "name": "PATH_MODIFIER_MAJOR_DELTA",
+  "expr": "0.3",
+  "comment": ""
+ },
+ {
+  "name": "PATH_MINIMUM_COST_MULTIPLIER",
+  "expr": "0.25",
+  "comment": ""
+ },
+ {
+  "name": "QUESTS_PILGRIMAGE_FRACTION",
+  "expr": "0.025",
+  "comment": "вероятность отправить героя в паломничество"
+ },
+ {
+  "name": "ABILITIES_ACTIVE_MAXIMUM",
+  "expr": "5",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_PASSIVE_MAXIMUM",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_BATTLE_MAXIMUM",
+  "expr": "ABILITIES_ACTIVE_MAXIMUM + ABILITIES_PASSIVE_MAXIMUM",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_NONBATTLE_MAXIMUM",
+  "expr": "4",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_COMPANION_MAXIMUM",
+  "expr": "4",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_OLD_ABILITIES_FOR_CHOOSE_MAXIMUM",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "ABILITIES_FOR_CHOOSE_MAXIMUM",
+  "expr": "4",
+  "comment": ""
+ },
+ {
+  "name": "HABITS_NEW_HERO_POINTS",
+  "expr": "200",
+  "comment": ""
+ },
+ {
+  "name": "HABITS_BORDER",
+  "expr": "1000",
+  "comment": "модуль максимального значения черты"
+ },
+ {
+  "name": "HABITS_RIGHT_BORDERS",
+  "expr": "[-700, -300, -100, 100, 300, 700, 1001]",
+  "comment": "правые границы черт"
+ },
+ {
+  "name": "HABITS_ACTIVE_DELTA",
+  "expr": "20.0",
+  "comment": "за выбор в задании игроком"
+ },
+ {
+  "name": "HABITS_PASSIVE_DELTA",
+  "expr": "0.05 * HABITS_ACTIVE_DELTA",
+  "comment": "за неверный выбор героем"
+ },
+ {
+  "name": "HABITS_QUEST_ACTIVE_PREMIUM_MULTIPLIER",
+  "expr": "1.5",
+  "comment": "бонус к начисляемому влиянию за выбор игрока для подписчиков"
+ },
+ {
+  "name": "KILL_BEFORE_BATTLE_PROBABILITY",
+  "expr": "0.05",
+  "comment": "вероятность убить мобы в начале боя"
+ },
+ {
+  "name": "PICKED_UP_IN_ROAD_TELEPORT_LENGTH",
+  "expr": "1.0",
+  "comment": ""
+ },
+ {
+  "name": "PICKED_UP_IN_ROAD_SPEED_BONUS",
+  "expr": "BATTLES_PER_TURN * KILL_BEFORE_BATTLE_PROBABILITY * _SAFETY_TO_TRANSPORT",
+  "comment": ""
+ },
+ {
+  "name": "PICKED_UP_IN_ROAD_PROBABILITY",
+  "expr": "PICKED_UP_IN_ROAD_SPEED_BONUS / PICKED_UP_IN_ROAD_TELEPORT_LENGTH",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_QUEST_PRIORITY_MODIFIER",
+  "expr": "1.0",
+  "comment": "модификатор приоритета выбора заданий от предпочтений"
+ },
+ {
+  "name": "MONSTER_TYPE_BATTLE_CRIT_MAX_CHANCE",
+  "expr": "0.02",
+  "comment": "вероятность крита по типу монстра, если все монстры этого типа"
+ },
+ {
+  "name": "HABIT_QUEST_REWARD_MAX_BONUS",
+  "expr": "1.0",
+  "comment": "максимальный бонус к награде за задание при выборе, совпадающем с чертой"
+ },
+ {
+  "name": "HABIT_LOOT_PROBABILITY_MODIFIER",
+  "expr": "1.2",
+  "comment": "бонус к вероятности получить любой лут"
+ },
+ {
+  "name": "PEACEFULL_BATTLE_PROBABILITY",
+  "expr": "0.05",
+  "comment": "вероятность мирно разойтись с монстром, если все можно расходиться со всеми типами монстров"
+ },
+ {
+  "name": "EXP_FOR_KILL",
+  "expr": "10",
+  "comment": "средний опыт за убийство монстра"
+ },
+ {
+  "name": "EXP_FOR_KILL_DELTA",
+  "expr": "0.3",
+  "comment": "разброс опыта за убийство"
+ },
+ {
+  "name": "_KILLS_IN_HOUR",
+  "expr": "TURNS_IN_HOUR / ACTIONS_CYCLE_LENGTH * BATTLES_BEFORE_HEAL",
+  "comment": ""
+ },
+ {
+  "name": "EXP_FOR_KILL_PROBABILITY",
+  "expr": "0.1 * EXP_PER_HOUR / (EXP_FOR_KILL * _KILLS_IN_HOUR)",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENTS_IN_DAY",
+  "expr": "1.33",
+  "comment": "количество событий в сутки"
+ },
+ {
+  "name": "HABIT_EVENTS_IN_TURN",
+  "expr": "HABIT_EVENTS_IN_DAY / 24 / TURNS_IN_HOUR",
+  "comment": "вероятность события в ход"
+ },
+ {
+  "name": "HABIT_MOVE_EVENTS_IN_TURN",
+  "expr": "HABIT_EVENTS_IN_TURN / (BATTLES_BEFORE_HEAL * INTERVAL_BETWEEN_BATTLES / float(ACTIONS_CYCLE_LENGTH))",
+  "comment": "вероятность события при движении"
+ },
+ {
+  "name": "HABIT_IN_PLACE_EVENTS_IN_TURN",
+  "expr": "HABIT_MOVE_EVENTS_IN_TURN * 10",
+  "comment": "вероятность события в городе (с учётом имплементации)"
+ },
+ {
+  "name": "HABIT_EVENT_NOTHING_PRIORITY",
+  "expr": "4.0",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENT_MONEY_PRIORITY",
+  "expr": "4.0",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENT_ARTIFACT_PRIORITY",
+  "expr": "2.0",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENT_EXPERIENCE_PRIORITY",
+  "expr": "1.0",
+  "comment": ""
+ },
+ {
+  "name": "_HABIT_EVENT_TOTAL_PRIORITY",
+  "expr": "HABIT_EVENT_NOTHING_PRIORITY + HABIT_EVENT_MONEY_PRIORITY + HABIT_EVENT_ARTIFACT_PRIORITY + HABIT_EVENT_EXPERIENCE_PRIORITY",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENT_EXPERIENCE",
+  "expr": "int(0.05 * (24.0 * EXP_PER_HOUR) / (HABIT_EVENTS_IN_DAY * HABIT_EVENT_EXPERIENCE_PRIORITY / _HABIT_EVENT_TOTAL_PRIORITY))",
+  "comment": ""
+ },
+ {
+  "name": "HABIT_EVENT_EXPERIENCE_DELTA",
+  "expr": "0.5",
+  "comment": "разброс опыта"
+ },
+ {
+  "name": "DAMAGE_PVP_ADVANTAGE_MODIFIER",
+  "expr": "0.5",
+  "comment": "на какую долю изменяется урон при максимальной разнице в преимуществе между бойцами"
+ },
+ {
+  "name": "DAMAGE_PVP_FULL_ADVANTAGE_STRIKE_MODIFIER",
+  "expr": "5.0",
+  "comment": "во сколько раз увеличится урон удара при максимальном преимушестве"
+ },
+ {
+  "name": "PVP_MAX_ADVANTAGE_STEP",
+  "expr": "0.25",
+  "comment": ""
+ },
+ {
+  "name": "PVP_ADVANTAGE_BARIER",
+  "expr": "0.95",
+  "comment": ""
+ },
+ {
+  "name": "PVP_EFFECTIVENESS_EXTINCTION_FRACTION",
+  "expr": "0.1",
+  "comment": ""
+ },
+ {
+  "name": "PVP_EFFECTIVENESS_STEP",
+  "expr": "10",
+  "comment": ""
+ },
+ {
+  "name": "PVP_EFFECTIVENESS_INITIAL",
+  "expr": "300",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MIN_PERSONS",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MAX_PERSONS",
+  "expr": "[0, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_ABSOLUTE_MAX_PERSONS",
+  "expr": "PLACE_MAX_PERSONS[-1]",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MIN_STABILITY",
+  "expr": "0.0",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MIN_CULTURE",
+  "expr": "0.2",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_BASE_STABILITY",
+  "expr": "1.0",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MAX_SIZE",
+  "expr": "10",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MAX_ECONOMIC",
+  "expr": "10",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MAX_FRONTIER_ECONOMIC",
+  "expr": "5",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_NEW_PLACE_LIVETIME",
+  "expr": "2 * 7 * 24 * 60 * 60",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MONEY_HISTORY_WEEKS",
+  "expr": "6",
+  "comment": "количество недель, которое хранится влияние города"
+ },
+ {
+  "name": "PLACE_MONEY_HISTORY_LENGTH",
+  "expr": "int(PLACE_MONEY_HISTORY_WEEKS * 7 * 24 * TURNS_IN_HOUR)",
+  "comment": "в ходах"
+ },
+ {
+  "name": "PLACE_MONEY_RECALCULATE_STEPS",
+  "expr": "PLACE_MONEY_HISTORY_LENGTH / MAP_SYNC_TIME",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MONEY_REDUCE_FRACTION",
+  "expr": "math.pow(0.01, 1.0 / PLACE_MONEY_RECALCULATE_STEPS)",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_TYPE_NECESSARY_BORDER",
+  "expr": "75",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_TYPE_ENOUGH_BORDER",
+  "expr": "50",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_GOODS_BONUS",
+  "expr": "100",
+  "comment": "в час, соответственно PLACE_GOODS_BONUS * LEVEL — прирост/убыль товаров в городе"
+ },
+ {
+  "name": "PLACE_GOODS_TO_LEVEL",
+  "expr": "int(PLACE_GOODS_BONUS * (1 + 3.0 / 2) * 24)",
+  "comment": "1 город + 3 средних жителя за 24 часа"
+ },
+ {
+  "name": "PLACE_GOODS_AFTER_LEVEL_UP",
+  "expr": "0.25",
+  "comment": "процент товаров, остающихся при увеличении размера города"
+ },
+ {
+  "name": "PLACE_GOODS_AFTER_LEVEL_DOWN",
+  "expr": "0.75",
+  "comment": "процент товаров, возвращающихся при уменьшении размера города"
+ },
+ {
+  "name": "PLACE_GOODS_FROM_BEST_PERSON",
+  "expr": "PLACE_GOODS_BONUS // 2",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_GOODS_FOR_BUILDING_SUPPORT",
+  "expr": "PLACE_GOODS_FROM_BEST_PERSON * 3 // 5",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_AVERAGE_TOTAL_ROADS_PRICE",
+  "expr": "int(1.5 * PLACE_GOODS_BONUS)",
+  "comment": "средняя стоимость поддержки дорог для города"
+ },
+ {
+  "name": "CELL_STABILIZATION_PRICE",
+  "expr": "PLACE_AVERAGE_TOTAL_ROADS_PRICE // 15",
+  "comment": ""
+ },
+ {
+  "name": "ROAD_LENGTH_PRICE_MULTIPLIER",
+  "expr": "[(10, 1.0), (20, 1.5), (10 ** 9, 2.0)]",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_TAX_PER_ONE_GOODS",
+  "expr": "0.1 / PLACE_GOODS_BONUS",
+  "comment": ""
+ },
+ {
+  "name": "MAX_PRODUCTION_FROM_TAX",
+  "expr": "int(PLACE_GOODS_BONUS * 2.5)",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_SAFETY_FROM_BEST_PERSON",
+  "expr": "0.025",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_TRANSPORT_FROM_BEST_PERSON",
+  "expr": "PLACE_SAFETY_FROM_BEST_PERSON * _SAFETY_TO_TRANSPORT",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_FREEDOM_FROM_BEST_PERSON",
+  "expr": "PLACE_TRANSPORT_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_CULTURE_FROM_BEST_PERSON",
+  "expr": "0.15",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_RACE_CHANGE_DELTA_IN_DAY",
+  "expr": "0.1",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_RACE_CHANGE_DELTA",
+  "expr": "PLACE_RACE_CHANGE_DELTA_IN_DAY * MAP_SYNC_TIME / (24 * TURNS_IN_HOUR)",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_UNIT",
+  "expr": "0.1",
+  "comment": "базовая единица изменения стабильности"
+ },
+ {
+  "name": "PLACE_STABILITY_MAX_PRODUCTION_PENALTY",
+  "expr": "-PLACE_GOODS_BONUS * 2",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_MAX_SAFETY_PENALTY",
+  "expr": "-0.15",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_MAX_TRANSPORT_PENALTY",
+  "expr": "PLACE_STABILITY_MAX_SAFETY_PENALTY * _SAFETY_TO_TRANSPORT",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_MAX_FREEDOM_PENALTY",
+  "expr": "-PLACE_STABILITY_MAX_TRANSPORT_PENALTY",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_MAX_CULTURE_PENALTY",
+  "expr": "-1.0",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_PENALTY_FOR_MASTER",
+  "expr": "-0.15",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_PENALTY_FOR_RACES",
+  "expr": "-0.5",
+  "comment": "штраф к стабильности за 100% разницы в давлении рас"
+ },
+ {
+  "name": "PLACE_STABILITY_PENALTY_FOR_SPECIALIZATION",
+  "expr": "-0.5",
+  "comment": "штраф за полное несоответствие специализации (когда 0 очков)"
+ },
+ {
+  "name": "_STABILITY_PERSONS_POINTS",
+  "expr": "abs(PLACE_STABILITY_MAX_PRODUCTION_PENALTY) / PLACE_GOODS_FROM_BEST_PERSON + abs(PLACE_STABILITY_MAX_SAFETY_PENALTY) / PLACE_SAFETY_FROM_BEST_PERSON + abs(PLACE_STABILITY_MAX_TRANSPORT_PENALTY) / PLACE_TRANSPORT_FROM_BEST_PERSON + -abs(PLACE_STABILITY_MAX_FREEDOM_PENALTY) / PLACE_FREEDOM_FROM_BEST_PERSON + abs(PLACE_STABILITY_MAX_CULTURE_PENALTY) / PLACE_CULTURE_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STABILITY_FROM_BEST_PERSON",
+  "expr": "1.0 / _STABILITY_PERSONS_POINTS",
+  "comment": ""
+ },
+ {
+  "name": "WHILD_TRANSPORT_PENALTY",
+  "expr": "0.1",
+  "comment": "штраф к скорости в диких землях и на фронтире"
+ },
+ {
+  "name": "TRANSPORT_FROM_PLACE_SIZE_PENALTY",
+  "expr": "0.05",
+  "comment": "штраф к скорости от размера города"
+ },
+ {
+  "name": "PLACE_HABITS_CHANGE_SPEED_MAXIMUM",
+  "expr": "10",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_HABITS_CHANGE_SPEED_MAXIMUM_PENALTY",
+  "expr": "10",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_HABITS_EVENT_PROBABILITY",
+  "expr": "0.025",
+  "comment": ""
+ },
+ {
+  "name": "RESOURCE_EXCHANGE_COST_PER_CELL",
+  "expr": "int(math.floor(PLACE_GOODS_BONUS / 40))",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_STANDARD_EFFECT_LENGTH",
+  "expr": "15",
+  "comment": "в днях"
+ },
+ {
+  "name": "PERSON_MOVE_DELAY_IN_WEEKS",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "PERSON_MOVE_DELAY",
+  "expr": "int(TURNS_IN_HOUR * 24 * 7 * PERSON_MOVE_DELAY_IN_WEEKS)",
+  "comment": "минимальная задержка между переездами Мастера"
+ },
+ {
+  "name": "PERSON_SOCIAL_CONNECTIONS_LIMIT",
+  "expr": "3",
+  "comment": ""
+ },
+ {
+  "name": "PERSON_SOCIAL_CONNECTIONS_MIN_LIVE_TIME_IN_WEEKS",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "PERSON_SOCIAL_CONNECTIONS_MIN_LIVE_TIME",
+  "expr": "int(TURNS_IN_HOUR * 24 * 7 * PERSON_SOCIAL_CONNECTIONS_MIN_LIVE_TIME_IN_WEEKS)",
+  "comment": ""
+ },
+ {
+  "name": "BUILDING_POSITION_RADIUS",
+  "expr": "2",
+  "comment": ""
+ },
+ {
+  "name": "BUILDING_TERRAIN_POWER_MULTIPLIER",
+  "expr": "0.5",
+  "comment": "building terrain power is percent from city power"
+ },
+ {
+  "name": "COMPANIONS_MIN_COHERENCE",
+  "expr": "0",
+  "comment": "минимальный уровень слаженности"
+ },
+ {
+  "name": "COMPANIONS_MAX_COHERENCE",
+  "expr": "100",
+  "comment": "максимальный уровень слаженности"
+ },
+ {
+  "name": "EXPECTED_FULL_COHERENCE_TIME",
+  "expr": "9 * 30 * 24 * 60 * 60",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_MEDIUM_COHERENCE",
+  "expr": "(COMPANIONS_MIN_COHERENCE + COMPANIONS_MAX_COHERENCE) / 2",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_MIN_HEALTH",
+  "expr": "300",
+  "comment": "минимальное максимальное здоровье спутника"
+ },
+ {
+  "name": "COMPANIONS_MAX_HEALTH",
+  "expr": "700",
+  "comment": "максимальное максимальное здоровье спутника"
+ },
+ {
+  "name": "COMPANIONS_MEDIUM_HEALTH",
+  "expr": "(COMPANIONS_MIN_HEALTH + COMPANIONS_MAX_HEALTH) / 2",
+  "comment": ""
+ },
+ {
+  "name": "_COMPANIONS_MEDIUM_LIFETYME",
+  "expr": "12",
+  "comment": "ожидаемое время жизни среднего спутника со средним здоровьем без лечения в днях"
+ },
+ {
+  "name": "COMPANIONS_BLOCK_MULTIPLIER_COHERENCE_DELTA",
+  "expr": "0.2",
+  "comment": "слаженность (от среднего)"
+ },
+ {
+  "name": "COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA",
+  "expr": "0.2",
+  "comment": "самоотверженности спутника"
+ },
+ {
+  "name": "COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA",
+  "expr": "0.2",
+  "comment": "самоотверженность героя"
+ },
+ {
+  "name": "COMPANIONS_HABITS_DELTA",
+  "expr": "0.5",
+  "comment": "дельта изменения черт от среднего в зависимости от предпочтения"
+ },
+ {
+  "name": "COMPANIONS_DEFEND_PROBABILITY",
+  "expr": "COMPANIONS_DEFENDS_IN_BATTLE / (BATTLE_LENGTH / 2)",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_HEALS_IN_HOUR",
+  "expr": "1.0",
+  "comment": "частота действия уход за спутником в час"
+ },
+ {
+  "name": "COMPANIONS_HEALTH_PER_HEAL",
+  "expr": "2",
+  "comment": "лечение спутника за одно действие ухода за спутником"
+ },
+ {
+  "name": "COMPANIONS_DAMAGE_PER_WOUND",
+  "expr": "10",
+  "comment": "урон спутнику за ранение"
+ },
+ {
+  "name": "COMPANIONS_WOUNDS_IN_HOUR_FROM_HEAL",
+  "expr": "COMPANIONS_HEALS_IN_HOUR * COMPANIONS_HEALTH_PER_HEAL / COMPANIONS_DAMAGE_PER_WOUND",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_WOUNDS_IN_HOUR_FROM_WOUNDS",
+  "expr": "COMPANIONS_MEDIUM_HEALTH / COMPANIONS_DAMAGE_PER_WOUND / (_COMPANIONS_MEDIUM_LIFETYME * 24)",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_WOUNDS_IN_HOUR",
+  "expr": "COMPANIONS_WOUNDS_IN_HOUR_FROM_WOUNDS + COMPANIONS_WOUNDS_IN_HOUR_FROM_HEAL",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_WOUND_ON_DEFEND_PROBABILITY_FROM_WOUNDS",
+  "expr": "COMPANIONS_WOUNDS_IN_HOUR_FROM_WOUNDS / (BATTLES_PER_HOUR * COMPANIONS_DEFENDS_IN_BATTLE)",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_HEAL_AMOUNT",
+  "expr": "20",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_BATTLE_STRIKE_PROBABILITY",
+  "expr": "0.05",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_EXP_PER_MOVE_GET_EXP",
+  "expr": "1",
+  "comment": "получаемый героем опыт за одно «действие получения опыта во время движения героя»"
+ },
+ {
+  "name": "COMPANIONS_GET_EXP_MOVE_EVENTS_PER_HOUR",
+  "expr": "EXP_PER_HOUR * COMPANIONS_BONUS_EXP_FRACTION / COMPANIONS_EXP_PER_MOVE_GET_EXP",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_EXP_PER_MOVE_PROBABILITY",
+  "expr": "COMPANIONS_GET_EXP_MOVE_EVENTS_PER_HOUR / MOVE_TURNS_IN_HOUR",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_EXP_PER_HEAL",
+  "expr": "int(EXP_PER_HOUR * COMPANIONS_BONUS_EXP_FRACTION / COMPANIONS_HEALS_IN_HOUR)",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_HEAL_BONUS",
+  "expr": "0.25",
+  "comment": "доля отлечиваемого способностями спутников или героя"
+ },
+ {
+  "name": "COMPANIONS_REGEN_PER_HOUR",
+  "expr": "COMPANIONS_WOUNDS_IN_HOUR_FROM_WOUNDS * COMPANIONS_DAMAGE_PER_WOUND * COMPANIONS_HEAL_BONUS",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_EATEN_CORPSES_HEAL_AMOUNT",
+  "expr": "1",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_REGEN_ON_HEAL_AMOUNT",
+  "expr": "1",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_REGEN_BY_HERO",
+  "expr": "1",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_REGEN_BY_MONEY_SPEND",
+  "expr": "1",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_EATEN_CORPSES_PER_BATTLE",
+  "expr": "COMPANIONS_REGEN_PER_HOUR / BATTLES_PER_HOUR / COMPANIONS_EATEN_CORPSES_HEAL_AMOUNT",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_REGEN_ON_HEAL_PER_HEAL",
+  "expr": "COMPANIONS_REGEN_PER_HOUR / COMPANIONS_HEALS_IN_HOUR / COMPANIONS_REGEN_ON_HEAL_AMOUNT",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_HERO_REGEN_ON_HEAL_PER_HEAL",
+  "expr": "COMPANIONS_REGEN_PER_HOUR / COMPANIONS_HEALS_IN_HOUR / COMPANIONS_REGEN_BY_HERO",
+  "comment": ""
+ },
+ {
+  "name": "COMPANIONS_GIVE_COMPANION_AFTER",
+  "expr": "24",
+  "comment": "выдавать спутника герою без спутника примерно раз в N часов"
+ },
+ {
+  "name": "COMPANIONS_LEAVE_IN_PLACE",
+  "expr": "1.0 / 20",
+  "comment": "вероятность того, что нелюдимый спутник покинет героя в городе"
+ },
+ {
+  "name": "COMPANIONS_BONUS_DAMAGE_PROBABILITY",
+  "expr": "0.25",
+  "comment": "вероятность спутника получить дополнительный урон"
+ },
+ {
+  "name": "COMPANIONS_FLY_DISTANCE",
+  "expr": "1.0",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_MAX_BILLS_NUMBER",
+  "expr": "3",
+  "comment": ""
+ },
+ {
+  "name": "ACCOUNT_MAX_ACTIVE_BILLS",
+  "expr": "4",
+  "comment": ""
+ },
+ {
+  "name": "HERO_FAME_PER_HELP",
+  "expr": "1000",
+  "comment": "стандартное количество известности, которое получает герой за помощь городу"
+ },
+ {
+  "name": "PLACE_FAME_HISTORY_WEEKS",
+  "expr": "6",
+  "comment": "количество недель, которое хранится влияние города"
+ },
+ {
+  "name": "PLACE_FAME_HISTORY_LENGTH",
+  "expr": "int(PLACE_FAME_HISTORY_WEEKS * 7 * 24 * TURNS_IN_HOUR)",
+  "comment": "в ходах"
+ },
+ {
+  "name": "PLACE_FAME_RECALCULATE_STEPS",
+  "expr": "PLACE_FAME_HISTORY_LENGTH / MAP_SYNC_TIME",
+  "comment": ""
+ },
+ {
+  "name": "PLACE_FAME_REDUCE_FRACTION",
+  "expr": "math.pow(0.01, 1.0 / PLACE_FAME_RECALCULATE_STEPS)",
+  "comment": ""
+ },
+ {
+  "name": "BILLS_FAME_BORDER",
+  "expr": "HERO_FAME_PER_HELP",
+  "comment": ""
+ },
+ {
+  "name": "JOB_MIN_LENGTH",
+  "expr": "4",
+  "comment": "минимальная длительность занятия мастера в днях"
+ },
+ {
+  "name": "JOB_MIN_POWER",
+  "expr": "0.5",
+  "comment": ""
+ },
+ {
+  "name": "JOB_MAX_POWER",
+  "expr": "2.0",
+  "comment": ""
+ },
+ {
+  "name": "JOB_NEGATIVE_POWER_MULTIPLIER",
+  "expr": "2.0",
+  "comment": "множитель награды для противников: ломать — не строить"
+ },
+ {
+  "name": "JOB_PRODUCTION_BONUS",
+  "expr": "PLACE_GOODS_BONUS",
+  "comment": ""
+ },
+ {
+  "name": "JOB_SAFETY_BONUS",
+  "expr": "PLACE_SAFETY_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "JOB_TRANSPORT_BONUS",
+  "expr": "PLACE_TRANSPORT_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "JOB_FREEDOM_BONUS",
+  "expr": "PLACE_FREEDOM_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "JOB_STABILITY_BONUS",
+  "expr": "PLACE_STABILITY_UNIT",
+  "comment": ""
+ },
+ {
+  "name": "JOB_CULTURE_BONUS",
+  "expr": "PLACE_CULTURE_FROM_BEST_PERSON",
+  "comment": ""
+ },
+ {
+  "name": "ACTION_RELIGION_EXPERIENCE",
+  "expr": "1",
+  "comment": "сколько опыта за раз даём"
+ },
+ {
+  "name": "ACTION_RELIGION_PERIOD",
+  "expr": "int(0.5 * TURNS_IN_HOUR)",
+  "comment": "раз в сколько ходов"
+ },
+ {
+  "name": "ACTION_RELIGION_TIME",
+  "expr": "3",
+  "comment": "сколько ходов будет идти генерация единицы опыта"
+ }
+]

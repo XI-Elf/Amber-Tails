@@ -1,0 +1,7560 @@
+[
+ {
+  "key": "ACTION_BATTLEPVE1X1_ARTIFACT_BROKEN",
+  "id": 0,
+  "title": "Дневник: Артефакт сломался во время боя",
+  "group": "action_battlepve1x1",
+  "description": "Запись в дневник о том, что герой сломал артефакт во время боя.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_BATTLE_STUN",
+  "id": 1,
+  "title": "Журнал: Стан",
+  "group": "action_battlepve1x1",
+  "description": "Герой или монстр дезориентирован и пропускает ход.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ACTOR"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_DESCRIPTION",
+  "id": 2,
+  "title": "Описание",
+  "group": "action_battlepve1x1",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_DIARY_HERO_KILLED",
+  "id": 3,
+  "title": "Дневник: Герой убит",
+  "group": "action_battlepve1x1",
+  "description": "Герой умирает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_EXP_FOR_KILL",
+  "id": 4,
+  "title": "Дневник: Получить опыт за убийство монстра",
+  "group": "action_battlepve1x1",
+  "description": "Герой получил немного опыта за убийство монстра (испытал новый приём или монстр «особенный» попался).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_JOURNAL_HERO_KILLED",
+  "id": 5,
+  "title": "Журнал: Герой убит",
+  "group": "action_battlepve1x1",
+  "description": "Герой умирает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_KILL_BEFORE_START",
+  "id": 6,
+  "title": "Журнал: Убить до боя",
+  "group": "action_battlepve1x1",
+  "description": "Герой заметил монстра до боя и убил его.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_LEAVE_BATTLE_IN_FEAR",
+  "id": 7,
+  "title": "Журнал: Противник бежит в страхе",
+  "group": "action_battlepve1x1",
+  "description": "Герой так напугал противника, что тот в ужасе убегает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_MOB_KILLED",
+  "id": 8,
+  "title": "Журнал: Монстр убит",
+  "group": "action_battlepve1x1",
+  "description": "Монстр умирает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_NO_LOOT",
+  "id": 9,
+  "title": "Журнал: Нет добычи",
+  "group": "action_battlepve1x1",
+  "description": "Герой не получил добычу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_PEACEFULL_BATTLE",
+  "id": 10,
+  "title": "Журнал: Мирно разойтись с разумным двуногим противником",
+  "group": "action_battlepve1x1",
+  "description": "Герой договорился с разумным двуногим противником о том, чтобы драки не было.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_PERIODICAL_FIRE_DAMAGE",
+  "id": 11,
+  "title": "Журнал: Периодический урон огнём",
+  "group": "action_battlepve1x1",
+  "description": "Герой или монстр получает периодический урон огнём.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DAMAGE",
+   "ACTOR"
+  ],
+  "restrictions": "actor#N -damage#HP"
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_PERIODICAL_POISON_DAMAGE",
+  "id": 12,
+  "title": "Журнал: Периодический урон ядом",
+  "group": "action_battlepve1x1",
+  "description": "Герой или монстр получает периодический урон ядом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DAMAGE",
+   "ACTOR"
+  ],
+  "restrictions": "actor#N -damage#HP"
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_PUT_LOOT",
+  "id": 13,
+  "title": "Журнал: Герой забрал добычу",
+  "group": "action_battlepve1x1",
+  "description": "Герой получил добычу с трупа противника и положил её в рюкзак.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_PUT_LOOT_NO_SPACE",
+  "id": 14,
+  "title": "Журнал: Нет места в рюкзаке",
+  "group": "action_battlepve1x1",
+  "description": "Герой получил добычу, но в рюкзаке нет для неё места и она не лучше любого другого предмета в рюкзаке. Поэтому герой выкидывает добычу. Во фразе должно быть явное указание на то, что добыча хуже всего остального в рюкзаке.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_START",
+  "id": 15,
+  "title": "Журнал: Начало боя",
+  "group": "action_battlepve1x1",
+  "description": "Встреча с противником.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_COMPANION_DO_EXORCIMS",
+  "id": 16,
+  "title": "Журнал: спутник героя изгоняет демона",
+  "group": "action_battlepve1x1",
+  "description": "Герой встречает демона, после чего его спутник изгоняет демона, завершая бой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_DIARY_HERO_AND_MOB_KILLED",
+  "id": 17,
+  "title": "Дневник: Герой и враг убили друг друга",
+  "group": "action_battlepve1x1",
+  "description": "Герой и враг убили друг друга.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_JOURNAL_HERO_AND_MOB_KILLED",
+  "id": 18,
+  "title": "Журнал: Герой и враг убили друг друга",
+  "group": "action_battlepve1x1",
+  "description": "Герой и враг убили друг друга.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_BATTLEPVE1X1_REPLACE_LOOT_WHEN_NO_SPACE",
+  "id": 19,
+  "title": "Журнал: герой заменил предмет в рюкзаке на добычу",
+  "group": "action_battlepve1x1",
+  "description": "Герой получил добычу, но в рюкзаке нет для неё места и в рюкзаке есть минимум один предмет хуже добычи. Герой выкидывает самый ненужный предмет в рюкзаке, чтобы положить туда добычу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "ARTIFACT",
+   "DROPPED_ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EQUIPPING_DESCRIPTION",
+  "id": 20000,
+  "title": "Описание",
+  "group": "action_equipping",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EQUIPPING_DIARY_CHANGE_EQUAL_ITEMS",
+  "id": 20001,
+  "title": "Дневник: Обновить предмет",
+  "group": "action_equipping",
+  "description": "Замена экипированного предмета на предмет с аналогичным названием.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ITEM",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EQUIPPING_DIARY_CHANGE_ITEM",
+  "id": 20002,
+  "title": "Дневник: Сменить предмет",
+  "group": "action_equipping",
+  "description": "Замена экипированного предмета на предмет с отличающимся названием",
+  "variables": [
+   "DATE",
+   "TIME",
+   "UNEQUIPPED",
+   "HERO",
+   "EQUIPPED"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EQUIPPING_DIARY_EQUIP_ITEM",
+  "id": 20003,
+  "title": "Дневник: Экипировать предмет",
+  "group": "action_equipping",
+  "description": "Экипировка предмета в первый раз (до этого слот экипировки для предмета был свободен)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "EQUIPPED"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_AGGRESSIVE_ARTIFACT",
+  "id": 40000,
+  "title": "Дневник: В городе, черты, агрессивность (артефакт)",
+  "group": "action_event",
+  "description": "События при посещении города агрессивным героем (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_AGGRESSIVE_EXPERIENCE",
+  "id": 40001,
+  "title": "Дневник: В городе, черты, агрессивность (опыт)",
+  "group": "action_event",
+  "description": "События при посещении города агрессивным героем (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_AGGRESSIVE_MONEY",
+  "id": 40002,
+  "title": "Дневник: В городе, черты, агрессивность (деньги)",
+  "group": "action_event",
+  "description": "События при посещении города агрессивным героем (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COINS",
+   "PLACE"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_AGGRESSIVE_NOTHING",
+  "id": 40003,
+  "title": "Дневник: В городе, черты, агрессивность (без бонуса)",
+  "group": "action_event",
+  "description": "События при посещении города агрессивным героем (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_DISHONORABLE_ARTIFACT",
+  "id": 40004,
+  "title": "Дневник: В городе, черты, бесчестие (артефакт)",
+  "group": "action_event",
+  "description": "События при посещении города бесчестным героем (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_DISHONORABLE_EXPERIENCE",
+  "id": 40005,
+  "title": "Дневник: В городе, черты, бесчестие (опыт)",
+  "group": "action_event",
+  "description": "События при посещении города бесчестным героем (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_DISHONORABLE_MONEY",
+  "id": 40006,
+  "title": "Дневник: В городе, черты, бесчестие (деньги)",
+  "group": "action_event",
+  "description": "События при посещении города бесчестным героем (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COINS",
+   "PLACE"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_DISHONORABLE_NOTHING",
+  "id": 40007,
+  "title": "Дневник: В городе, черты, бесчестие (без бонуса)",
+  "group": "action_event",
+  "description": "События при посещении города бесчестным героем (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_NOBLE_ARTIFACT",
+  "id": 40008,
+  "title": "Дневник: В городе, черты, благородство (артефакт)",
+  "group": "action_event",
+  "description": "События при посещении города благородным героем (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_NOBLE_EXPERIENCE",
+  "id": 40009,
+  "title": "Дневник: В городе, черты, благородство (опыт)",
+  "group": "action_event",
+  "description": "События при посещении города благородным героем (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_NOBLE_MONEY",
+  "id": 40010,
+  "title": "Дневник: В городе, черты, благородство (деньги)",
+  "group": "action_event",
+  "description": "События при посещении города благородным героем (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COINS",
+   "PLACE"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_NOBLE_NOTHING",
+  "id": 40011,
+  "title": "Дневник: В городе, черты, благородство (без бонуса)",
+  "group": "action_event",
+  "description": "События при посещении города благородным героем (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_PEACEABLE_ARTIFACT",
+  "id": 40012,
+  "title": "Дневник: В городе, черты, миролюбие (артефакт)",
+  "group": "action_event",
+  "description": "События при посещении города миролюбивым героем (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_PEACEABLE_EXPERIENCE",
+  "id": 40013,
+  "title": "Дневник: В городе, черты, миролюбие (опыт)",
+  "group": "action_event",
+  "description": "События при посещении города миролюбивым героем (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_PEACEABLE_MONEY",
+  "id": 40014,
+  "title": "Дневник: В городе, черты, миролюбие (деньги)",
+  "group": "action_event",
+  "description": "События при посещении города миролюбивым героем (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COINS",
+   "PLACE"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_IN_PLACE_PEACEABLE_NOTHING",
+  "id": 40015,
+  "title": "Дневник: В городе, черты, миролюбие (без бонуса)",
+  "group": "action_event",
+  "description": "События при посещении города миролюбивым героем (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_AGGRESSIVE_ARTIFACT",
+  "id": 40016,
+  "title": "Дневник: В движении, черты, агрессивность (артефакт)",
+  "group": "action_event",
+  "description": "События при путешествии агрессивного героя (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_AGGRESSIVE_EXPERIENCE",
+  "id": 40017,
+  "title": "Дневник: В движении, черты, агрессивность (опыт)",
+  "group": "action_event",
+  "description": "События при путешествии агрессивного героя (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_AGGRESSIVE_MONEY",
+  "id": 40018,
+  "title": "Дневник: В движении, черты, агрессивность (деньги)",
+  "group": "action_event",
+  "description": "События при путешествии агрессивного героя (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_AGGRESSIVE_NOTHING",
+  "id": 40019,
+  "title": "Дневник: В движении, черты, агрессивность (без бонуса)",
+  "group": "action_event",
+  "description": "События при путешествии агрессивного героя (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_DISHONORABLE_ARTIFACT",
+  "id": 40020,
+  "title": "Дневник: В движении, черты, бесчестие (артефакт)",
+  "group": "action_event",
+  "description": "События при путешествии бесчестного героя (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_DISHONORABLE_EXPERIENCE",
+  "id": 40021,
+  "title": "Дневник: В движении, черты, бесчестие (опыт)",
+  "group": "action_event",
+  "description": "События при путешествии бесчестного героя (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_DISHONORABLE_MONEY",
+  "id": 40022,
+  "title": "Дневник: В движении, черты, бесчестие (деньги)",
+  "group": "action_event",
+  "description": "События при путешествии бесчестного героя (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_DISHONORABLE_NOTHING",
+  "id": 40023,
+  "title": "Дневник: В движении, черты, бесчестие (без бонуса)",
+  "group": "action_event",
+  "description": "События при путешествии бесчестного героя (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_NOBLE_ARTIFACT",
+  "id": 40024,
+  "title": "Дневник: В движении, черты, благородство (артефакт)",
+  "group": "action_event",
+  "description": "События при путешествии благородного героя (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_NOBLE_EXPERIENCE",
+  "id": 40025,
+  "title": "Дневник: В движении, черты, благородство (опыт)",
+  "group": "action_event",
+  "description": "События при путешествии благородного героя (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_NOBLE_MONEY",
+  "id": 40026,
+  "title": "Дневник: В движении, черты, благородство (деньги)",
+  "group": "action_event",
+  "description": "События при путешествии благородного героя (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_NOBLE_NOTHING",
+  "id": 40027,
+  "title": "Дневник: В движении, черты, благородство (без бонуса)",
+  "group": "action_event",
+  "description": "События при путешествии благородного героя (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_PEACEABLE_ARTIFACT",
+  "id": 40028,
+  "title": "Дневник: В движении, черты, миролюбие (артефакт)",
+  "group": "action_event",
+  "description": "События при путешествии миролюбивого героя (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_PEACEABLE_EXPERIENCE",
+  "id": 40029,
+  "title": "Дневник: В движении, черты, миролюбие (опыт)",
+  "group": "action_event",
+  "description": "События при путешествии миролюбивого героя (опыт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_PEACEABLE_MONEY",
+  "id": 40030,
+  "title": "Дневник: В движении, черты, миролюбие (деньги)",
+  "group": "action_event",
+  "description": "События при путешествии миролюбивого героя (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_EVENT_HABIT_MOVE_SIMPLE_PEACEABLE_NOTHING",
+  "id": 40031,
+  "title": "Дневник: В движении, черты, миролюбие (без бонуса)",
+  "group": "action_event",
+  "description": "События при путешествии миролюбивого героя (без бонуса)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_INITIATION_DIARY",
+  "id": 640000,
+  "title": "Дневник: первая запись в дневник",
+  "group": "action_first_steps",
+  "description": "Первая запись героя в дневнике.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_INITIATION",
+  "id": 640001,
+  "title": "Журнал: первая мысль о геройстве",
+  "group": "action_first_steps",
+  "description": "фраза 1 в журнале героя — первая мысль о геройстве.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_FUTURE",
+  "id": 640002,
+  "title": "Журнал: размышление о будущем",
+  "group": "action_first_steps",
+  "description": "фраза 2 в журнале героя — мысль о будущем.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_HEROES",
+  "id": 640003,
+  "title": "Журнал: размышление о героях",
+  "group": "action_first_steps",
+  "description": "фраза 3 в журнале героя — мысль о героях.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_NOW",
+  "id": 640004,
+  "title": "Журнал: размышления о текущей ситуации",
+  "group": "action_first_steps",
+  "description": "фраза 4 в журнале героя — мысль о текущей ситуации.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_FIRST_STEPS_DESCRIPTION",
+  "id": 640005,
+  "title": "Описание",
+  "group": "action_first_steps",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_HEAL_COMPANION_DESCRIPTION",
+  "id": 600000,
+  "title": "Описание",
+  "group": "action_heal_companion",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_HEAL_COMPANION_HEALING",
+  "id": 600001,
+  "title": "Журнал: уход за спутником",
+  "group": "action_heal_companion",
+  "description": "Герой ухаживает за спутником.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_HEAL_COMPANION_START",
+  "id": 600002,
+  "title": "Журнал: Начало",
+  "group": "action_heal_companion",
+  "description": "Герой начинает ухаживать за спутником.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_HEAL_COMPANION_FINISH",
+  "id": 600003,
+  "title": "Журнал: окончание",
+  "group": "action_heal_companion",
+  "description": "Герой заканчивает ухаживать за спутником и восстанавливает ему немного здоровья.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "ACTION_HEAL_COMPANION_FINISH_WITHOUT_HEALING",
+  "id": 600004,
+  "title": "Журнал: окончание без лечения",
+  "group": "action_heal_companion",
+  "description": "Герой заканчивает ухаживать за спутником, но у того и так полное здоровье.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_IDLENESS_DESCRIPTION",
+  "id": 60000,
+  "title": "Описание",
+  "group": "action_idleness",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_IDLENESS_WAITING",
+  "id": 60001,
+  "title": "Журнал: Ожидание",
+  "group": "action_idleness",
+  "description": "Герой занимается каким-нибудь бесполезным делом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_IDLENESS_TASK_BOARD",
+  "id": 60002,
+  "title": "Журнал: пропуск ожидания из-за действия доски заданий гильдии",
+  "group": "action_idleness",
+  "description": "В городе организована доска заданий гильдии, поэтому герой не бездельничает между заданиями.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "CLAN"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_DESCRIPTION",
+  "id": 80000,
+  "title": "Описание",
+  "group": "action_inplace",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_BUYING_ARTIFACT",
+  "id": 80001,
+  "title": "Дневник: Покупка артефакта",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на покупку артефакта, который будет экипироваться в первый раз (т.е. слот для него не занят другим артефактом).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_BUYING_ARTIFACT_AND_CHANGE",
+  "id": 80002,
+  "title": "Дневник: Покупка артефакта и замена",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на покупку артефакта, и меняет на него экипированный ранее. Старая экипировка продаётся, деньги с продажи остаются у героя.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "SELL_PRICE",
+   "HERO",
+   "OLD_ARTIFACT",
+   "COINS",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G +sell_price#G"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_BUYING_ARTIFACT_AND_CHANGE_EQUAL_ITEMS",
+  "id": 80003,
+  "title": "Дневник: Покупка аналогичного артефакта и замена",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на покупку нового, но аналогичного уже экипированному, артефакта, и меняет на него экипированный ранее. Старая экипировка продаётся, деньги с продажи остаются у героя.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "SELL_PRICE",
+   "COINS",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G +sell_price#G"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_EXPERIENCE",
+  "id": 80004,
+  "title": "Дневник: Траты на обучение",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги, чтобы немного подучиться",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N -coins#G +experience#EXP"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_INSTANT_HEAL_FOR_MONEY",
+  "id": 80007,
+  "title": "Дневник: Траты на лечение",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на лечение.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "HEALTH"
+  ],
+  "restrictions": "hero#N +health#HP -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_REPAIRING_ARTIFACT",
+  "id": 80008,
+  "title": "Дневник: Траты на починку артефакта",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на починку артефакта.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_SHARPENING_ARTIFACT",
+  "id": 80009,
+  "title": "Дневник: Траты на заточку артефакта",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на заточку артефакта.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_SPEND_USELESS",
+  "id": 80010,
+  "title": "Дневник: Траты на себя",
+  "group": "action_inplace",
+  "description": "Герой тратит деньги на удовлетворение своих, не обязательно полезных, желаний.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_LEFT_1",
+  "id": 80011,
+  "title": "Дневник: запись о характере города (Честь: уровень -1)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень -1)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_LEFT_2",
+  "id": 80012,
+  "title": "Дневник: запись о характере города (Честь: уровень -2)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень -2)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_LEFT_3",
+  "id": 80013,
+  "title": "Дневник: запись о характере города (Честь: уровень -3)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень -3)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_NEUTRAL",
+  "id": 80014,
+  "title": "Дневник: запись о характере города (Честь: нейтральное значение)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: нейтральное значение)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_RIGHT_1",
+  "id": 80015,
+  "title": "Дневник: запись о характере города (Честь: уровень 1)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень 1)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_RIGHT_2",
+  "id": 80016,
+  "title": "Дневник: запись о характере города (Честь: уровень 2)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень 2)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_HONOR_RIGHT_3",
+  "id": 80017,
+  "title": "Дневник: запись о характере города (Честь: уровень 3)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Честь: уровень 3)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_LEFT_1",
+  "id": 80018,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень -1)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень -1)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_LEFT_2",
+  "id": 80019,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень -2)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень -2)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_LEFT_3",
+  "id": 80020,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень -3)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень -3)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_NEUTRAL",
+  "id": 80021,
+  "title": "Дневник: запись о характере города (Миролюбие: нейтральное значение)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: нейтральное значение)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_RIGHT_1",
+  "id": 80022,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень 1)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень 1)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_RIGHT_2",
+  "id": 80023,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень 2)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень 2)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_HABIT_EVENT_PEACEFULNESS_RIGHT_3",
+  "id": 80024,
+  "title": "Дневник: запись о характере города (Миролюбие: уровень 3)",
+  "group": "action_inplace",
+  "description": "запись о характере города (Миролюбие: уровень 3)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_INSTANT_HEAL",
+  "id": 80026,
+  "title": "Журнал: Лечение в курорте",
+  "group": "action_inplace",
+  "description": "Герой моментально излечивается благодаря типу города «Курорт».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_TAX",
+  "id": 80027,
+  "title": "Дневник: Оплата пошлины при входе в город",
+  "group": "action_inplace",
+  "description": "Герой платит процент от своего золота при входе в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "COINS",
+   "PLACE"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_TAX_NO_MONEY",
+  "id": 80028,
+  "title": "Дневник: Нет денег на пошлину",
+  "group": "action_inplace",
+  "description": "У героя нет денег, чтобы заплатить пошлину, поэтому он проходит в город бесплатно.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_COMPANION_HEAL",
+  "id": 80029,
+  "title": "Журнал: Лечение спутника в курорте",
+  "group": "action_inplace",
+  "description": "Спутник восстанавливает 1 здоровья благодаря типу города «Курорт».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "ACTION_INPLACE_COMPANION_STEAL_MONEY",
+  "id": 80030,
+  "title": "Журнал: Спутник украл немного денег",
+  "group": "action_inplace",
+  "description": "Спутник украл немного денег.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_COMPANION_STEAL_ITEM",
+  "id": 80031,
+  "title": "Журнал: Спутник украл предмет",
+  "group": "action_inplace",
+  "description": "Спутник украл предмет.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_COMPANION_MONEY_FOR_FOOD",
+  "id": 80032,
+  "title": "Журнал: Герой приобрёл еду для спутника",
+  "group": "action_inplace",
+  "description": "Герой приобрёт еду для спутника.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "COINS"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "ACTION_INPLACE_COMPANION_DRINK_ARTIFACT",
+  "id": 80033,
+  "title": "Журнал: Спутник пропил предмет из рюкзака героя",
+  "group": "action_inplace",
+  "description": "Спутник пропивает предмет из рюкзака героя. Особенность «пьяница».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_DIARY_HEAL_COMPANION_HEALED",
+  "id": 80035,
+  "title": "Дневник: Лечение спутника",
+  "group": "action_inplace",
+  "description": "Герой восстановил спутнику немного здоровья, потратив деньги.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "COMPANION",
+   "COINS",
+   "HEALTH"
+  ],
+  "restrictions": "hero#N -coins#G companion#N +health#HP"
+ },
+ {
+  "key": "ACTION_INPLACE_ENTER",
+  "id": 80036,
+  "title": "Журнал: Герой входит в город",
+  "group": "action_inplace",
+  "description": "Описание того, как герой входит в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_INPLACE_CLAN_COMPANIONS_SUPPORT",
+  "id": 80037,
+  "title": "Журнал: Лечение спутника героя гильдией",
+  "group": "action_inplace",
+  "description": "При входе в город спутник героя лечится гильдейским мероприятием.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "CLAN",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_DESCRIPTION",
+  "id": 120000,
+  "title": "Описание: герой движется в город",
+  "group": "action_move_simple",
+  "description": "Краткая декларация того, что делает герой, когда он движется в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DESTINATION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_MOVE",
+  "id": 120001,
+  "title": "Журнал: Путешествие по дороге в город",
+  "group": "action_move_simple",
+  "description": "Герой передвигается по дороге в сторону пункта назначения",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DESTINATION",
+   "HERO",
+   "CURRENT_DESTINATION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_MOVE_LONG_PATH",
+  "id": 120002,
+  "title": "Журнал: Путешествие, дальняя дорога в город",
+  "group": "action_move_simple",
+  "description": "Герой передвигается по дороге в сторону пункта назначения, текущая дорога ведёт не в конечный город и герой хочет использовать во фразе оба города (текущее место назначения и конечное)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DESTINATION",
+   "HERO",
+   "CURRENT_DESTINATION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_PICKED_UP_IN_ROAD",
+  "id": 120003,
+  "title": "Журнал: Подвезли караваном в город",
+  "group": "action_move_simple",
+  "description": "Героя подвёз встречный караван или что-то похожее",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DESTINATION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_START",
+  "id": 120004,
+  "title": "Журнал: Начало путешествия в город",
+  "group": "action_move_simple",
+  "description": "Герой выходит из начального города и идёт в конечный",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DESTINATION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_NEAR_DESCRIPTION",
+  "id": 100000,
+  "title": "Описание: герой движется не в город",
+  "group": "action_move_simple",
+  "description": "Краткая декларация того, что делает герой, когда он движется не в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_NEAR_WALK",
+  "id": 100001,
+  "title": "Журнал: Путешествие не по дороге или не в город",
+  "group": "action_move_simple",
+  "description": "Герой путешествует, не по дороге или не в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_MOVE_SIMPLE_TO_TELEPORT_WITH_CLAN",
+  "id": 120005,
+  "title": "Журнал: быстрое путешествие с помощью гильдии",
+  "group": "action_move_simple",
+  "description": "Гильдия предоставляет герою безопасный путь до следующего города. Герой «телепортируется» туда.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "CLAN",
+   "CURRENT_DESTINATION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_QUEST_DESCRIPTION",
+  "id": 140000,
+  "title": "Описание",
+  "group": "action_quest",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_INCENSE_DESCRIPTION",
+  "id": 160000,
+  "title": "Описание: курение благовоний",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_MEDITATION_DESCRIPTION",
+  "id": 160001,
+  "title": "Описание: медитация",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_PRAY_DESCRIPTION",
+  "id": 160002,
+  "title": "Описание: молитва",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_FIRE_DESCRIPTION",
+  "id": 160003,
+  "title": "Описание: жертвоприношение огнём",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой приносит жертву, сжигая останки противника на огне.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_BLOOD_DESCRIPTION",
+  "id": 160020,
+  "title": "Описание: жертвоприношение кровью",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой приносит жертву через ритуал с кровью.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_KNIFE_DESCRIPTION",
+  "id": 160021,
+  "title": "Описание: жертвоприношение ножом",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой приносит жертву, разделывая её на мелкие кусочки.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_STONE_DESCRIPTION",
+  "id": 160004,
+  "title": "Описание: вырезание символов на камне",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой вырезает волшебные руны на камне.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_TREE_DESCRIPTION",
+  "id": 160022,
+  "title": "Описание: вырезание символов на дереве",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой вырезает волшебные руны на дереве.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_GROUND_DESCRIPTION",
+  "id": 160023,
+  "title": "Описание: вырезание символов на земле",
+  "group": "action_religion",
+  "description": "Краткая декларация того, что герой пишет волшебные руны на земле.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_INCENSE_PROFIT_RECEIVED",
+  "id": 160005,
+  "title": "Журнал: Успех курения благовоний",
+  "group": "action_religion",
+  "description": "Окончание курения благовоний и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_MEDITATION_PROFIT_RECEIVED",
+  "id": 160006,
+  "title": "Журнал: Успех медитации",
+  "group": "action_religion",
+  "description": "Окончание медитации и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_PRAY_PROFIT_RECEIVED",
+  "id": 160007,
+  "title": "Журнал: Успех молитвы",
+  "group": "action_religion",
+  "description": "Окончание молитвы и получение награды.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_FIRE_PROFIT_RECEIVED",
+  "id": 160008,
+  "title": "Журнал: Успех жертвоприношения огнём",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения с использованием огня и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_BLOOD_PROFIT_RECEIVED",
+  "id": 160024,
+  "title": "Журнал: Усрех жертвоприношения кровью",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения с использованием крови и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_KNIFE_PROFIT_RECEIVED",
+  "id": 160025,
+  "title": "Журнал: Успех жертвоприношения ножом",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения с использованием ножа и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_STONE_PROFIT_RECEIVED",
+  "id": 160009,
+  "title": "Журнал: Успех вырезания символов на камне",
+  "group": "action_religion",
+  "description": "Окончание вырезания символов на камне и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_TREE_PROFIT_RECEIVED",
+  "id": 160026,
+  "title": "Журнал: Успех вырезанием символов на дереве",
+  "group": "action_religion",
+  "description": "Окончание вырезания символов на дереве и получение награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_GROUND_PROFIT_RECEIVED",
+  "id": 160027,
+  "title": "Журнал: Успех вырезания символов на земле",
+  "group": "action_religion",
+  "description": "Окончание вырезания символов на земле и получене награды",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_INCENSE_NO_PROFIT_RECEIVED",
+  "id": 160010,
+  "title": "Журнал: Неудача курения благовоний",
+  "group": "action_religion",
+  "description": "Окончание курения благовоний.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_MEDITATION_NO_PROFIT_RECEIVED",
+  "id": 160011,
+  "title": "Журнал: Неудача медитации",
+  "group": "action_religion",
+  "description": "Окончание медитации.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_PRAY_NO_PROFIT_RECEIVED",
+  "id": 160012,
+  "title": "Журнал: Неудача молитвы",
+  "group": "action_religion",
+  "description": "Окончание молитвы.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_FIRE_NO_PROFIT_RECEIVED",
+  "id": 160013,
+  "title": "Журнал: Неудача жертвоприношения огнём",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения огнём.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_BLOOD_NO_PROFIT_RECEIVED",
+  "id": 160028,
+  "title": "Журнал: Неудача жертвоприношения кровью",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения кровью.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_KNIFE_NO_PROFIT_RECEIVED",
+  "id": 160029,
+  "title": "Журнал: Неудача жертвоприношения ножом",
+  "group": "action_religion",
+  "description": "Окончание жертвоприношения ножом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_STONE_NO_PROFIT_RECEIVED",
+  "id": 160014,
+  "title": "Журнал: Неудача вырезания символов на камне",
+  "group": "action_religion",
+  "description": "Окончание вырезание символов на камне.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_TREE_NO_PROFIT_RECEIVED",
+  "id": 160030,
+  "title": "Журнал: Неудача вырезания символов на дереве",
+  "group": "action_religion",
+  "description": "Окончание вырезание символов на деревев.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_GROUND_NO_PROFIT_RECEIVED",
+  "id": 160031,
+  "title": "Журнал: Неудача вырезания символов на земле",
+  "group": "action_religion",
+  "description": "Окончание вырезание символов на земле.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EXPERIENCE",
+   "HERO"
+  ],
+  "restrictions": "+experience#EXP"
+ },
+ {
+  "key": "ACTION_RELIGION_INCENSE_START",
+  "id": 160015,
+  "title": "Журнал: Начало курения благовоний",
+  "group": "action_religion",
+  "description": "Герой начинает курить благовония",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_MEDITATION_START",
+  "id": 160016,
+  "title": "Журнал: Начало медитации",
+  "group": "action_religion",
+  "description": "Герой приступает к медитации",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_PRAY_START",
+  "id": 160017,
+  "title": "Журнал: Начало молитвы",
+  "group": "action_religion",
+  "description": "Герой начинает молиться.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_FIRE_START",
+  "id": 160018,
+  "title": "Журнал: Начало жертвоприношения огнём",
+  "group": "action_religion",
+  "description": "Герой начинает приносить жертву через сжигание останков монстра.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_BLOOD_START",
+  "id": 160032,
+  "title": "Журнал: Начало жертвоприношения кровью",
+  "group": "action_religion",
+  "description": "Герой начинает приносить жертву кровью монстра.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SACRIFICE_KNIFE_START",
+  "id": 160033,
+  "title": "Журнал: Начало жертвоприношения ножом",
+  "group": "action_religion",
+  "description": "Герой начинает приносить жертву, разделывая останки монстра.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_STONE_START",
+  "id": 160019,
+  "title": "Журнал: Начало вырезания символов на камне",
+  "group": "action_religion",
+  "description": "Герой начинает вырезать символы на камне",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_TREE_START",
+  "id": 160034,
+  "title": "Журнал: Начало вырезания символов на дереве",
+  "group": "action_religion",
+  "description": "Герой начинает вырезать символы на дереве",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RELIGION_SYMBOLS_GROUND_START",
+  "id": 160035,
+  "title": "Журнал: Начало вырезания символов на земле",
+  "group": "action_religion",
+  "description": "Герой начинает вырезать символы на земле",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_REST_DESCRIPTION",
+  "id": 180000,
+  "title": "Описание",
+  "group": "action_rest",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_REST_RESRING",
+  "id": 180001,
+  "title": "Журнал: Отдых",
+  "group": "action_rest",
+  "description": "Герой лечится и восстанавливает немного здоровья.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "HEALTH"
+  ],
+  "restrictions": "hero#N +health#HP"
+ },
+ {
+  "key": "ACTION_REST_START",
+  "id": 180002,
+  "title": "Журнал: Начало",
+  "group": "action_rest",
+  "description": "Герой начинает лечиться.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RESURRECT_DESCRIPTION",
+  "id": 200000,
+  "title": "Описание",
+  "group": "action_resurrect",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RESURRECT_FINISH",
+  "id": 200001,
+  "title": "Журнал: Воскрешение закончено",
+  "group": "action_resurrect",
+  "description": "Герой закончил воскресать.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RESURRECT_RESURRECTING",
+  "id": 200002,
+  "title": "Журнал: Идёт воскрешение",
+  "group": "action_resurrect",
+  "description": "Хранитель приводит героя в чувства.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_RESURRECT_START",
+  "id": 200003,
+  "title": "Журнал: Начало воскрешения",
+  "group": "action_resurrect",
+  "description": "Герой только что умер и начинается его воскрешение.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_TRADING_DESCRIPTION",
+  "id": 220000,
+  "title": "Описание",
+  "group": "action_trading",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "ACTION_TRADING_SELL_ITEM",
+  "id": 220001,
+  "title": "Журнал: Продажа",
+  "group": "action_trading",
+  "description": "Герой продаёт предмет.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "ACTION_TRADING_START",
+  "id": 220002,
+  "title": "Журнал: Начало",
+  "group": "action_trading",
+  "description": "Герой начинает торговлю.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "CARDS_HEALHERO",
+  "id": 240008,
+  "title": "Журнал: Лечение",
+  "group": "cards",
+  "description": "Герой излечивает небольшое количество здоровья.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "HEALTH"
+  ],
+  "restrictions": "hero#N +health#HP"
+ },
+ {
+  "key": "CARDS_LIGHTNING",
+  "id": 240010,
+  "title": "Журнал: Нанесение урона",
+  "group": "cards",
+  "description": "Нанесение урона противнику (монстру).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "MOB",
+   "HERO",
+   "DAMAGE"
+  ],
+  "restrictions": "mob#N -damage#HP"
+ },
+ {
+  "key": "CARDS_MONEY",
+  "id": 240012,
+  "title": "Журнал: Создание денег",
+  "group": "cards",
+  "description": "Герой находит небольшое количество монет",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "CARDS_RESURRECT",
+  "id": 240014,
+  "title": "Журнал: Воскрешение",
+  "group": "cards",
+  "description": "Герой моментально воскресает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": ""
+ },
+ {
+  "key": "CARDS_SHORTTELEPORT",
+  "id": 240015,
+  "title": "Журнал: Короткий телепорт",
+  "group": "cards",
+  "description": "Герой телепортируется на небольшое расстояние.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": ""
+ },
+ {
+  "key": "CARDS_LONGTELEPORT",
+  "id": 240016,
+  "title": "Журнал: Короткий телепорт (критический эффект)",
+  "group": "cards",
+  "description": "Герой телепортируется на большое расстояние.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": ""
+ },
+ {
+  "key": "CARDS_HEAL_COMPANION",
+  "id": 240020,
+  "title": "Журнал: Лечение спутника",
+  "group": "cards",
+  "description": "Спутник героя восстанавливает здоровье.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HEALTH",
+   "HERO",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "COMPANIONS_RECEIVED",
+  "id": 580000,
+  "title": "Дневник: появился спутник",
+  "group": "companions",
+  "description": "Описание того, как появился спутник.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "COMPANIONS_KILLED",
+  "id": 580001,
+  "title": "Дневник: спутник убит",
+  "group": "companions",
+  "description": "Описание смерти спутника.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "ATTACKER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "COMPANIONS_LEFT",
+  "id": 580002,
+  "title": "Дневник: спутник ушёл",
+  "group": "companions",
+  "description": "Описание расставания со спутником (не смерти), например из-за того, что герой меняет спутника на другого.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "COMPANIONS_BLOCK",
+  "id": 580003,
+  "title": "Журнал: спутник защитил своего владельца от удара",
+  "group": "companions",
+  "description": "Спутник защищает своего владельца от удара и не получает урон.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "ATTACKER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "COMPANIONS_WOUND",
+  "id": 580004,
+  "title": "Журнал: спутник защитил своего владельца от удара, но получил рану",
+  "group": "companions",
+  "description": "Спутник защитил своего владельца от удара, но получил рану.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "ATTACKER",
+   "DAMAGE"
+  ],
+  "restrictions": "companion#N -damage#HP"
+ },
+ {
+  "key": "COMPANIONS_BROKE_TO_SPARE_PARTS",
+  "id": 580005,
+  "title": "Дневник: после смерти спутника удалось выгодно продать его запчасти (способность «дорогой»)",
+  "group": "companions",
+  "description": "После смерти спутника удалось выгодно продать его запчасти",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#HP"
+ },
+ {
+  "key": "COMPANIONS_SAY_WISDOM",
+  "id": 580006,
+  "title": "Журнал: спутник говорит мудрость (способность «мудрый»)",
+  "group": "companions",
+  "description": "Спутник изрекает мудрость, герой получает немного опыта",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "EXPERIENCE"
+  ],
+  "restrictions": "companion_owner#N +experience#EXP"
+ },
+ {
+  "key": "COMPANIONS_EAT_CORPSE",
+  "id": 580007,
+  "title": "Журнал: спутник ест труп (способность «пожиратель»)",
+  "group": "companions",
+  "description": "Спутник пожирает труп монстра и восстанавливает здоровье",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "HEALTH",
+   "MOB"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "COMPANIONS_REGENERATE",
+  "id": 580008,
+  "title": "Журнал: спутник восстанавливает здоровье (способность «регенерация»)",
+  "group": "companions",
+  "description": "Спутник восстанавливает здоровье, когда герой заканчивает «ухаживать» за ним",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "COMPANIONS_FLY",
+  "id": 580009,
+  "title": "Журнал: полёт (способность «ездовой летун»)",
+  "group": "companions",
+  "description": "Спутник переносит героя по воздуху на небольшое расстояние (способность «ездовой летун»)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "COMPANIONS_TELEPORT",
+  "id": 580010,
+  "title": "Журнал: телепорт (способность «телепортатор»)",
+  "group": "companions",
+  "description": "Спутник телепортирует героя в следующий по движению город или точку задания (способность «телепортатор»). Учитывайте, что телепорт может перенести не в точку назначения, а в точку выполнения задания (например, к ограблению каравана).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "COMPANION_OWNER",
+   "COMPANION",
+   "DESTINATION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_FIREBALL",
+  "id": 280000,
+  "title": "Журнал: Пиромания",
+  "group": "hero_ability",
+  "description": "Нанесение урона способностью «Пиромания».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DAMAGE",
+   "DEFENDER"
+  ],
+  "restrictions": "defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_FIREBALL_MISS",
+  "id": 280001,
+  "title": "Журнал: Пиромания (промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности «Пиромания»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_FREEZING",
+  "id": 280002,
+  "title": "Журнал: Контроль",
+  "group": "hero_ability",
+  "description": "Применение способности «Контроль».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_HIT",
+  "id": 280003,
+  "title": "Журнал: Удар",
+  "group": "hero_ability",
+  "description": "Нанесение урона способностью «Удар».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DAMAGE",
+   "DEFENDER"
+  ],
+  "restrictions": "defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_HIT_MISS",
+  "id": 280004,
+  "title": "Журнал: Удар (Промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности «Удар»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_LAST_CHANCE",
+  "id": 280005,
+  "title": "Журнал: Последний шанс",
+  "group": "hero_ability",
+  "description": "Фразы при срабатывании способности «последний шанс»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ACTOR"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_MAGICMUSHROOM",
+  "id": 280006,
+  "title": "Журнал: Ярость",
+  "group": "hero_ability",
+  "description": "Использование способности «Ярость»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ACTOR"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_POISON_CLOUD",
+  "id": 280007,
+  "title": "Журнал: Ядовитость",
+  "group": "hero_ability",
+  "description": "Применение способности «Ядовитость».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_REGENERATION",
+  "id": 280008,
+  "title": "Журнал: Регенерация",
+  "group": "hero_ability",
+  "description": "Герой использует способность и восстанавливает здоровье.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HEALTH",
+   "ACTOR"
+  ],
+  "restrictions": "actor#N +health#HP"
+ },
+ {
+  "key": "HERO_ABILITY_RUNUPPUSH",
+  "id": 280009,
+  "title": "Журнал: Ошеломление",
+  "group": "hero_ability",
+  "description": "Использование способности «Ошеломление»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DAMAGE",
+   "DEFENDER"
+  ],
+  "restrictions": "defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_RUNUPPUSH_MISS",
+  "id": 280010,
+  "title": "Журнал: Ошеломление (промах)",
+  "group": "hero_ability",
+  "description": "Промах при использовании способности «Ошеломление».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_SIDESTEP",
+  "id": 280011,
+  "title": "Журнал: Дезориентация",
+  "group": "hero_ability",
+  "description": "Использование способности «Дезориентация»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_SPEEDUP",
+  "id": 280012,
+  "title": "Журнал: Ускорение",
+  "group": "hero_ability",
+  "description": "Применение способности «Ускорение».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_STRONG_HIT",
+  "id": 280013,
+  "title": "Журнал: Сильный удар",
+  "group": "hero_ability",
+  "description": "Нанесение урона способностью «Сильный удар».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DAMAGE",
+   "DEFENDER"
+  ],
+  "restrictions": "defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_STRONG_HIT_MISS",
+  "id": 280014,
+  "title": "Журнал: Сильный удар (промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности «Сильный удар»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_VAMPIRE_STRIKE",
+  "id": 280015,
+  "title": "Журнал: Вампиризм",
+  "group": "hero_ability",
+  "description": "Нанесение урона способностью «Вампиризм».",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "HEALTH",
+   "DAMAGE",
+   "DEFENDER"
+  ],
+  "restrictions": "attacker#N +health#HP defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_VAMPIRE_STRIKE_MISS",
+  "id": 280016,
+  "title": "Журнал: Вампиризм (промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности «Вампиризм»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_COMPANION_HEALING",
+  "id": 280017,
+  "title": "Журнал: Герой лечит спутника",
+  "group": "hero_ability",
+  "description": "Герой восстановил спутнику немного здоровья",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ACTOR",
+   "COMPANION",
+   "HEALTH"
+  ],
+  "restrictions": "companion#N +health#HP"
+ },
+ {
+  "key": "HERO_ABILITY_INSANE_STRIKE",
+  "id": 280018,
+  "title": "Журнал: Безрассудная атака",
+  "group": "hero_ability",
+  "description": "Герой проводит беззрассудную атаку, наносит противнику большой урон, но и сам получает ранения",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER",
+   "DAMAGE",
+   "ATTACKER_DAMAGE"
+  ],
+  "restrictions": "attacker#N -attacker_damage#HP defender#N -damage#HP"
+ },
+ {
+  "key": "HERO_ABILITY_INSANE_STRIKE_MISS",
+  "id": 280019,
+  "title": "Журнал: Безрассудная атака (промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности «Безрассудная атака»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_CHARGE_HIT_AND_DESTROY",
+  "id": 280020,
+  "title": "Журнал: Заряд (урон по герою и разрушение вещи)",
+  "group": "hero_ability",
+  "description": "Атакующий провел удар-заряд, и сломал одну вещь в рюкзаке",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_CHARGE_HIT_ONLY",
+  "id": 280021,
+  "title": "Журнал: Заряд (только урон по герою)",
+  "group": "hero_ability",
+  "description": "Атакующий провел удар-заряд, нанес урон, но не попал по рюкзаку",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_ABILITY_CHARGE_MISS",
+  "id": 280022,
+  "title": "Журнал: Заряд (промах)",
+  "group": "hero_ability",
+  "description": "Атакующий промахнулся при использовании способности Заряд",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ATTACKER",
+   "DEFENDER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_COMMON_JOURNAL_LEVEL_UP",
+  "id": 300005,
+  "title": "Журнал: Получение уровня",
+  "group": "hero_common",
+  "description": "Герой получает уровень.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "LEVEL"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_COMMON_JOURNAL_RETURN_CHILD_GIFT",
+  "id": 300006,
+  "title": "Журнал: Детский подарок вернулся к ребёнку",
+  "group": "hero_common",
+  "description": "Найденный детский подарок пропадает из рюкзака и возвращается к ребёнку.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_HISTORY_BIRTH",
+  "id": 660000,
+  "title": "Часть 1: Описание происхождения героя",
+  "group": "hero_history",
+  "description": "Описание происхождения героя — первая часть истории героя.",
+  "variables": [
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_HISTORY_CHILDHOOD",
+  "id": 660001,
+  "title": "Часть 2: Описание детства героя",
+  "group": "hero_history",
+  "description": "Описание детства героя — вторая часть истории героя.",
+  "variables": [
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "HERO_HISTORY_DEATH",
+  "id": 660002,
+  "title": "Часть 3: Описание смерти героя",
+  "group": "hero_history",
+  "description": "Описание смерти героя — третья часть истории героя.",
+  "variables": [
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_PRODUCTION",
+  "id": 620009,
+  "title": "Название: выполняется мастером, эффект: «производство»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «производство»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_SAFETY",
+  "id": 620010,
+  "title": "Название: выполняется мастером, эффект: «безопасность»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «безопасность»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_TRANSPORT",
+  "id": 620011,
+  "title": "Название: выполняется мастером, эффект: «транспорт»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «транспорт»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_FREEDOM",
+  "id": 620012,
+  "title": "Название: выполняется мастером, эффект: «свобода»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «свобода»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_STABILITY",
+  "id": 620013,
+  "title": "Название: выполняется мастером, эффект: «стабильность»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «стабильность»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_HERO_MONEY",
+  "id": 620014,
+  "title": "Название: выполняется мастером, эффект: «золото ближнему кругу»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «золото ближнему кругу»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_HERO_ARTIFACT",
+  "id": 620015,
+  "title": "Название: выполняется мастером, эффект: «артефакт ближнему кругу»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «артефакт ближнему кругу»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_HERO_EXPERIENCE",
+  "id": 620016,
+  "title": "Название: выполняется мастером, эффект: «опыт ближнему кругу»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «опыт ближнему кругу»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_NAME_PERSON_HERO_CARDS",
+  "id": 620017,
+  "title": "Название: выполняется мастером, эффект: «карты судьбы»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «карты судьбы»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_PRODUCTION_POSITIVE_FRIENDS",
+  "id": 620054,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «производство», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «производство», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_PRODUCTION_POSITIVE_ENEMIES",
+  "id": 620055,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «производство», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «производство», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_PRODUCTION_NEGATIVE_FRIENDS",
+  "id": 620056,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «производство», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «производство», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_PRODUCTION_NEGATIVE_ENEMIES",
+  "id": 620057,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «производство», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «производство», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_SAFETY_POSITIVE_FRIENDS",
+  "id": 620058,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «безопасность», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «безопасность», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_SAFETY_POSITIVE_ENEMIES",
+  "id": 620059,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «безопасность», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «безопасность», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_SAFETY_NEGATIVE_FRIENDS",
+  "id": 620060,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «безопасность», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «безопасность», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_SAFETY_NEGATIVE_ENEMIES",
+  "id": 620061,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «безопасность», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «безопасность», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_TRANSPORT_POSITIVE_FRIENDS",
+  "id": 620062,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «транспорт», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «транспорт», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_TRANSPORT_POSITIVE_ENEMIES",
+  "id": 620063,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «транспорт», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «транспорт», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_TRANSPORT_NEGATIVE_FRIENDS",
+  "id": 620064,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «транспорт», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «транспорт», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_TRANSPORT_NEGATIVE_ENEMIES",
+  "id": 620065,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «транспорт», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «транспорт», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_FREEDOM_POSITIVE_FRIENDS",
+  "id": 620066,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «свобода», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «свобода», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_FREEDOM_POSITIVE_ENEMIES",
+  "id": 620067,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «свобода», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «свобода», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_FREEDOM_NEGATIVE_FRIENDS",
+  "id": 620068,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «свобода», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «свобода», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_FREEDOM_NEGATIVE_ENEMIES",
+  "id": 620069,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «свобода», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «свобода», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_STABILITY_POSITIVE_FRIENDS",
+  "id": 620070,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «стабильность», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «стабильность», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_STABILITY_POSITIVE_ENEMIES",
+  "id": 620071,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «стабильность», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «стабильность», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_STABILITY_NEGATIVE_FRIENDS",
+  "id": 620072,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «стабильность», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «стабильность», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_STABILITY_NEGATIVE_ENEMIES",
+  "id": 620073,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «стабильность», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «стабильность», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_MONEY_POSITIVE_FRIENDS",
+  "id": 620074,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «золото ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «золото ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_MONEY_POSITIVE_ENEMIES",
+  "id": 620075,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «золото ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «золото ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_MONEY_NEGATIVE_FRIENDS",
+  "id": 620076,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «золото ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «золото ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_MONEY_NEGATIVE_ENEMIES",
+  "id": 620077,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «золото ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «золото ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_ARTIFACT_POSITIVE_FRIENDS",
+  "id": 620078,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «артефакт ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «артефакт ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_ARTIFACT_POSITIVE_ENEMIES",
+  "id": 620079,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «артефакт ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «артефакт ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_ARTIFACT_NEGATIVE_FRIENDS",
+  "id": 620080,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «артефакт ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «артефакт ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_ARTIFACT_NEGATIVE_ENEMIES",
+  "id": 620081,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «артефакт ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «артефакт ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_EXPERIENCE_POSITIVE_FRIENDS",
+  "id": 620082,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «опыт ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «опыт ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_EXPERIENCE_POSITIVE_ENEMIES",
+  "id": 620083,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «опыт ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «опыт ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_EXPERIENCE_NEGATIVE_FRIENDS",
+  "id": 620084,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «опыт ближнему кругу», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «опыт ближнему кругу», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_EXPERIENCE_NEGATIVE_ENEMIES",
+  "id": 620085,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «опыт ближнему кругу», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «опыт ближнему кругу», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON",
+   "EXPERIENCE"
+  ],
+  "restrictions": "hero#N +experience#EXP"
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_CARDS_POSITIVE_FRIENDS",
+  "id": 620086,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «карты судьбы», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «карты судьбы», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": "hero#N"
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_CARDS_POSITIVE_ENEMIES",
+  "id": 620087,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «карты судьбы», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «карты судьбы», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_CARDS_NEGATIVE_FRIENDS",
+  "id": 620088,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «карты судьбы», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «карты судьбы», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_HERO_CARDS_NEGATIVE_ENEMIES",
+  "id": 620089,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «карты судьбы», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «карты судьбы», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": "hero#N"
+ },
+ {
+  "key": "JOB_NAME_PERSON_PLACE_CULTURE",
+  "id": 620091,
+  "title": "Название: выполняется мастером, эффект: «культура»",
+  "group": "jobs",
+  "description": "Название занятия выполняемого мастером, эффект: «культура»",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_CULTURE_POSITIVE_FRIENDS",
+  "id": 620096,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «культура», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «культура», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_CULTURE_POSITIVE_ENEMIES",
+  "id": 620097,
+  "title": "Дневник: работа выполнена мастером успешно, эффект: «культура», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером успешно, эффект: «культура», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_CULTURE_NEGATIVE_FRIENDS",
+  "id": 620098,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «культура», сообщение для соратников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «культура», сообщение для соратников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "JOB_DIARY_PERSON_PLACE_CULTURE_NEGATIVE_ENEMIES",
+  "id": 620099,
+  "title": "Дневник: работа выполнена мастером не успешно, эффект: «культура», сообщение для противников",
+  "group": "jobs",
+  "description": "Работа выполнена мастером не успешно, эффект: «культура», сообщение для противников",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "PLACE",
+   "PERSON"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "META_ACTION_ARENA_PVP_1X1_DESCRIPTION",
+  "id": 320000,
+  "title": "Описание",
+  "group": "meta_action_arena_pvp_1x1",
+  "description": "Краткая декларация того, что делает герой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DUELIST_2",
+   "DUELIST_1"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "META_ACTION_ARENA_PVP_1X1_KILL",
+  "id": 320001,
+  "title": "Журнал: Победа",
+  "group": "meta_action_arena_pvp_1x1",
+  "description": "Один из противников нанёс завершающий удар.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "KILLER",
+   "VICTIM"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "META_ACTION_ARENA_PVP_1X1_START",
+  "id": 320002,
+  "title": "Журнал: Начало боя",
+  "group": "meta_action_arena_pvp_1x1",
+  "description": "Герои входят на арену",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DUELIST_2",
+   "DUELIST_1"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "PVP_MISS_ABILITY",
+  "id": 340000,
+  "title": "Журнал: Неудачное использование способности",
+  "group": "pvp",
+  "description": "Хранитель пытается применить способность и терпит неудачу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DUELIST_1",
+   "DUELIST_2"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "PVP_SAY",
+  "id": 340001,
+  "title": "Журнал: Сообщение",
+  "group": "pvp",
+  "description": "Один из участвующих Хранителей что-то сказал.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "TEXT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "PVP_USE_ABILITY_BLOOD",
+  "id": 340002,
+  "title": "Журнал: Использование способности крови",
+  "group": "pvp",
+  "description": "Хранитель применяет способность крови.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "EFFECTIVENESS",
+   "DUELIST_1",
+   "DUELIST_2"
+  ],
+  "restrictions": "duelist_1#N +effectiveness#EF"
+ },
+ {
+  "key": "PVP_USE_ABILITY_FLAME",
+  "id": 340003,
+  "title": "Журнал: Использование способности пламени",
+  "group": "pvp",
+  "description": "Хранитель применяет способность пламени.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DUELIST_1",
+   "DUELIST_2"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "PVP_USE_ABILITY_ICE",
+  "id": 340004,
+  "title": "Журнал: Использование способности льда",
+  "group": "pvp",
+  "description": "Хранитель применяет способность льда.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "DUELIST_1",
+   "DUELIST_2"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_ATTACK",
+  "id": 360000,
+  "title": "Активность: нападение на охрану",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он сражается с охраной",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_CHOOSE_ATTACK",
+  "id": 360001,
+  "title": "Активность: выбор ограбления",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя при выборе ограбления каравана",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_CHOOSE_DEFENCE",
+  "id": 360002,
+  "title": "Активность: выбор защиты от бандитов",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя при выборе защиты каравана от бандитов",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_DEFENCE",
+  "id": 360003,
+  "title": "Активность: атака бандитов",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя при атаке бандитов.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_FIGHT",
+  "id": 360004,
+  "title": "Активность: отбивается от преследователей",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он отбивается от преследователей.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_FINISH_ATTACK",
+  "id": 360005,
+  "title": "Активность: продажа добычи",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он продаёт добычу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_FINISH_DEFENCE",
+  "id": 360006,
+  "title": "Активность: успешное отражение атаки бандитов",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя после успешного отражения атаки бандитов.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_FIRST_MOVING",
+  "id": 360007,
+  "title": "Активность: сопровождение каравана",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя при сопровождении каравана",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_HIDE",
+  "id": 360008,
+  "title": "Активность: идти на чёрный рынок",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он идёт на чёрный рынок.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_INTRO",
+  "id": 360009,
+  "title": "Активность: интро",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_START_HIDE",
+  "id": 360010,
+  "title": "Активность: скрыться с награбленным",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он прячется и путает следы.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTION_START_RUN",
+  "id": 360011,
+  "title": "Активность: убегание с добычей",
+  "group": "quest_caravan",
+  "description": "Краткое суммарное описание действий героя, когда он убегает с добычей",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTOR_ANTAGONIST_POSITION",
+  "id": 360012,
+  "title": "Актёр: чёрный рынок",
+  "group": "quest_caravan",
+  "description": "Название роли, чёрного рынка.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTOR_INITIATOR",
+  "id": 360013,
+  "title": "Актёр: инициатор задания",
+  "group": "quest_caravan",
+  "description": "Название роли, инициирующей задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_ACTOR_RECEIVER",
+  "id": 360014,
+  "title": "Актёр: ожидающий караван",
+  "group": "quest_caravan",
+  "description": "Название роли, ожидающего прибыитие каравана.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_CHOICE_CURRENT_JUMP_ATTACK",
+  "id": 360015,
+  "title": "Выбор: ограбление",
+  "group": "quest_caravan",
+  "description": "Краткая констатация выбора героя в случае ограбления каравана.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_CHOICE_CURRENT_JUMP_DEFENCE",
+  "id": 360016,
+  "title": "Выбор: защита",
+  "group": "quest_caravan",
+  "description": "Краткая констатация выбора героя в случае защиты каравана.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_CHOICE_VARIANT_JUMP_ATTACK",
+  "id": 360017,
+  "title": "Вариант выбора: ограбление",
+  "group": "quest_caravan",
+  "description": "Краткое описание варианта выбора, ведущего к ограблению каравана.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_CHOICE_VARIANT_JUMP_DEFENCE",
+  "id": 360018,
+  "title": "Вариант выбора: защита",
+  "group": "quest_caravan",
+  "description": "Краткое описание варианта выбора, ведущего к защите каравана.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_CHOOSE_ATTACK",
+  "id": 360019,
+  "title": "Дневник: выбор ограбления",
+  "group": "quest_caravan",
+  "description": "Герой решил ограбить караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_CHOOSE_DEFENCE",
+  "id": 360020,
+  "title": "Дневник: выбор защиты",
+  "group": "quest_caravan",
+  "description": "Герой решил защищать караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_ATTACK_ARTIFACT",
+  "id": 360021,
+  "title": "Дневник: награда за ограбление (артефакт)",
+  "group": "quest_caravan",
+  "description": "Герой получает награду за ограбление каравана. (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_ATTACK_FAILED",
+  "id": 360022,
+  "title": "Дневник: герой не смог ограбить караван",
+  "group": "quest_caravan",
+  "description": "Герой не смог ограбить караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_ATTACK_MONEY",
+  "id": 360023,
+  "title": "Дневник: награда за ограбление (деньги)",
+  "group": "quest_caravan",
+  "description": "Герой получает награду за ограбление каравана (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_DEFENCE_ARTIFACT",
+  "id": 360024,
+  "title": "Дневник: награда за защиту (артефакт)",
+  "group": "quest_caravan",
+  "description": "Герой получает награду за защиту каравана (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_DEFENCE_FAILED",
+  "id": 360025,
+  "title": "Дневник: герой не смог защитить караван",
+  "group": "quest_caravan",
+  "description": "Герой не смог защитить караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_FINISH_DEFENCE_MONEY",
+  "id": 360026,
+  "title": "Дневник: награда за защиту (деньги)",
+  "group": "quest_caravan",
+  "description": "Герой получает награду за защиту каравана (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_CARAVAN_DIARY_INTRO",
+  "id": 360027,
+  "title": "Дневник: начало задания",
+  "group": "quest_caravan",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_JOURNAL_ATTACK",
+  "id": 360028,
+  "title": "Журнал: атака героя",
+  "group": "quest_caravan",
+  "description": "Начало атаки героя на караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_JOURNAL_DEFENCE",
+  "id": 360029,
+  "title": "Журнал: атака бандитов",
+  "group": "quest_caravan",
+  "description": "Начало атаки бандитов на караван.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_JOURNAL_FIGHT",
+  "id": 360030,
+  "title": "Журнал: герой отбивается от преследователей",
+  "group": "quest_caravan",
+  "description": ".",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_JOURNAL_HIDE",
+  "id": 360031,
+  "title": "Журнал: герой убирается восвояси",
+  "group": "quest_caravan",
+  "description": ".",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_JOURNAL_STURT_RUN",
+  "id": 360032,
+  "title": "Журнал: герой убегает с добычей",
+  "group": "quest_caravan",
+  "description": ".",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_CARAVAN_NAME",
+  "id": 360033,
+  "title": "Название",
+  "group": "quest_caravan",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_AFTER_FAILED_HELP",
+  "id": 380000,
+  "title": "Активность: после провала задания",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя после провала задания помощи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_AFTER_SUCCESSED_HELP",
+  "id": 380001,
+  "title": "Активность: после выполнения задания",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя после удачного выполнения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_ATTACK",
+  "id": 380002,
+  "title": "Активность: выбивание долга",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя во время выбивания долга.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_ATTACK_FAILED",
+  "id": 380003,
+  "title": "Активность: герой умер и не смог выбить долг",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя после неудачи в выбивании долга.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_ATTACK_SUCCESSED",
+  "id": 380004,
+  "title": "Активность: герой успешно выбил долг",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя, когда он начинает путь за наградой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_BEFORE_HELP",
+  "id": 380005,
+  "title": "Активность: герой помогает должнику",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя во время помощи должнику.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTION_INTRO",
+  "id": 380006,
+  "title": "Активность: интро",
+  "group": "quest_collect_debt",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTOR_INITIATOR",
+  "id": 380007,
+  "title": "Актёр: Инициатор задания",
+  "group": "quest_collect_debt",
+  "description": "Название роли, инициирующей задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_ACTOR_RECEIVER",
+  "id": 380008,
+  "title": "Актёр: должник",
+  "group": "quest_collect_debt",
+  "description": "Название роли, должник.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_CHOICE_CURRENT_ATTACK",
+  "id": 380009,
+  "title": "Выбор: насилие",
+  "group": "quest_collect_debt",
+  "description": "Краткая констатация выбора героя в случае насилия.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_CHOICE_CURRENT_HELP",
+  "id": 380010,
+  "title": "Выбор: помощь",
+  "group": "quest_collect_debt",
+  "description": "Краткая констатация выбора героя в случае помощи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_CHOICE_VARIANT_ATTACK",
+  "id": 380011,
+  "title": "Вариант выбора: насилие",
+  "group": "quest_collect_debt",
+  "description": "Краткое описание варианта выбора, ведущего к силовому решению.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_CHOICE_VARIANT_HELP",
+  "id": 380012,
+  "title": "Вариант выбора: помощь",
+  "group": "quest_collect_debt",
+  "description": "Краткое описание варианта выбора, ведущего к помощи должнику.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_AFTER_FAILED_HELP",
+  "id": 380013,
+  "title": "Дневник: выбивание долга после провала задания",
+  "group": "quest_collect_debt",
+  "description": "Герой решает заставить должника силой после того, как не смог выполнить его задание",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_ATTACK",
+  "id": 380014,
+  "title": "Дневник: выбор насилия",
+  "group": "quest_collect_debt",
+  "description": "Герой решает заставить должника силой",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_BEFORE_HELP",
+  "id": 380015,
+  "title": "Дневник: выбор помощи",
+  "group": "quest_collect_debt",
+  "description": "Герой решает помочь должнику",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_FINISH_ATTACK_FAILED",
+  "id": 380016,
+  "title": "Дневник: должник оказался сильнее",
+  "group": "quest_collect_debt",
+  "description": "Герой не смог силой заставить должника выполнить обещание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N"
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_FINISH_ATTACK_SUCCESSED_ARTIFACT",
+  "id": 380017,
+  "title": "Дневник: награда за успешное применение насилия (артефакт)",
+  "group": "quest_collect_debt",
+  "description": "Герой получает награду за успешное применение насилия (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_FINISH_ATTACK_SUCCESSED_MONEY",
+  "id": 380018,
+  "title": "Дневник: награда за успешное применение насилия (деньги)",
+  "group": "quest_collect_debt",
+  "description": "Герой получает награду за успешное применение насилия (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_FINISH_HELP_ARTIFACT",
+  "id": 380019,
+  "title": "Дневник: награда за задание (артефакт)",
+  "group": "quest_collect_debt",
+  "description": "Герой получает награду за выполнение задания (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_FINISH_HELP_MONEY",
+  "id": 380020,
+  "title": "Дневник: награда за задание (деньги)",
+  "group": "quest_collect_debt",
+  "description": "Герой получает награду за выполнение задания (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_DIARY_INTRO",
+  "id": 380021,
+  "title": "Дневник: начало задания",
+  "group": "quest_collect_debt",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_JOURNAL_FINISH",
+  "id": 380022,
+  "title": "Журнал: возвращение",
+  "group": "quest_collect_debt",
+  "description": "Герой возвращается за наградой.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_JOURNAL_MOVE_TO_RECEIVER",
+  "id": 380023,
+  "title": "Журнал: начало путешествия к должнику",
+  "group": "quest_collect_debt",
+  "description": "Герой отправляется к должнику.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_COLLECT_DEBT_NAME",
+  "id": 380024,
+  "title": "Название",
+  "group": "quest_collect_debt",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_DELIVERY_RETURNED",
+  "id": 400000,
+  "title": "Активность: после убийства вора.",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя после убийства вора и возвращения письма.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_DELIVERY_STEALED",
+  "id": 400001,
+  "title": "Активность: погоня за вором.",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя во время погони за вором.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_INTRO",
+  "id": 400002,
+  "title": "Активность: интро",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_START_DELIVERY",
+  "id": 400003,
+  "title": "Активность: путешествие к получателю.",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя при путешествии к получателю.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_START_FAKE",
+  "id": 400004,
+  "title": "Активность: подделка письма.",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя при путешествии к получателю с поддельным письмом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTION_START_STEAL",
+  "id": 400005,
+  "title": "Активность: путешествие к скупщику.",
+  "group": "quest_delivery",
+  "description": "Краткое суммарное описание действий героя при путешествии к скупщику.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTOR_ANTAGONIST",
+  "id": 400006,
+  "title": "Актёр: скупщик краденого",
+  "group": "quest_delivery",
+  "description": "Название роли, скупщику краденого.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTOR_INITIATOR",
+  "id": 400007,
+  "title": "Актёр: отправитель",
+  "group": "quest_delivery",
+  "description": "Название роли, инициирующей задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_ACTOR_RECEIVER",
+  "id": 400008,
+  "title": "Актёр: получатель",
+  "group": "quest_delivery",
+  "description": "Название роли, цели слежки.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_CURRENT_DELIVERY",
+  "id": 400009,
+  "title": "Выбор: доставка",
+  "group": "quest_delivery",
+  "description": "Краткая констатация выбора героя в случае доставки предмета.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_CURRENT_DUMMY_LIE",
+  "id": 400010,
+  "title": "Технический тип",
+  "group": "quest_delivery",
+  "description": "Технический тип, придумывать фразы для него не надо",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_CURRENT_FAKE",
+  "id": 400011,
+  "title": "Выбор: подделка",
+  "group": "quest_delivery",
+  "description": "Краткая констатация выбора героя в случае подделки письма.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_CURRENT_STEAL",
+  "id": 400012,
+  "title": "Выбор: воровство",
+  "group": "quest_delivery",
+  "description": "Краткая констатация выбора героя в случае воровства.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_VARIANT_DELIVERY",
+  "id": 400013,
+  "title": "Вариант выбора: доставка",
+  "group": "quest_delivery",
+  "description": "Краткое описание варианта выбора, ведущего к доставке предмета получателю.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_VARIANT_DUMMY_LIE",
+  "id": 400014,
+  "title": "Технический тип",
+  "group": "quest_delivery",
+  "description": "Технический тип, придумывать фразы для него не надо",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_VARIANT_FAKE",
+  "id": 400015,
+  "title": "Вариант выбора: подделка",
+  "group": "quest_delivery",
+  "description": "Краткое описание варианта выбора, ведущего к подделке письма.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_CHOICE_VARIANT_STEAL",
+  "id": 400016,
+  "title": "Вариант выбора: воровство",
+  "group": "quest_delivery",
+  "description": "Краткое описание варианта выбора, ведущего к воровству.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_DELIVERY_RETURNED",
+  "id": 400017,
+  "title": "Дневник: вор убит",
+  "group": "quest_delivery",
+  "description": "Герой убил вора и забрал письмо.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_DELIVERY_STEALED",
+  "id": 400018,
+  "title": "Дневник: письмо украдено",
+  "group": "quest_delivery",
+  "description": "Герой обнаружил, что письмо украдено.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_DELIVERY_ARTIFACT",
+  "id": 400019,
+  "title": "Дневник: награда за доставку (артефакт)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за доставку предмета (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "ARTIFACT",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_DELIVERY_MONEY",
+  "id": 400020,
+  "title": "Дневник: награда за доставку (деньги)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за доставку предмета (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "COINS",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_FAKE_DELIVERY_ARTIFACT",
+  "id": 400021,
+  "title": "Дневник: награда за подделку письма (артефакт)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за подделку письма (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "ARTIFACT",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_FAKE_DELIVERY_MONEY",
+  "id": 400022,
+  "title": "Дневник: награда за подделку письма (деньги)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за подделку письма (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "COINS",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_FIGHT_FOR_STEALED__HERO_DIED",
+  "id": 400023,
+  "title": "Дневник: герой умер во время схватки с вором",
+  "group": "quest_delivery",
+  "description": "Герой умер по время схватки с вором, задание провалено.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_STEAL_ARTIFACT",
+  "id": 400024,
+  "title": "Дневник: награда за воровство (артефакт)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за воровство (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "ARTIFACT",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_FINISH_STEAL_MONEY",
+  "id": 400025,
+  "title": "Дневник: награда за воровство (деньги)",
+  "group": "quest_delivery",
+  "description": "Герой получает награду за воровство (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "COINS",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_INTRO",
+  "id": 400026,
+  "title": "Дневник: начало задания",
+  "group": "quest_delivery",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_START_DELIVERY",
+  "id": 400027,
+  "title": "Дневник: выбор доставки",
+  "group": "quest_delivery",
+  "description": "Герой решил доставить предмет по адресу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_START_FAKE",
+  "id": 400028,
+  "title": "Дневник: выбор подделки",
+  "group": "quest_delivery",
+  "description": "Герой решил подделать письмо.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_DIARY_START_STEAL",
+  "id": 400029,
+  "title": "Дневник: выбор воровства",
+  "group": "quest_delivery",
+  "description": "Герой решил украсть предмет.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_JOURNAL_DELIVERY_RETURNED",
+  "id": 400030,
+  "title": "Журнал: вор убит",
+  "group": "quest_delivery",
+  "description": "Герой убивает вора и забирает письмо.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_JOURNAL_DELIVERY_STEALED",
+  "id": 400031,
+  "title": "Журнал: обнаружение пропажи письма",
+  "group": "quest_delivery",
+  "description": "Герой обнаруживает, что письмо украли.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_JOURNAL_FIGHT_THIEF",
+  "id": 400032,
+  "title": "Журнал: начало сражения с вором",
+  "group": "quest_delivery",
+  "description": "Герой находит вора и начинает битву с ним.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_JOURNAL_START_DELIVERY",
+  "id": 400033,
+  "title": "Журнал: отправление к пункту назначения (доставка)",
+  "group": "quest_delivery",
+  "description": "Герой начинает движение к пункту назначения с целью доставки.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_JOURNAL_START_STEAL",
+  "id": 400034,
+  "title": "Журнал: отправление к пункту назначения (подделка)",
+  "group": "quest_delivery",
+  "description": "Герой начинает движение к пункту назначения с поддельным письмом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_DELIVERY_NAME",
+  "id": 400035,
+  "title": "Название",
+  "group": "quest_delivery",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ANTAGONIST_POSITION",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ANTAGONIST"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_ACTION_AFTER_SUCCESSED_HELP",
+  "id": 420000,
+  "title": "Активность: после успешного задания",
+  "group": "quest_help",
+  "description": "Краткое суммарное описание действий героя, когда он возвращается доложить об успешном выполнении задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_ACTION_INTRO",
+  "id": 420001,
+  "title": "Активность: интро",
+  "group": "quest_help",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_ACTOR_INITIATOR",
+  "id": 420002,
+  "title": "Актёр: инициатор задания",
+  "group": "quest_help",
+  "description": "Название роли, инициирующей задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_ACTOR_RECEIVER",
+  "id": 420003,
+  "title": "Актёр: цель задания",
+  "group": "quest_help",
+  "description": "Название роли, цели задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_DIARY_FINISH_FAILED_ARTIFACT",
+  "id": 420004,
+  "title": "Дневник: получение награды — провал (артефакт)",
+  "group": "quest_help",
+  "description": "Герой получает награду за помощь, хотя выполнить задание не удалось (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_DIARY_FINISH_FAILED_MONEY",
+  "id": 420005,
+  "title": "Дневник: получение награды — провал (деньги)",
+  "group": "quest_help",
+  "description": "Герой получает награду за помощь хотя выполнить задание не удалось (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_HELP_DIARY_FINISH_SUCCESSED_ARTIFACT",
+  "id": 420006,
+  "title": "Дневник: получение награды (артефакт)",
+  "group": "quest_help",
+  "description": "Герой получает награду за помощь (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_DIARY_FINISH_SUCCESSED_MONEY",
+  "id": 420007,
+  "title": "Дневник: получение награды (деньги)",
+  "group": "quest_help",
+  "description": "Герой получает награду за помощь (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_HELP_DIARY_INTRO",
+  "id": 420008,
+  "title": "Дневник: Начало задания",
+  "group": "quest_help",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_JOURNAL_BEFORE_HELP",
+  "id": 420009,
+  "title": "Журнал: Начало пути",
+  "group": "quest_help",
+  "description": "Герой отправляется к целевому жителю.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_NAME",
+  "id": 420010,
+  "title": "Название",
+  "group": "quest_help",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_ACTION_AFTER_HELP",
+  "id": 440000,
+  "title": "Активность: после выполнения задания на помощь",
+  "group": "quest_help_friend",
+  "description": "Краткое суммарное описание действий героя после выполнения взятого задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_ACTION_BEFORE_HELP",
+  "id": 440001,
+  "title": "Активность: перед взятием задания на помощь",
+  "group": "quest_help_friend",
+  "description": "Краткое суммарное описание действий героя перед взятием задания на помощь.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_ACTION_INTRO",
+  "id": 440002,
+  "title": "Активность: интро",
+  "group": "quest_help_friend",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_ACTOR_RECEIVER",
+  "id": 440003,
+  "title": "Актёр: Соратник",
+  "group": "quest_help_friend",
+  "description": "Название роли, соратника.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_DIARY_FINISH_MEETING_ARTIFACT",
+  "id": 440004,
+  "title": "Дневник: награда за удавшуюся помощь (артефакт)",
+  "group": "quest_help_friend",
+  "description": "Герой получает награду за удавшуюся попытку помочь (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_DIARY_FINISH_MEETING_MONEY",
+  "id": 440005,
+  "title": "Дневник: награда за удавшуюся помощь (деньги)",
+  "group": "quest_help_friend",
+  "description": "Герой получает награду за удавшуюся попытку помочь (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "COINS",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_DIARY_INTRO",
+  "id": 440006,
+  "title": "Дневник: начало задания",
+  "group": "quest_help_friend",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HELP_FRIEND_NAME",
+  "id": 440007,
+  "title": "Название",
+  "group": "quest_help_friend",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_CHATTING",
+  "id": 460000,
+  "title": "Активность: общение с друзьями",
+  "group": "quest_hometown",
+  "description": "Краткое суммарное описание действий героя во время общения с друзьями.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_DRUNK_SONG",
+  "id": 460001,
+  "title": "Активность: пьяная песня",
+  "group": "quest_hometown",
+  "description": "Краткое суммарное описание действий героя во время пения пьяных песен.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_INTRO",
+  "id": 460002,
+  "title": "Активность: интро",
+  "group": "quest_hometown",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_REMEMBER_NAMES",
+  "id": 460003,
+  "title": "Активность: вспоминание имён",
+  "group": "quest_hometown",
+  "description": "Краткое описание действий героя во время вспоминания имён жителей города",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_SEARCH_OLD_FRIENDS",
+  "id": 460004,
+  "title": "Активность: поиск старых знакомых",
+  "group": "quest_hometown",
+  "description": "Краткое суммарное описание действий героя во время поиска старых друзей.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTION_STAGGER_STREETS",
+  "id": 460005,
+  "title": "Активность: шатание по улицам",
+  "group": "quest_hometown",
+  "description": "Краткое описание действий героя во время шатания по улицам.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_ACTOR_RECEIVER_POSITION",
+  "id": 460006,
+  "title": "Актёр: родной город",
+  "group": "quest_hometown",
+  "description": "Название роли, родной город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_DIARY_FINISH_ARTIFACT",
+  "id": 460007,
+  "title": "Дневник: награда (артефакт)",
+  "group": "quest_hometown",
+  "description": "Герой получает награду за посещение города (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_DIARY_FINISH_MONEY",
+  "id": 460008,
+  "title": "Дневник: награда (деньги)",
+  "group": "quest_hometown",
+  "description": "Герой получает награду за посещение города (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_HOMETOWN_DIARY_INTRO",
+  "id": 460009,
+  "title": "Дневник: начало задания",
+  "group": "quest_hometown",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_CHATTING_DESCRIPTION",
+  "id": 460010,
+  "title": "Описание: общение с друзьями",
+  "group": "quest_hometown",
+  "description": "Краткая декларация того, что герой болтает с друзьями.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_CHATTING_DONOTHING",
+  "id": 460011,
+  "title": "Журнал: фразы во время болтания с друзьями",
+  "group": "quest_hometown",
+  "description": "Фразы, которые герой говорит, болтая с друзьями",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_CHATTING_START",
+  "id": 460012,
+  "title": "Журнал: начало разговора с друзьями",
+  "group": "quest_hometown",
+  "description": "Герой начинает болтать с друзьями.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_DRUNK_SONG_DESCRIPTION",
+  "id": 460013,
+  "title": "Описание: начало пьяной песни",
+  "group": "quest_hometown",
+  "description": "Краткая декларация того, что герой поёт пьяную песню",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_DRUNK_SONG_DONOTHING",
+  "id": 460014,
+  "title": "Журнал: пьяное пение",
+  "group": "quest_hometown",
+  "description": "Герой поёт пьяную песню.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_DRUNK_SONG_START",
+  "id": 460015,
+  "title": "Журнал: начало пьяного пения",
+  "group": "quest_hometown",
+  "description": "Герой начинает петь пьяную песню.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_REMEMBER_NAMES_DESCRIPTION",
+  "id": 460016,
+  "title": "Описание: вспоминание имён",
+  "group": "quest_hometown",
+  "description": "Краткая декларация того, что герой занимается вспоминанием имён.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_REMEMBER_NAMES_DONOTHING",
+  "id": 460017,
+  "title": "Журнал: герой вспоминает имена друзей",
+  "group": "quest_hometown",
+  "description": "фразы, описывающие как герой вспоминает имена знакомых",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_REMEMBER_NAMES_START",
+  "id": 460018,
+  "title": "Журнал: начало вспоминания имён",
+  "group": "quest_hometown",
+  "description": "герой начинает вспоминать имена друзей",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_SEARCH_OLD_FRIENDS_DESCRIPTION",
+  "id": 460019,
+  "title": "Описание: поиск друзей",
+  "group": "quest_hometown",
+  "description": "Краткая декларация того, что герой ищет друзей.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_SEARCH_OLD_FRIENDS_DONOTHING",
+  "id": 460020,
+  "title": "Журнал: герой ищет старых друзей",
+  "group": "quest_hometown",
+  "description": "Фразы о том, как герой ищет в городе старых друзей",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_SEARCH_OLD_FRIENDS_START",
+  "id": 460021,
+  "title": "Журнал: начало поиска друзей",
+  "group": "quest_hometown",
+  "description": "Герой начинает искать старых друзей.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_STAGGER_STREETS_DESCRIPTION",
+  "id": 460022,
+  "title": "Описание: шатание по улочкам",
+  "group": "quest_hometown",
+  "description": "Краткая декларация того, что герой шляется по улочкам.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_STAGGER_STREETS_DONOTHING",
+  "id": 460023,
+  "title": "Журнал: шатание по улочкам",
+  "group": "quest_hometown",
+  "description": "Герой шатается по улочкам",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_JOURNAL_STAGGER_STREETS_START",
+  "id": 460024,
+  "title": "Журнал: начало шатания по улочкам",
+  "group": "quest_hometown",
+  "description": "Герой отправляется бродить по улочкам города.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HOMETOWN_NAME",
+  "id": 460025,
+  "title": "Название",
+  "group": "quest_hometown",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTION_FIGHT",
+  "id": 480000,
+  "title": "Активность: охота",
+  "group": "quest_hunt",
+  "description": "Краткое суммарное описание действий героя во время преследования добычи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTION_INTRO",
+  "id": 480001,
+  "title": "Активность: интро",
+  "group": "quest_hunt",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTION_MOVE_TO_HUNT",
+  "id": 480002,
+  "title": "Активность: путешествие к месту охоты",
+  "group": "quest_hunt",
+  "description": "Краткое суммарное описание действий героя во время путешествия к месту охоты.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTION_RETURN_WITH_PREY",
+  "id": 480003,
+  "title": "Активность: возвращение с добычей",
+  "group": "quest_hunt",
+  "description": "Краткое суммарное описание действий героя во время возвращения с добычей.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTION_START_TRACK",
+  "id": 480004,
+  "title": "Активность: выслеживание добычи",
+  "group": "quest_hunt",
+  "description": "Краткое суммарное описание действий героя во время выслеживания добычи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_ACTOR_RECEIVER_POSITION",
+  "id": 480005,
+  "title": "Актёр: место охоты",
+  "group": "quest_hunt",
+  "description": "Название роли, места охоты.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_DIARY_INTRO",
+  "id": 480006,
+  "title": "Дневник: начало задания",
+  "group": "quest_hunt",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_DIARY_SELL_PREY_ARTIFACT",
+  "id": 480007,
+  "title": "Дневник: награда (артефакт)",
+  "group": "quest_hunt",
+  "description": "Герой получил награду за выполнение задания (артефакт)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_DIARY_SELL_PREY_MONEY",
+  "id": 480008,
+  "title": "Дневник: награда (деньги)",
+  "group": "quest_hunt",
+  "description": "Герой получил награду за выполнение задания (деньги)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_HUNT_JOURNAL_MOVE_TO_HUNT",
+  "id": 480009,
+  "title": "Журнал: отправление в места охоты",
+  "group": "quest_hunt",
+  "description": "Герой отправляется в места обитания дичи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_JOURNAL_RETURN_WITH_PREY",
+  "id": 480010,
+  "title": "Журнал: возвращение с добычей",
+  "group": "quest_hunt",
+  "description": "Герой отправляется в обратную дорогу, нагруженный добычей",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_JOURNAL_START_TRACK",
+  "id": 480011,
+  "title": "Журнал: выслеживание добычи",
+  "group": "quest_hunt",
+  "description": "Герой нашёл следы дичи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_HUNT_NAME",
+  "id": 480012,
+  "title": "Название",
+  "group": "quest_hunt",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_ACTION_AFTER_INTERFERE",
+  "id": 500000,
+  "title": "Активность: завершение",
+  "group": "quest_interfere_enemy",
+  "description": "Краткое суммарное описание действий героя после завершения вредительства.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_ACTION_INTRO",
+  "id": 500001,
+  "title": "Активность: интро",
+  "group": "quest_interfere_enemy",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_ACTOR_ANTAGONIST_POSITION",
+  "id": 500002,
+  "title": "Актёр: город, где противник дела делает",
+  "group": "quest_interfere_enemy",
+  "description": "Название роли города, где противник дела делает.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_ACTOR_RECEIVER",
+  "id": 500003,
+  "title": "Актёр: противник",
+  "group": "quest_interfere_enemy",
+  "description": "Название роли противника.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_DIARY_FINISH_ARTIFACT",
+  "id": 500004,
+  "title": "Дневник: награда (артефакт)",
+  "group": "quest_interfere_enemy",
+  "description": "Герой получает награду за удачную диверсию (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_DIARY_FINISH_MONEY",
+  "id": 500005,
+  "title": "Дневник: награда (деньги)",
+  "group": "quest_interfere_enemy",
+  "description": "Герой получает награду за удачную диверсию (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "RECEIVER",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_DIARY_INTRO",
+  "id": 500006,
+  "title": "Дневник:  начало задания",
+  "group": "quest_interfere_enemy",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_INTERFERE_ENEMY_NAME",
+  "id": 500007,
+  "title": "Название",
+  "group": "quest_interfere_enemy",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "ANTAGONIST_POSITION",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_ACTION_INTRO",
+  "id": 520000,
+  "title": "Активность: интро",
+  "group": "quest_pilgrimage",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_ACTION_SPEAK_WITH_GURU",
+  "id": 520001,
+  "title": "Активность: разговор с гуру",
+  "group": "quest_pilgrimage",
+  "description": "Краткое суммарное описание действий героя во время общения с гуру.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_ACTION_STAGGER_HOLY_STREETS",
+  "id": 520002,
+  "title": "Активность: шатание по улицам",
+  "group": "quest_pilgrimage",
+  "description": "Краткое описание действий героя во время шатания по улицам.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_ACTOR_RECEIVER_POSITION",
+  "id": 520003,
+  "title": "Актёр: святой город",
+  "group": "quest_pilgrimage",
+  "description": "Название роли, святого города.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_DIARY_FINISH_ARTIFACT",
+  "id": 520004,
+  "title": "Дневник: награда (артефакт)",
+  "group": "quest_pilgrimage",
+  "description": "Герой получает награду за посещение города (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_DIARY_FINISH_MONEY",
+  "id": 520005,
+  "title": "Дневник: награда (деньги)",
+  "group": "quest_pilgrimage",
+  "description": "Герой получает награду за посещение города (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "COINS",
+   "HERO"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_DIARY_INTRO",
+  "id": 520006,
+  "title": "Дневник: начало задания",
+  "group": "quest_pilgrimage",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_SPEAK_WITH_GURU_DESCRIPTION",
+  "id": 520007,
+  "title": "Описание: общение с гуру",
+  "group": "quest_pilgrimage",
+  "description": "Краткая декларация того, что герой общается с гуру",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_SPEAK_WITH_GURU_DONOTHING",
+  "id": 520008,
+  "title": "Журнал: общение с гуру",
+  "group": "quest_pilgrimage",
+  "description": "Герой общается с гуру.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_SPEAK_WITH_GURU_START",
+  "id": 520009,
+  "title": "Журнал: начало общения с гуру",
+  "group": "quest_pilgrimage",
+  "description": "Герой начинает общаться с гуру.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_STAGGER_HOLY_STREETS_DESCRIPTION",
+  "id": 520010,
+  "title": "Описание: шатание по улочкам",
+  "group": "quest_pilgrimage",
+  "description": "Краткая декларация того, что герой шляется по улочкам.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_STAGGER_HOLY_STREETS_DONOTHING",
+  "id": 520011,
+  "title": "Журнал: шатание по улочкам",
+  "group": "quest_pilgrimage",
+  "description": "Герой шатается по улочкам",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_JOURNAL_STAGGER_HOLY_STREETS_START",
+  "id": 520012,
+  "title": "Журнал: начало шатания по улочкам",
+  "group": "quest_pilgrimage",
+  "description": "Герой отправляется бродить по улочкам города.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_PILGRIMAGE_NAME",
+  "id": 520013,
+  "title": "Название",
+  "group": "quest_pilgrimage",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_ACTION_INTRO",
+  "id": 540000,
+  "title": "Активность: интро",
+  "group": "quest_search_smith",
+  "description": "Краткое суммарное описание действий героя в при начале задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_ACTOR_RECEIVER",
+  "id": 540001,
+  "title": "Актёр: Мастер",
+  "group": "quest_search_smith",
+  "description": "Название роли мастера.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_INTRO",
+  "id": 540002,
+  "title": "Дневник: начало задания",
+  "group": "quest_search_smith",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_QUEST_FAILED",
+  "id": 540003,
+  "title": "Дневник: подзадание провалено",
+  "group": "quest_search_smith",
+  "description": "Герой не смог выполнить задание кузнеца.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_QUEST_SUCCESSED",
+  "id": 540004,
+  "title": "Дневник: подзадание выполнено успешно",
+  "group": "quest_search_smith",
+  "description": "Герой успешно выполнил подзадание и собирается возвращаться к кузнецу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_START_QUEST",
+  "id": 540005,
+  "title": "Дневник: начало подзадания",
+  "group": "quest_search_smith",
+  "description": "У героя не хватило денег на оплату работы кузнеца, и он согласился выполнить его задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE__BUY",
+  "id": 540006,
+  "title": "Дневник: артефакт создан и экипирован в пустой слот",
+  "group": "quest_search_smith",
+  "description": "Мастер создал артефакт и взял деньги. Артефакт экипирован в пустой слот экипировки.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE__BUY_AND_CHANGE",
+  "id": 540007,
+  "title": "Дневник: артефакт создан и на него заменён старый артефакт",
+  "group": "quest_search_smith",
+  "description": "Мастер создал артефакт и взял деньги. Герой продал старую экипировку и одел новый артефакт.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "UNEQUIPPED",
+   "HERO",
+   "COINS",
+   "ARTIFACT",
+   "SELL_PRICE",
+   "RECEIVER",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": "hero#N -coins#G +sell_price#G"
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE__FAIL",
+  "id": 540008,
+  "title": "Дневник: артефакт не удалось создать",
+  "group": "quest_search_smith",
+  "description": "По каким-то причинам мастер не смог создать артефакт, хоть и взял деньги.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "COINS",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE__REPAIR",
+  "id": 540009,
+  "title": "Дневник: артефакт починен",
+  "group": "quest_search_smith",
+  "description": "Мастер починил артефакт и взял деньги.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE__SHARP",
+  "id": 540010,
+  "title": "Дневник: артефакт заточен",
+  "group": "quest_search_smith",
+  "description": "Мастер заточил артефакт и взял деньги.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "HERO",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS",
+   "ARTIFACT"
+  ],
+  "restrictions": "hero#N -coins#G"
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE_FREE__BUY",
+  "id": 540011,
+  "title": "Дневник: артефакт создан и экипирован в пустой слот (бесплатно)",
+  "group": "quest_search_smith",
+  "description": "Мастер создал артефакт и не взял деньги. Артефакт экипирован в пустой слот экипировки (бесплатно).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE_FREE__BUY_AND_CHANGE",
+  "id": 540012,
+  "title": "Дневник: артефакт создан и на него заменён старый артефакт (бесплатно)",
+  "group": "quest_search_smith",
+  "description": "Мастер создал артефакт и не взял деньги. Герой продал старую экипировку и одел новый артефакт (бесплатно).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "UNEQUIPPED",
+   "SELL_PRICE",
+   "HERO",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE_FREE__FAIL",
+  "id": 540013,
+  "title": "Дневник: артефакт не удалось создать (бесплатно)",
+  "group": "quest_search_smith",
+  "description": "По каким-то причинам мастер не смог создать артефакт, хоть и не взял деньги (бесплатно).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE_FREE__REPAIR",
+  "id": 540014,
+  "title": "Дневник: артефакт починен (бесплатно)",
+  "group": "quest_search_smith",
+  "description": "Мастер починил артефакт и не взял деньги. (бесплатно)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_DIARY_UPGRADE_FREE__SHARP",
+  "id": 540015,
+  "title": "Дневник: артефакт заточен (бесплатно)",
+  "group": "quest_search_smith",
+  "description": "Мастер заточил артефакт и не взял деньги. (бесплатно)",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "ARTIFACT",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SEARCH_SMITH_NAME",
+  "id": 540016,
+  "title": "Название",
+  "group": "quest_search_smith",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "HERO",
+   "RECEIVER"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_ARRIVED_TO_TARGET",
+  "id": 560000,
+  "title": "Активность: герой приехал в город",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя во время приезда в город.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_GO_BLACKMAIL",
+  "id": 560001,
+  "title": "Активность: возвращение для шантажа",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя, когда он возвращается для шантажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_GO_REPORT_DATA",
+  "id": 560002,
+  "title": "Активность: возвращение с докладом",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя, когда он возвращается с докладом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_INTRO",
+  "id": 560003,
+  "title": "Активность: интро",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя в момент получения задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_MOVE_TO_REPORT_LIE",
+  "id": 560005,
+  "title": "Активность: герой возвращается, чтобы солгать",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя, когда он возвращается с ложью.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_OPEN_UP",
+  "id": 560006,
+  "title": "Активность: герой «раскрылся»",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя, когда он признаётся цели.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_START_OPEN_UP",
+  "id": 560007,
+  "title": "Активность: начало «раскрытия»",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя при начале раскрытия.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_START_SPYING",
+  "id": 560008,
+  "title": "Активность: начало шпионажа",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя при начале шпионажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_WITNESS",
+  "id": 560009,
+  "title": "Активность: погоня за свидетелем",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя во время погони за свидетелем.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTION_WITNESS_FIGHT",
+  "id": 560010,
+  "title": "Активность: сражение со свидетелем",
+  "group": "quest_spying",
+  "description": "Краткое суммарное описание действий героя во время сражения со свидетелем.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTOR_INITIATOR",
+  "id": 560011,
+  "title": "Актёр: инициатор задания",
+  "group": "quest_spying",
+  "description": "Название роли, инициирующей задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_ACTOR_RECEIVER",
+  "id": 560012,
+  "title": "Актёр: цель слежки",
+  "group": "quest_spying",
+  "description": "Название роли, цели слежки.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_CURRENT_BLACKMAIL",
+  "id": 560013,
+  "title": "Выбор: шантаж",
+  "group": "quest_spying",
+  "description": "Краткая констатация выбора героя в случае шантажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_CURRENT_OPEN_UP",
+  "id": 560014,
+  "title": "Выбор: сдача",
+  "group": "quest_spying",
+  "description": "Краткая констатация выбора героя в случае сдачи.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_CURRENT_SPY",
+  "id": 560015,
+  "title": "Выбор: шпионаж",
+  "group": "quest_spying",
+  "description": "Краткая констатация выбора героя в случае шпионажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_VARIANT_BLACKMAIL",
+  "id": 560016,
+  "title": "Вариант выбора: шантажировать",
+  "group": "quest_spying",
+  "description": "Краткое описание варианта выбора, ведущего к самостоятельному шантажу.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_VARIANT_OPEN_UP",
+  "id": 560017,
+  "title": "Вариант выбора: сдаться",
+  "group": "quest_spying",
+  "description": "Краткое описание варианта выбора, ведущего к отказу от шпионажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_CHOICE_VARIANT_SPY",
+  "id": 560018,
+  "title": "Вариант выбора: шпионить",
+  "group": "quest_spying",
+  "description": "Краткое описание варианта выбора, ведущего к продолжению шпионажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_BLACKMAIL",
+  "id": 560019,
+  "title": "Дневник: шпионить до конца и шантажировать",
+  "group": "quest_spying",
+  "description": "Герой принял решение воспользоваться полученной информацией в своих целях.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_BLACKMAIL_FINISH_ARTIFACT",
+  "id": 560020,
+  "title": "Дневник: награда при самостоятельном шантаже (артефакт)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при самостоятельном шантаже (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ARTIFACT",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_BLACKMAIL_FINISH_MONEY",
+  "id": 560021,
+  "title": "Дневник: награда при самостоятельном шантаже (деньги)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при самостоятельном шантаже (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "COINS",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_INTRO",
+  "id": 560022,
+  "title": "Дневник: начало задания",
+  "group": "quest_spying",
+  "description": "Герой получил задание.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_MOVE_TO_REPORT_LIE",
+  "id": 560023,
+  "title": "Дневник: начало путешествия при возвращении ложного отчёта",
+  "group": "quest_spying",
+  "description": "Герой отправляется к заказчику с ложным отчётом.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_OPEN_UP",
+  "id": 560024,
+  "title": "Дневник: решение сдаться",
+  "group": "quest_spying",
+  "description": "Герой принял решение открыться.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_OPEN_UP_FINISH_ARTIFACT",
+  "id": 560025,
+  "title": "Дневник: награда при сдаче (артефакт)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при сдаче (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_OPEN_UP_FINISH_MONEY",
+  "id": 560026,
+  "title": "Дневник: награда при сдаче (деньги)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при сдаче (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_OPEN_UP_LYING_ARTIFACT",
+  "id": 560027,
+  "title": "Дневник: награда при сообщении ложной информации (артефакт)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при сообщении заказчику ложной информации (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_OPEN_UP_LYING_MONEY",
+  "id": 560028,
+  "title": "Дневник: награда при сообщении ложной информации (деньги)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при сообщении заказчику ложной информации (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_REPORT_DATA_ARTIFACT",
+  "id": 560029,
+  "title": "Дневник: награда при шпионаже (артефакт)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при шпионаже (артефакт).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "ARTIFACT"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_REPORT_DATA_MONEY",
+  "id": 560030,
+  "title": "Дневник: награда при шпионаже (деньги)",
+  "group": "quest_spying",
+  "description": "Герой получает награду за задание при шпионаже (деньги).",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION",
+   "COINS"
+  ],
+  "restrictions": "hero#N +coins#G"
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_SUCCESS_SPYING",
+  "id": 560031,
+  "title": "Дневник: шпионить до конца",
+  "group": "quest_spying",
+  "description": "Герой принял решение шпионить до конца.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_WITNESS",
+  "id": 560032,
+  "title": "Дневник: героя заметили",
+  "group": "quest_spying",
+  "description": "Героя заметили во время шпионажа.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_DIARY_WITNESS_FAILED",
+  "id": 560033,
+  "title": "Дневник: свидетель ушёл от погони (герой убит)",
+  "group": "quest_spying",
+  "description": "Свидетель скрылся и шпионаж становится бесполезным.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "INITIATOR",
+   "HERO",
+   "ARTIFACT",
+   "INITIATOR_POSITION",
+   "RECEIVER",
+   "RECEIVER_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_JOURNAL_ARRIVED_TO_TARGET",
+  "id": 560034,
+  "title": "Журнал: шпионаж",
+  "group": "quest_spying",
+  "description": "Герой начал шпионить.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_JOURNAL_WITNESS_FIGHT",
+  "id": 560035,
+  "title": "Журнал: сражение со свидетелем",
+  "group": "quest_spying",
+  "description": "Герой догнал свидетеля.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ },
+ {
+  "key": "QUEST_SPYING_NAME",
+  "id": 560036,
+  "title": "Название",
+  "group": "quest_spying",
+  "description": "Краткое название задания.",
+  "variables": [
+   "DATE",
+   "TIME",
+   "RECEIVER_POSITION",
+   "RECEIVER",
+   "HERO",
+   "INITIATOR",
+   "INITIATOR_POSITION"
+  ],
+  "restrictions": null
+ }
+]

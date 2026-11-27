@@ -1,0 +1,622 @@
+{
+ "GENDER": [
+  {
+   "name": "MALE",
+   "value": 0,
+   "text": "мужчина",
+   "utg_id": {
+    "code": "utg_relations.GENDER.MASCULINE"
+   },
+   "pynames_id": {
+    "code": "pynames_relations.GENDER.MALE"
+   }
+  },
+  {
+   "name": "FEMALE",
+   "value": 1,
+   "text": "женщина",
+   "utg_id": {
+    "code": "utg_relations.GENDER.FEMININE"
+   },
+   "pynames_id": {
+    "code": "pynames_relations.GENDER.FEMALE"
+   }
+  }
+ ],
+ "RACE": [
+  {
+   "name": "HUMAN",
+   "value": 0,
+   "text": "человек",
+   "multiple_text": "люди",
+   "male_text": "мужчина",
+   "female_text": "женщина",
+   "utg_name_form": {
+    "code": "technical_words.RACE_HUMANS"
+   },
+   "linguistics_restrictions": {
+    "code": "_race_linguistics_restrictions('HUMAN')"
+   },
+   "religion_type": {
+    "code": "heroes_relations.RELIGION_TYPE.PRAY"
+   }
+  },
+  {
+   "name": "ELF",
+   "value": 1,
+   "text": "эльф",
+   "multiple_text": "эльфы",
+   "male_text": "эльф",
+   "female_text": "эльфийка",
+   "utg_name_form": {
+    "code": "technical_words.RACE_ELFS"
+   },
+   "linguistics_restrictions": {
+    "code": "_race_linguistics_restrictions('ELF')"
+   },
+   "religion_type": {
+    "code": "heroes_relations.RELIGION_TYPE.INCENSE"
+   }
+  },
+  {
+   "name": "ORC",
+   "value": 2,
+   "text": "орк",
+   "multiple_text": "орки",
+   "male_text": "орк",
+   "female_text": "оркесса",
+   "utg_name_form": {
+    "code": "technical_words.RACE_ORCS"
+   },
+   "linguistics_restrictions": {
+    "code": "_race_linguistics_restrictions('ORC')"
+   },
+   "religion_type": {
+    "code": "heroes_relations.RELIGION_TYPE.SACRIFICE"
+   }
+  },
+  {
+   "name": "GOBLIN",
+   "value": 3,
+   "text": "гоблин",
+   "multiple_text": "гоблины",
+   "male_text": "гоблин",
+   "female_text": "гоблинша",
+   "utg_name_form": {
+    "code": "technical_words.RACE_GOBLINS"
+   },
+   "linguistics_restrictions": {
+    "code": "_race_linguistics_restrictions('GOBLIN')"
+   },
+   "religion_type": {
+    "code": "heroes_relations.RELIGION_TYPE.MEDITATION"
+   }
+  },
+  {
+   "name": "DWARF",
+   "value": 4,
+   "text": "дварф",
+   "multiple_text": "дварфы",
+   "male_text": "дварф",
+   "female_text": "дварфийка",
+   "utg_name_form": {
+    "code": "technical_words.RACE_DWARFS"
+   },
+   "linguistics_restrictions": {
+    "code": "_race_linguistics_restrictions('DWARF')"
+   },
+   "religion_type": {
+    "code": "heroes_relations.RELIGION_TYPE.SYMBOLS"
+   }
+  }
+ ],
+ "GAME_STATE": [
+  {
+   "name": "STOPPED",
+   "value": 0,
+   "text": "остановлена"
+  },
+  {
+   "name": "WORKING",
+   "value": 1,
+   "text": "запущена"
+  }
+ ],
+ "HABIT_HONOR_INTERVAL": [
+  {
+   "name": "LEFT_3",
+   "value": 0,
+   "text": "бесчестный",
+   "col3": "бесчестная",
+   "col4": "бесчестное",
+   "col5": "криминальная столица",
+   "col6": {
+    "code": "-c.HABITS_BORDER"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[0]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "LEFT_2",
+   "value": 1,
+   "text": "подлый",
+   "col3": "подлая",
+   "col4": "подлое",
+   "col5": "бандитская вотчина",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[0]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[1]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "LEFT_1",
+   "value": 2,
+   "text": "порочный",
+   "col3": "порочная",
+   "col4": "порочное",
+   "col5": "неблагополучный город",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[1]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[2]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "NEUTRAL",
+   "value": 3,
+   "text": "себе на уме",
+   "col3": "себе на уме",
+   "col4": "себе на уме",
+   "col5": "обычный город",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[2]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[3]"
+   },
+   "col8": 0
+  },
+  {
+   "name": "RIGHT_1",
+   "value": 4,
+   "text": "порядочный",
+   "col3": "порядочная",
+   "col4": "порядочное",
+   "col5": "благополучное поселение",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[3]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[4]"
+   },
+   "col8": 1
+  },
+  {
+   "name": "RIGHT_2",
+   "value": 5,
+   "text": "благородный",
+   "col3": "благородная",
+   "col4": "благородное",
+   "col5": "честный город",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[4]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[5]"
+   },
+   "col8": 1
+  },
+  {
+   "name": "RIGHT_3",
+   "value": 6,
+   "text": "хозяин своего слова",
+   "col3": "хозяйка своего слова",
+   "col4": "хозяин своего слова",
+   "col5": "оплот благородства",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[5]"
+   },
+   "col7": {
+    "code": "c.HABITS_BORDER"
+   },
+   "col8": 1
+  }
+ ],
+ "HABIT_PEACEFULNESS_INTERVAL": [
+  {
+   "name": "LEFT_3",
+   "value": 0,
+   "text": "скорый на расправу",
+   "col3": "скорая на расправу",
+   "col4": "скорое на расправу",
+   "col5": "территория вендетт",
+   "col6": {
+    "code": "-c.HABITS_BORDER"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[0]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "LEFT_2",
+   "value": 1,
+   "text": "вспыльчивый",
+   "col3": "вспыльчивая",
+   "col4": "вспыльчивое",
+   "col5": "пристанище горячих голов",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[0]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[1]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "LEFT_1",
+   "value": 2,
+   "text": "задира",
+   "col3": "задира",
+   "col4": "задира",
+   "col5": "беспокойное место",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[1]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[2]"
+   },
+   "col8": -1
+  },
+  {
+   "name": "NEUTRAL",
+   "value": 3,
+   "text": "сдержанный",
+   "col3": "сдержанная",
+   "col4": "сдержаное",
+   "col5": "неприметное поселение",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[2]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[3]"
+   },
+   "col8": 0
+  },
+  {
+   "name": "RIGHT_1",
+   "value": 4,
+   "text": "доброхот",
+   "col3": "доброхот",
+   "col4": "доброхот",
+   "col5": "спокойное место",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[3]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[4]"
+   },
+   "col8": 1
+  },
+  {
+   "name": "RIGHT_2",
+   "value": 5,
+   "text": "миролюбивый",
+   "col3": "миролюбивая",
+   "col4": "миролюбивое",
+   "col5": "мирное поселение",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[4]"
+   },
+   "col7": {
+    "code": "c.HABITS_RIGHT_BORDERS[5]"
+   },
+   "col8": 1
+  },
+  {
+   "name": "RIGHT_3",
+   "value": 6,
+   "text": "гуманист",
+   "col3": "гуманист",
+   "col4": "гуманист",
+   "col5": "центр цивилизации",
+   "col6": {
+    "code": "c.HABITS_RIGHT_BORDERS[5]"
+   },
+   "col7": {
+    "code": "c.HABITS_BORDER"
+   },
+   "col8": 1
+  }
+ ],
+ "HABIT_TYPE": [
+  {
+   "name": "HONOR",
+   "value": 0,
+   "text": "честь",
+   "intervals": {
+    "code": "HABIT_HONOR_INTERVAL"
+   },
+   "plural_accusative": "чести",
+   "verbose_value": "honor"
+  },
+  {
+   "name": "PEACEFULNESS",
+   "value": 1,
+   "text": "миролюбие",
+   "intervals": {
+    "code": "HABIT_PEACEFULNESS_INTERVAL"
+   },
+   "plural_accusative": "миролюбия",
+   "verbose_value": "peacefulness"
+  }
+ ],
+ "ARCHETYPE": [
+  {
+   "name": "MAGICAL",
+   "value": 0,
+   "text": "маг",
+   "power_distribution": {
+    "code": "power.PowerDistribution(0.25, 0.75)"
+   },
+   "description": "герой предпочитает магию грубой силе",
+   "allowed_power_types": {
+    "code": "[artifacts_relations.ARTIFACT_POWER_TYPE.MOST_MAGICAL, artifacts_relations.ARTIFACT_POWER_TYPE.MAGICAL, artifacts_relations.ARTIFACT_POWER_TYPE.NEUTRAL]"
+   }
+  },
+  {
+   "name": "NEUTRAL",
+   "value": 1,
+   "text": "авантюрист",
+   "power_distribution": {
+    "code": "power.PowerDistribution(0.5, 0.5)"
+   },
+   "description": "герой соблюдает баланс между мечом и магией",
+   "allowed_power_types": {
+    "code": "[artifacts_relations.ARTIFACT_POWER_TYPE.MAGICAL, artifacts_relations.ARTIFACT_POWER_TYPE.NEUTRAL, artifacts_relations.ARTIFACT_POWER_TYPE.PHYSICAL]"
+   }
+  },
+  {
+   "name": "PHYSICAL",
+   "value": 2,
+   "text": "воин",
+   "power_distribution": {
+    "code": "power.PowerDistribution(0.75, 0.25)"
+   },
+   "description": "герой полагается на воинские умения",
+   "allowed_power_types": {
+    "code": "[artifacts_relations.ARTIFACT_POWER_TYPE.NEUTRAL, artifacts_relations.ARTIFACT_POWER_TYPE.PHYSICAL, artifacts_relations.ARTIFACT_POWER_TYPE.MOST_PHYSICAL]"
+   }
+  }
+ ],
+ "SUPERVISOR_TASK_TYPE": [
+  {
+   "name": "ARENA_PVP_1X1",
+   "value": 0,
+   "text": "создать pvp бой на арене"
+  }
+ ],
+ "SUPERVISOR_TASK_STATE": [
+  {
+   "name": "WAITING",
+   "value": 0,
+   "text": "ожидает ресурсы"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 1,
+   "text": "обработана"
+  },
+  {
+   "name": "ERROR",
+   "value": 2,
+   "text": "ошибка при обработке"
+  }
+ ],
+ "ACTOR": [
+  {
+   "name": "HERO",
+   "value": 0,
+   "text": "герой"
+  },
+  {
+   "name": "MOB",
+   "value": 1,
+   "text": "монстр"
+  },
+  {
+   "name": "PERSON",
+   "value": 2,
+   "text": "Мастер"
+  },
+  {
+   "name": "COMPANION",
+   "value": 3,
+   "text": "спутник"
+  },
+  {
+   "name": "EMISSARY",
+   "value": 4,
+   "text": "эмиссар"
+  }
+ ],
+ "COINS_AMOUNT": [
+  {
+   "name": "NO_MONEY",
+   "value": 0,
+   "text": "нет денег",
+   "minumum": 0,
+   "maximum": 1
+  },
+  {
+   "name": "MIN_COPPER_1",
+   "value": 1,
+   "text": "больше 1 монет (1 медяка)",
+   "minumum": 1,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_COPPER_10",
+   "value": 2,
+   "text": "больше 10 монет (10 медяков)",
+   "minumum": 10,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_SILVER_1",
+   "value": 3,
+   "text": "больше 100 монет (1 серебряного)",
+   "minumum": 100,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_SILVER_10",
+   "value": 4,
+   "text": "больше 1000 монет (10 серебряных)",
+   "minumum": 1000,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_GOLD_1",
+   "value": 5,
+   "text": "больше 10000 монет (1 золотого)",
+   "minumum": 10000,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_GOLD_10",
+   "value": 6,
+   "text": "больше 100000 монет (10 золотых)",
+   "minumum": 100000,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_GOLD_100",
+   "value": 7,
+   "text": "больше 1000000 монет (100 золотых)",
+   "minumum": 1000000,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MIN_GOLD_1000",
+   "value": 8,
+   "text": "больше 10000000 монет (1000 золотых)",
+   "minumum": 10000000,
+   "maximum": {
+    "code": "MAXIMUM"
+   }
+  },
+  {
+   "name": "MAX_COPPER_10",
+   "value": 9,
+   "text": "меньше 10 монет (10 медяков)",
+   "minumum": 0,
+   "maximum": 10
+  },
+  {
+   "name": "MAX_SILVER_1",
+   "value": 10,
+   "text": "меньше 100 монет (1 серебряного)",
+   "minumum": 0,
+   "maximum": 100
+  },
+  {
+   "name": "MAX_SILVER_10",
+   "value": 11,
+   "text": "меньше 1000 монет (10 серебряных)",
+   "minumum": 0,
+   "maximum": 1000
+  },
+  {
+   "name": "MAX_GOLD_1",
+   "value": 12,
+   "text": "меньше 10000 монет (1 золотого)",
+   "minumum": 0,
+   "maximum": 10000
+  },
+  {
+   "name": "MAX_GOLD_10",
+   "value": 13,
+   "text": "меньше 100000 монет (10 золотых)",
+   "minumum": 0,
+   "maximum": 100000
+  },
+  {
+   "name": "MAX_GOLD_100",
+   "value": 14,
+   "text": "меньше 1000000 монет (100 золотых)",
+   "minumum": 0,
+   "maximum": 1000000
+  },
+  {
+   "name": "MAX_GOLD_1000",
+   "value": 15,
+   "text": "меньше 10000000 монет (1000 золотых)",
+   "minumum": 0,
+   "maximum": 10000000
+  },
+  {
+   "name": "BETWEEN_0_10",
+   "value": 16,
+   "text": "0 <= монет < 10 ",
+   "minumum": 0,
+   "maximum": 10
+  },
+  {
+   "name": "BETWEEN_10_100",
+   "value": 17,
+   "text": "10 <= монет < 100",
+   "minumum": 10,
+   "maximum": 100
+  },
+  {
+   "name": "BETWEEN_100_1000",
+   "value": 18,
+   "text": "100 <= монет < 1000",
+   "minumum": 100,
+   "maximum": 1000
+  },
+  {
+   "name": "BETWEEN_1000_10000",
+   "value": 19,
+   "text": "1000 <= монет < 10000",
+   "minumum": 1000,
+   "maximum": 10000
+  },
+  {
+   "name": "BETWEEN_10000_100000",
+   "value": 20,
+   "text": "10000 <= монет < 100000",
+   "minumum": 10000,
+   "maximum": 100000
+  },
+  {
+   "name": "BETWEEN_100000_1000000",
+   "value": 21,
+   "text": "100000 <= монет < 1000000",
+   "minumum": 100000,
+   "maximum": 1000000
+  }
+ ]
+}

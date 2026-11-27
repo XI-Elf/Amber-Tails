@@ -1,0 +1,83 @@
+{
+ "RATING_TYPE": [
+  {
+   "name": "MIGHT",
+   "value": "might",
+   "text": "Могущество",
+   "hint": "",
+   "field": "might"
+  },
+  {
+   "name": "BILLS",
+   "value": "bills",
+   "text": "Принятые записи в Книге Судеб",
+   "hint": "",
+   "field": "bills_count"
+  },
+  {
+   "name": "MAGIC_POWER",
+   "value": "magic-power",
+   "text": "Магическая сила героя",
+   "hint": "",
+   "field": "magic_power"
+  },
+  {
+   "name": "PHYSIC_POWER",
+   "value": "physic-power",
+   "text": "Физическая сила героя",
+   "hint": "",
+   "field": "physic_power"
+  },
+  {
+   "name": "LEVEL",
+   "value": "level",
+   "text": "Уровень героя",
+   "hint": "",
+   "field": "level"
+  },
+  {
+   "name": "PHRASES",
+   "value": "phrases",
+   "text": "Добавленные фразы",
+   "hint": "",
+   "field": "phrases_count"
+  },
+  {
+   "name": "PVP_BATTLES_1x1_NUMBER",
+   "value": "pvp_battles_1x1_number",
+   "text": "Сражения в PvP",
+   "hint": "",
+   "field": "pvp_battles_1x1_number"
+  },
+  {
+   "name": "PVP_BATTLES_1x1_VICTORIES",
+   "value": "pvp_battles_1x1_victories",
+   "text": "Победы в PvP",
+   "hint": {
+    "code": "'Для участия в рейтинге необходимо провести минимум %(min_pvp_battles)s боёв' % {'min_pvp_battles': heroes_conf.settings.MIN_PVP_BATTLES}"
+   },
+   "field": "pvp_battles_1x1_victories"
+  },
+  {
+   "name": "REFERRALS_NUMBER",
+   "value": "referrals_number",
+   "text": "Последователи",
+   "hint": "",
+   "field": "referrals_number"
+  },
+  {
+   "name": "ACHIEVEMENTS_POINTS",
+   "value": "achievements_points",
+   "text": "Очки достижений",
+   "hint": "",
+   "field": "achievements_points"
+  },
+  {
+   "name": "POLITICS_POWER",
+   "value": "politics_power",
+   "text": "Влиятельность",
+   "hint": "Влияние, которое герой оказывает своими заданиями (участвуют только герои, влияющие на всех Мастеров)",
+   "field": "politics_power"
+  }
+ ]
+}

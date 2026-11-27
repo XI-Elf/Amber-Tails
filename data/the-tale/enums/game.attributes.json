@@ -1,0 +1,19 @@
+{
+ "ATTRIBUTE_TYPE": [
+  {
+   "name": "AGGREGATED",
+   "value": 0,
+   "text": "аггрегируемый"
+  },
+  {
+   "name": "CALCULATED",
+   "value": 1,
+   "text": "вычисляемый"
+  },
+  {
+   "name": "REWRITABLE",
+   "value": 2,
+   "text": "перезаписываемый"
+  }
+ ]
+}

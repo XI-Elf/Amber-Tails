@@ -1,0 +1,234 @@
+{
+ "BILL_STATE": [
+  {
+   "name": "VOTING",
+   "value": 1,
+   "text": "на голосовании",
+   "break_dependent_bills": false
+  },
+  {
+   "name": "ACCEPTED",
+   "value": 2,
+   "text": "принята",
+   "break_dependent_bills": false
+  },
+  {
+   "name": "REJECTED",
+   "value": 3,
+   "text": "отклонена",
+   "break_dependent_bills": true
+  },
+  {
+   "name": "REMOVED",
+   "value": 4,
+   "text": "удалена",
+   "break_dependent_bills": true
+  },
+  {
+   "name": "STOPPED",
+   "value": 5,
+   "text": "потеряла смысл",
+   "break_dependent_bills": true
+  }
+ ],
+ "BILL_TYPE": [
+  {
+   "name": "PLACE_RENAMING",
+   "value": 0,
+   "text": "переименование города",
+   "enabled": true
+  },
+  {
+   "name": "PERSON_REMOVE",
+   "value": 1,
+   "text": "исключить горожанина из Совета",
+   "enabled": false
+  },
+  {
+   "name": "PLACE_DESCRIPTION",
+   "value": 2,
+   "text": "изменить описание города",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_CHANGE_MODIFIER",
+   "value": 3,
+   "text": "изменить специализацию города",
+   "enabled": true
+  },
+  {
+   "name": "BUILDING_CREATE",
+   "value": 4,
+   "text": "возвести постройку",
+   "enabled": true
+  },
+  {
+   "name": "BUILDING_DESTROY",
+   "value": 5,
+   "text": "разрушить постройку",
+   "enabled": true
+  },
+  {
+   "name": "BUILDING_RENAMING",
+   "value": 6,
+   "text": "переименовать постройку",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_RESOURCE_EXCHANGE",
+   "value": 7,
+   "text": "обмен ресурсами",
+   "enabled": true
+  },
+  {
+   "name": "BILL_DECLINE",
+   "value": 8,
+   "text": "отмена записи в Книге Судеб",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_RESOURCE_CONVERSION",
+   "value": 9,
+   "text": "изменение параметров города",
+   "enabled": true
+  },
+  {
+   "name": "PERSON_CHRONICLE",
+   "value": 10,
+   "text": "запись в летописи о Мастере",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_CHRONICLE",
+   "value": 11,
+   "text": "запись в летописи о городе",
+   "enabled": true
+  },
+  {
+   "name": "PERSON_MOVE",
+   "value": 12,
+   "text": "переезд Мастера",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_CHANGE_RACE",
+   "value": 13,
+   "text": "изменить расу города",
+   "enabled": true
+  },
+  {
+   "name": "PERSON_ADD_SOCIAL_CONNECTION",
+   "value": 14,
+   "text": "добавить социальную связь",
+   "enabled": true
+  },
+  {
+   "name": "PERSON_REMOVE_SOCIAL_CONNECTION",
+   "value": 15,
+   "text": "удалить социальную связь",
+   "enabled": true
+  },
+  {
+   "name": "ROAD_CREATE",
+   "value": 16,
+   "text": "проложить дорогу",
+   "enabled": true
+  },
+  {
+   "name": "ROAD_DESTROY",
+   "value": 17,
+   "text": "разрушить дорогу",
+   "enabled": true
+  },
+  {
+   "name": "ROAD_CHANGE",
+   "value": 18,
+   "text": "изменить дорогу",
+   "enabled": true
+  },
+  {
+   "name": "EMISSARY_CHRONICLE",
+   "value": 19,
+   "text": "запись в летописи об эмиссаре",
+   "enabled": true
+  },
+  {
+   "name": "PLACE_CHANGE_TAX_SIZE_BORDER",
+   "value": 20,
+   "text": "установить поддерживаемый размер города",
+   "enabled": true
+  }
+ ],
+ "VOTE_TYPE": [
+  {
+   "name": "REFRAINED",
+   "value": 0,
+   "text": "воздержался"
+  },
+  {
+   "name": "FOR",
+   "value": 1,
+   "text": "«за»"
+  },
+  {
+   "name": "AGAINST",
+   "value": 2,
+   "text": "«против»"
+  }
+ ],
+ "VOTED_TYPE": [
+  {
+   "name": "NO",
+   "value": "no",
+   "text": "не голосовал",
+   "vote_type": null
+  },
+  {
+   "name": "YES",
+   "value": "yes",
+   "text": "проголосовал",
+   "vote_type": null
+  },
+  {
+   "name": "FOR",
+   "value": "for",
+   "text": "«за»",
+   "vote_type": {
+    "code": "VOTE_TYPE.FOR"
+   }
+  },
+  {
+   "name": "AGAINST",
+   "value": "against",
+   "text": "«против»",
+   "vote_type": {
+    "code": "VOTE_TYPE.AGAINST"
+   }
+  },
+  {
+   "name": "REFRAINED",
+   "value": "refrained",
+   "text": "«воздержался»",
+   "vote_type": {
+    "code": "VOTE_TYPE.REFRAINED"
+   }
+  }
+ ],
+ "POWER_BONUS_CHANGES": [
+  {
+   "name": "DOWN",
+   "value": 0,
+   "text": "уменьшить"
+  },
+  {
+   "name": "NOT_CHANGE",
+   "value": 1,
+   "text": "не изменять"
+  },
+  {
+   "name": "UP",
+   "value": 2,
+   "text": "увеличить"
+  }
+ ]
+}

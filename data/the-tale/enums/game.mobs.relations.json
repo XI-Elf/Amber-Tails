@@ -1,0 +1,26 @@
+{
+ "MOB_RECORD_STATE": [
+  {
+   "name": "ENABLED",
+   "value": 0,
+   "text": "в игре"
+  },
+  {
+   "name": "DISABLED",
+   "value": 1,
+   "text": "вне игры"
+  }
+ ],
+ "INDEX_ORDER_TYPE": [
+  {
+   "name": "BY_LEVEL",
+   "value": "by_level",
+   "text": "по уровню"
+  },
+  {
+   "name": "BY_NAME",
+   "value": "by_name",
+   "text": "по имени"
+  }
+ ]
+}

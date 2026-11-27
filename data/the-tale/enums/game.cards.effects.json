@@ -1,0 +1,75 @@
+{
+ "ARTIFACT_TYPE_CHOICES": [
+  {
+   "name": "LOOT",
+   "value": 0,
+   "text": "лут",
+   "rarity": {
+    "code": "artifacts_relations.RARITY.NORMAL"
+   },
+   "description": "Герой получает случайный бесполезный предмет."
+  },
+  {
+   "name": "COMMON",
+   "value": 1,
+   "text": "обычные",
+   "rarity": {
+    "code": "artifacts_relations.RARITY.NORMAL"
+   },
+   "description": "Герой получает случайный артефакт лучше экипированного, близкий архетипу героя."
+  },
+  {
+   "name": "RARE",
+   "value": 2,
+   "text": "редкие",
+   "rarity": {
+    "code": "artifacts_relations.RARITY.RARE"
+   },
+   "description": "Герой получает случайный редкий артефакт лучше экипированного, близкий архетипу героя."
+  },
+  {
+   "name": "EPIC",
+   "value": 3,
+   "text": "эпические",
+   "rarity": {
+    "code": "artifacts_relations.RARITY.EPIC"
+   },
+   "description": "Герой получает случайный эпический артефакт лучше экипированного, близкий архетипу героя."
+  }
+ ],
+ "HISTORY_TYPE": [
+  {
+   "name": "UPBRINGING",
+   "value": 0,
+   "text": "воспитание",
+   "choices": {
+    "code": "tt_beings_relations.UPBRINGING"
+   },
+   "form_class": {
+    "code": "forms.Upbringing"
+   }
+  },
+  {
+   "name": "DEATH_AGE",
+   "value": 1,
+   "text": "возраст смерти",
+   "choices": {
+    "code": "tt_beings_relations.AGE"
+   },
+   "form_class": {
+    "code": "forms.DeathAge"
+   }
+  },
+  {
+   "name": "FIRST_DEATH",
+   "value": 2,
+   "text": "первая смерть",
+   "choices": {
+    "code": "tt_beings_relations.FIRST_DEATH"
+   },
+   "form_class": {
+    "code": "forms.DeathType"
+   }
+  }
+ ]
+}

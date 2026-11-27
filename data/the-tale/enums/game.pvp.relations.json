@@ -1,0 +1,53 @@
+{
+ "BATTLE_1X1_RESULT": [
+  {
+   "name": "UNKNOWN",
+   "value": 0,
+   "text": "неизвестен"
+  },
+  {
+   "name": "VICTORY",
+   "value": 1,
+   "text": "победа"
+  },
+  {
+   "name": "DEFEAT",
+   "value": 2,
+   "text": "поражение"
+  },
+  {
+   "name": "DRAW",
+   "value": 3,
+   "text": "ничья"
+  }
+ ],
+ "BATTLE_1X1_STATE": [
+  {
+   "name": "WAITING",
+   "value": 1,
+   "text": "в очереди"
+  },
+  {
+   "name": "PREPAIRING",
+   "value": 2,
+   "text": "подготовка"
+  },
+  {
+   "name": "PROCESSING",
+   "value": 3,
+   "text": "идёт бой"
+  }
+ ],
+ "MATCHMAKER_TYPE": [
+  {
+   "name": "BOT",
+   "value": 0,
+   "text": "бой с существом"
+  },
+  {
+   "name": "ARENA",
+   "value": 1,
+   "text": "pvp 2x2"
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+ "ACTION_EVENT": [
+  {
+   "name": "DISHONORABLE",
+   "value": 0,
+   "text": "бесчестный герой"
+  },
+  {
+   "name": "NOBLE",
+   "value": 1,
+   "text": "благородный герой"
+  },
+  {
+   "name": "AGGRESSIVE",
+   "value": 2,
+   "text": "аггрессивный герой"
+  },
+  {
+   "name": "PEACEABLE",
+   "value": 3,
+   "text": "миролюбивый герой"
+  }
+ ],
+ "ACTION_HABIT_MODE": [
+  {
+   "name": "AGGRESSIVE",
+   "value": 0,
+   "text": "агрессивное действие"
+  },
+  {
+   "name": "PEACEFUL",
+   "value": 1,
+   "text": "мирное действие"
+  },
+  {
+   "name": "COMPANION",
+   "value": 2,
+   "text": "зависит от спутника"
+  }
+ ],
+ "ACTION_EVENT_REWARD": [
+  {
+   "name": "NOTHING",
+   "value": 0,
+   "text": "без награды",
+   "priority": {
+    "code": "c.HABIT_EVENT_NOTHING_PRIORITY"
+   }
+  },
+  {
+   "name": "MONEY",
+   "value": 1,
+   "text": "деньги",
+   "priority": {
+    "code": "c.HABIT_EVENT_MONEY_PRIORITY"
+   }
+  },
+  {
+   "name": "ARTIFACT",
+   "value": 2,
+   "text": "артефакт",
+   "priority": {
+    "code": "c.HABIT_EVENT_ARTIFACT_PRIORITY"
+   }
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": 3,
+   "text": "опыт",
+   "priority": {
+    "code": "c.HABIT_EVENT_EXPERIENCE_PRIORITY"
+   }
+  }
+ ],
+ "ACTION_TYPE": [
+  {
+   "name": "IDLENESS",
+   "value": 0,
+   "text": "герой бездельничает",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "QUEST",
+   "value": 1,
+   "text": "герой выполненяет задание",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "BATTLE_PVE_1X1",
+   "value": 3,
+   "text": "герой сражается 1x1 с монстром",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "RESURRECT",
+   "value": 4,
+   "text": "герой воскресает",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "IN_PLACE",
+   "value": 5,
+   "text": "герой в городе",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "REST",
+   "value": 6,
+   "text": "герой лечится",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "EQUIPPING",
+   "value": 7,
+   "text": "герой экипируется",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "TRADING",
+   "value": 8,
+   "text": "герой торгует",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "RELIGION_CEREMONY",
+   "value": 10,
+   "text": "герой проводит ритуал в честь Хранителя",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "DO_NOTHING",
+   "value": 11,
+   "text": "техническое действие для особых действий героя в заданиях",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "META_PROXY",
+   "value": 12,
+   "text": "техническое прокси-действие для взаимодействия героев",
+   "meta": false,
+   "technical": true
+  },
+  {
+   "name": "ARENA_PVP_1X1",
+   "value": 13,
+   "text": "герой сражается 1x1 с другим героем",
+   "meta": true,
+   "technical": false
+  },
+  {
+   "name": "TEST",
+   "value": 14,
+   "text": "техническое действие для тестов",
+   "meta": false,
+   "technical": true
+  },
+  {
+   "name": "HEAL_COMPANION",
+   "value": 15,
+   "text": "герой ухаживает за спутником",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "FIRST_STEPS",
+   "value": 16,
+   "text": "действия героя сразу после иницииации",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "MOVE_SIMPLE",
+   "value": 17,
+   "text": "герой движется из одной точки в другую",
+   "meta": false,
+   "technical": false
+  },
+  {
+   "name": "NAVIGATE",
+   "value": 18,
+   "text": "герой выбирает дальнейший путь",
+   "meta": false,
+   "technical": false
+  }
+ ]
+}

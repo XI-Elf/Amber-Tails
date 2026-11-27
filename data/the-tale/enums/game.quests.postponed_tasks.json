@@ -1,0 +1,44 @@
+{
+ "MAKE_CHOICE_TASK_STATE": [
+  {
+   "name": "UNPROCESSED",
+   "value": 0,
+   "text": "в очереди"
+  },
+  {
+   "name": "PROCESSED",
+   "value": 1,
+   "text": "обработана"
+  },
+  {
+   "name": "UNKNOWN_CHOICE",
+   "value": 2,
+   "text": "не существует такого выбора"
+  },
+  {
+   "name": "WRONG_POINT",
+   "value": 3,
+   "text": "в данный момент вы не можете влиять на эту точку выбора"
+  },
+  {
+   "name": "LINE_NOT_AVAILABLE",
+   "value": 4,
+   "text": "характер не позволяет герою сделать такой выбор"
+  },
+  {
+   "name": "ALREADY_CHOSEN",
+   "value": 5,
+   "text": "вы уже сделали выбор"
+  },
+  {
+   "name": "QUEST_NOT_FOUND",
+   "value": 6,
+   "text": "задание не найдено"
+  },
+  {
+   "name": "NO_CHOICES_IN_QUEST",
+   "value": 7,
+   "text": "в текущем задании не осталось точек выбора"
+  }
+ ]
+}

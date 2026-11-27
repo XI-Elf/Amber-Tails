@@ -1,0 +1,791 @@
+{
+ "INDEX_ORDER_TYPE": [
+  {
+   "name": "BY_LEVEL",
+   "value": "by_level",
+   "text": "по уровню"
+  },
+  {
+   "name": "BY_NAME",
+   "value": "by_name",
+   "text": "по имени"
+  }
+ ],
+ "ARTIFACT_TYPE": [
+  {
+   "name": "USELESS",
+   "value": 0,
+   "text": "хлам"
+  },
+  {
+   "name": "MAIN_HAND",
+   "value": 1,
+   "text": "основная рука"
+  },
+  {
+   "name": "OFF_HAND",
+   "value": 2,
+   "text": "вторая рука"
+  },
+  {
+   "name": "PLATE",
+   "value": 3,
+   "text": "доспех"
+  },
+  {
+   "name": "AMULET",
+   "value": 4,
+   "text": "амулет"
+  },
+  {
+   "name": "HELMET",
+   "value": 5,
+   "text": "шлем"
+  },
+  {
+   "name": "CLOAK",
+   "value": 6,
+   "text": "плащ"
+  },
+  {
+   "name": "SHOULDERS",
+   "value": 7,
+   "text": "наплечники"
+  },
+  {
+   "name": "GLOVES",
+   "value": 8,
+   "text": "перчатки"
+  },
+  {
+   "name": "PANTS",
+   "value": 9,
+   "text": "штаны"
+  },
+  {
+   "name": "BOOTS",
+   "value": 10,
+   "text": "обувь"
+  },
+  {
+   "name": "RING",
+   "value": 11,
+   "text": "кольцо"
+  }
+ ],
+ "ARTIFACT_POWER_TYPE": [
+  {
+   "name": "MOST_MAGICAL",
+   "value": 0,
+   "text": "магическая",
+   "distribution": {
+    "code": "power.PowerDistribution(0.1, 0.9)"
+   }
+  },
+  {
+   "name": "MAGICAL",
+   "value": 1,
+   "text": "ближе к магии",
+   "distribution": {
+    "code": "power.PowerDistribution(0.25, 0.75)"
+   }
+  },
+  {
+   "name": "NEUTRAL",
+   "value": 2,
+   "text": "равновесие",
+   "distribution": {
+    "code": "power.PowerDistribution(0.5, 0.5)"
+   }
+  },
+  {
+   "name": "PHYSICAL",
+   "value": 3,
+   "text": "ближе к физике",
+   "distribution": {
+    "code": "power.PowerDistribution(0.75, 0.25)"
+   }
+  },
+  {
+   "name": "MOST_PHYSICAL",
+   "value": 4,
+   "text": "физическая",
+   "distribution": {
+    "code": "power.PowerDistribution(0.9, 0.1)"
+   }
+  }
+ ],
+ "ARTIFACT_RECORD_STATE": [
+  {
+   "name": "ENABLED",
+   "value": 0,
+   "text": "в игре"
+  },
+  {
+   "name": "DISABLED",
+   "value": 1,
+   "text": "вне игры"
+  }
+ ],
+ "RARITY": [
+  {
+   "name": "NORMAL",
+   "value": 0,
+   "text": "обычный артефакт",
+   "probability": {
+    "code": "c.NORMAL_ARTIFACT_PROBABILITY"
+   },
+   "max_integrity": {
+    "code": "c.ARTIFACT_MAX_INTEGRITY"
+   },
+   "preference_rating": 1.0,
+   "cost": 1.0
+  },
+  {
+   "name": "RARE",
+   "value": 1,
+   "text": "редкий артефакт",
+   "probability": {
+    "code": "c.RARE_ARTIFACT_PROBABILITY"
+   },
+   "max_integrity": {
+    "code": "int(c.ARTIFACT_MAX_INTEGRITY * c.ARTIFACT_RARE_MAX_INTEGRITY_MULTIPLIER)"
+   },
+   "preference_rating": 1.5,
+   "cost": 3.0
+  },
+  {
+   "name": "EPIC",
+   "value": 2,
+   "text": "эпический артефакт",
+   "probability": {
+    "code": "c.EPIC_ARTIFACT_PROBABILITY"
+   },
+   "max_integrity": {
+    "code": "int(c.ARTIFACT_MAX_INTEGRITY * c.ARTIFACT_EPIC_MAX_INTEGRITY_MULTIPLIER)"
+   },
+   "preference_rating": 2.0,
+   "cost": 9.0
+  }
+ ],
+ "ARTIFACT_EFFECT": [
+  {
+   "name": "PHYSICAL_DAMAGE",
+   "value": 0,
+   "text": "мощь"
+  },
+  {
+   "name": "MAGICAL_DAMAGE",
+   "value": 1,
+   "text": "колдовство"
+  },
+  {
+   "name": "INITIATIVE",
+   "value": 2,
+   "text": "хорошая реакция"
+  },
+  {
+   "name": "HEALTH",
+   "value": 3,
+   "text": "здоровье"
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": 4,
+   "text": "повышение интуиции"
+  },
+  {
+   "name": "POWER",
+   "value": 5,
+   "text": "хитрость"
+  },
+  {
+   "name": "CONCENTRATION",
+   "value": 6,
+   "text": "концентрация"
+  },
+  {
+   "name": "SPEED",
+   "value": 7,
+   "text": "скороход"
+  },
+  {
+   "name": "BAG",
+   "value": 8,
+   "text": "карманы"
+  },
+  {
+   "name": "NO_EFFECT",
+   "value": 666,
+   "text": "нет эффекта"
+  },
+  {
+   "name": "GREAT_PHYSICAL_DAMAGE",
+   "value": 1000,
+   "text": "небывалая мощь"
+  },
+  {
+   "name": "GREAT_MAGICAL_DAMAGE",
+   "value": 1001,
+   "text": "могучее колдовство"
+  },
+  {
+   "name": "GREAT_INITIATIVE",
+   "value": 1002,
+   "text": "превосходная реакция"
+  },
+  {
+   "name": "GREAT_HEALTH",
+   "value": 1003,
+   "text": "невероятное здоровье"
+  },
+  {
+   "name": "GREAT_EXPERIENCE",
+   "value": 1004,
+   "text": "сверхинтуиция"
+  },
+  {
+   "name": "GREAT_POWER",
+   "value": 1005,
+   "text": "особая хитрость"
+  },
+  {
+   "name": "GREAT_SPEED",
+   "value": 1007,
+   "text": "неутомимый скороход"
+  },
+  {
+   "name": "GREAT_BAG",
+   "value": 1008,
+   "text": "большие карманы"
+  },
+  {
+   "name": "REST_LENGTH",
+   "value": 1009,
+   "text": "выносливость"
+  },
+  {
+   "name": "RESURRECT_LENGTH",
+   "value": 1010,
+   "text": "живучесть"
+  },
+  {
+   "name": "IDLE_LENGTH",
+   "value": 1011,
+   "text": "деятельность"
+  },
+  {
+   "name": "CONVICTION",
+   "value": 1012,
+   "text": "убеждение"
+  },
+  {
+   "name": "CHARM",
+   "value": 1013,
+   "text": "очарование"
+  },
+  {
+   "name": "PEACE_OF_MIND",
+   "value": 1015,
+   "text": "душевное равновесие"
+  },
+  {
+   "name": "SPECIAL_AURA",
+   "value": 1016,
+   "text": "особая аура"
+  },
+  {
+   "name": "REGENERATION",
+   "value": 1017,
+   "text": "регенерация"
+  },
+  {
+   "name": "LAST_CHANCE",
+   "value": 1018,
+   "text": "последний шанс"
+  },
+  {
+   "name": "ICE",
+   "value": 1019,
+   "text": "лёд"
+  },
+  {
+   "name": "FLAME",
+   "value": 1020,
+   "text": "пламя"
+  },
+  {
+   "name": "POISON",
+   "value": 1021,
+   "text": "яд"
+  },
+  {
+   "name": "VAMPIRE_STRIKE",
+   "value": 1022,
+   "text": "вампиризм"
+  },
+  {
+   "name": "ESPRIT",
+   "value": 1023,
+   "text": "живость ума"
+  },
+  {
+   "name": "TERRIBLE_VIEW",
+   "value": 1024,
+   "text": "ужасный вид"
+  },
+  {
+   "name": "CRITICAL_HIT",
+   "value": 1025,
+   "text": "точные атаки"
+  },
+  {
+   "name": "ASTRAL_BARRIER",
+   "value": 1026,
+   "text": "астральная преграда"
+  },
+  {
+   "name": "CLOUDED_MIND",
+   "value": 1027,
+   "text": "затуманенный разум"
+  },
+  {
+   "name": "LUCK_OF_STRANGER",
+   "value": 1028,
+   "text": "удача странника"
+  },
+  {
+   "name": "LUCK_OF_HERO",
+   "value": 1029,
+   "text": "удача героя"
+  },
+  {
+   "name": "FORTITUDE",
+   "value": 1030,
+   "text": "крепость духа"
+  },
+  {
+   "name": "IDEOLOGICAL",
+   "value": 1031,
+   "text": "идейность"
+  },
+  {
+   "name": "UNBREAKABLE",
+   "value": 1032,
+   "text": "нерушимость"
+  },
+  {
+   "name": "SPEEDUP",
+   "value": 1033,
+   "text": "ускорение"
+  },
+  {
+   "name": "RECKLESSNESS",
+   "value": 1034,
+   "text": "безрассудность"
+  },
+  {
+   "name": "CHILD_GIFT",
+   "value": 100001,
+   "text": "детский подарок"
+  }
+ ],
+ "STANDARD_WEAPON": [
+  {
+   "name": "WEAPON_0",
+   "value": 0,
+   "text": "булава",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_1"
+   },
+   "utg_name": {
+    "code": "noun(['булава', 'булавы', 'булаве', 'булаву', 'булавой', 'булаве', 'булавы', 'булав', 'булавам', 'булавы', 'булавами', 'булавах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_1",
+   "value": 1,
+   "text": "дубина",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_2"
+   },
+   "utg_name": {
+    "code": "noun(['дубина', 'дубины', 'дубине', 'дубины', 'дубинами', 'дубинах', 'дубины', 'дубин', 'дубинам', 'дубины', 'дубинами', 'дубинах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_2",
+   "value": 2,
+   "text": "жало на хвосте",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_29"
+   },
+   "utg_name": {
+    "code": "noun(['жало', 'жала', 'жалу', 'жало', 'жалом', 'жале', 'жалы', 'жал', 'жалам', 'жалы', 'жалами', 'жалах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_3",
+   "value": 3,
+   "text": "жвалы",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_14"
+   },
+   "utg_name": {
+    "code": "noun(['', '', '', '', '', '', 'жвалы', 'жвал', 'жвалам', 'жвалы', 'жвалами', 'жвалах'], 'мн,но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_4",
+   "value": 4,
+   "text": "касание энергетическое",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_30"
+   },
+   "utg_name": {
+    "code": "noun(['касание', 'касания', 'касанию', 'касание', 'касанием', 'касаниях', 'касания', 'касаний', 'касаниям', 'касания', 'касаниями', 'касаниях'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_5",
+   "value": 5,
+   "text": "катар",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_3"
+   },
+   "utg_name": {
+    "code": "noun(['катар', 'катара', 'катару', 'катар', 'катаром', 'катаре', 'катары', 'катаров', 'катарам', 'катары', 'катарами', 'катарах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_6",
+   "value": 6,
+   "text": "кинжал",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_4"
+   },
+   "utg_name": {
+    "code": "noun(['кинжал', 'кинжала', 'кинжалу', 'кинжал', 'кинжалом', 'кинжале', 'кинжалы', 'кинжалов', 'кинжалам', 'кинжалы', 'кинжалами', 'кинжалах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_7",
+   "value": 7,
+   "text": "кистень",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_5"
+   },
+   "utg_name": {
+    "code": "noun(['кистень', 'кистеня', 'кистеню', 'кистень', 'кистенем', 'кистене', 'кистени', 'кистеней', 'кистеням', 'кистени', 'кистенями', 'кистенями'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_8",
+   "value": 8,
+   "text": "клешня",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_15"
+   },
+   "utg_name": {
+    "code": "noun(['клешня', 'клешни', 'клешне', 'клешню', 'клешнёй', 'клешне', 'клешни', 'клешней', 'клешням', 'клешни', 'клешнями', 'клешнях'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_9",
+   "value": 9,
+   "text": "клыки",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_16"
+   },
+   "utg_name": {
+    "code": "noun(['', '', '', '', '', '', 'клыки', 'клыков', 'клыкам', 'клаки', 'клыками', 'клыках'], 'мн,но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_10",
+   "value": 10,
+   "text": "клюв",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_17"
+   },
+   "utg_name": {
+    "code": "noun(['клюв', 'клюва', 'клюву', 'клюв', 'клювом', 'клюве', 'клювы', 'клювов', 'клювам', 'клювы', 'клювами', 'клювах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_11",
+   "value": 11,
+   "text": "когти",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_18"
+   },
+   "utg_name": {
+    "code": "noun(['', '', '', '', '', '', 'когти', 'когтей', 'когтям', 'когти', 'когтями', 'когтях'], 'мн,но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_12",
+   "value": 12,
+   "text": "копьё",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_6"
+   },
+   "utg_name": {
+    "code": "noun(['копьё', 'копья', 'копью', 'копьё', 'копьём', 'копье', 'копья', 'копий', 'копьям', 'копья', 'копьями', 'копьях'], 'но,ср')"
+   }
+  },
+  {
+   "name": "WEAPON_13",
+   "value": 13,
+   "text": "кулак",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_19"
+   },
+   "utg_name": {
+    "code": "noun(['кулак', 'кулака', 'кулаку', 'кулак', 'кулаком', 'кулаке', 'кулаки', 'кулаков', 'кулакам', 'кулаки', 'кулаками', 'кулаках'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_14",
+   "value": 14,
+   "text": "меч",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_7"
+   },
+   "utg_name": {
+    "code": "noun(['меч', 'меча', 'мечу', 'меч', 'мечом', 'мечу', 'мечи', 'мечей', 'мечам', 'мечи', 'мечами', 'мечах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_15",
+   "value": 15,
+   "text": "нож",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_8"
+   },
+   "utg_name": {
+    "code": "noun(['нож', 'ножа', 'ножу', 'нож', 'ножом', 'ноже', 'ножи', 'ножей', 'ножам', 'ножи', 'ножами', 'ножах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_16",
+   "value": 16,
+   "text": "палка",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_20"
+   },
+   "utg_name": {
+    "code": "noun(['палка', 'палки', 'палке', 'палку', 'палкой', 'палке', 'палки', 'палок', 'палкам', 'палки', 'палками', 'палках'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_17",
+   "value": 17,
+   "text": "пика",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_6"
+   },
+   "utg_name": {
+    "code": "noun(['пика', 'пики', 'пике', 'пику', 'пикой', 'пике', 'пики', 'пик', 'пикам', 'пики', 'пиками', 'пиках'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_18",
+   "value": 18,
+   "text": "плеть",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_9"
+   },
+   "utg_name": {
+    "code": "noun(['плеть', 'плети', 'плети', 'плеть', 'плетью', 'плетье', 'плети', 'плетей', 'плетям', 'плети', 'плетями', 'плетях'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_19",
+   "value": 19,
+   "text": "посох",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_10"
+   },
+   "utg_name": {
+    "code": "noun(['посох', 'посоха', 'посоху', 'посох', 'посохом', 'посохе', 'посохи', 'посохов', 'посохам', 'посохи', 'посохами', 'посохах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_20",
+   "value": 20,
+   "text": "рог",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_21"
+   },
+   "utg_name": {
+    "code": "noun(['рог', 'рога', 'рогу', 'рог', 'рогом', 'роге', '', '', '', '', '', ''], 'ед,но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_21",
+   "value": 21,
+   "text": "рога",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_22"
+   },
+   "utg_name": {
+    "code": "noun(['', '', '', '', '', '', 'рога', 'рогов', 'рогам', 'рога', 'рогами', 'рогах'], 'мн,но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_22",
+   "value": 22,
+   "text": "сабля",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_11"
+   },
+   "utg_name": {
+    "code": "noun(['сабля', 'сабли', 'сабле', 'саблю', 'саблей', 'сабле', 'сабли', 'сабель', 'саблям', 'сабли', 'саблями', 'саблях'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_23",
+   "value": 23,
+   "text": "топор",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_12"
+   },
+   "utg_name": {
+    "code": "noun(['топор', 'топора', 'топору', 'топор', 'топором', 'топаре', 'топоры', 'топоров', 'топорам', 'топоры', 'топорами', 'топорах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_24",
+   "value": 24,
+   "text": "хопеш",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_23"
+   },
+   "utg_name": {
+    "code": "noun(['хопеш', 'хопеша', 'хопешу', 'хопеш', 'хопешем', 'хопеше', 'хопеши', 'хопешей', 'хопешам', 'хопеши', 'хопешами', 'хопешах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_25",
+   "value": 25,
+   "text": "шипы",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_24"
+   },
+   "utg_name": {
+    "code": "noun(['', '', '', '', '', '', 'шипы', 'шипов', 'шипам', 'шипы', 'шипами', 'шипах'], 'мн,но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_26",
+   "value": 26,
+   "text": "хватательная лапа",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_31"
+   },
+   "utg_name": {
+    "code": "noun(['лапа', 'лапы', 'лапе', 'лапу', 'лапой', 'лапе', 'лапы', 'лап', 'лапам', 'лапы', 'лапами', 'лапах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_27",
+   "value": 27,
+   "text": "копыто",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_32"
+   },
+   "utg_name": {
+    "code": "noun(['копыто', 'копыта', 'копыту', 'копыто', 'копытом', 'копыте', 'копыта', 'копыт', 'копытам', 'копыта', 'копытами', 'копытах'], 'но,ср')"
+   }
+  },
+  {
+   "name": "WEAPON_28",
+   "value": 28,
+   "text": "нога",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_33"
+   },
+   "utg_name": {
+    "code": "noun(['нога', 'ноги', 'ноге', 'ногу', 'ногой', 'ноге', 'ноги', 'ног', 'ногам', 'ноги', 'ногами', 'ногах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_29",
+   "value": 29,
+   "text": "серп",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_34"
+   },
+   "utg_name": {
+    "code": "noun(['серп', 'серпа', 'серпу', 'серп', 'серпом', 'серпе', 'серпы', 'серпов', 'серпам', 'серпы', 'серпами', 'серпах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_30",
+   "value": 30,
+   "text": "пила",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_26"
+   },
+   "utg_name": {
+    "code": "noun(['пила', 'пилы', 'пиле', 'пилу', 'пилой', 'пиле', 'пилы', 'пил', 'пилам', 'пилы', 'пилами', 'пилах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_31",
+   "value": 31,
+   "text": "праща",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_35"
+   },
+   "utg_name": {
+    "code": "noun(['праща', 'пращи', 'праще', 'пращу', 'пращой', 'праще', 'пращи', 'пращей', 'пращам', 'пращи', 'пращами', 'пращах'], 'но,жр')"
+   }
+  },
+  {
+   "name": "WEAPON_32",
+   "value": 32,
+   "text": "лук",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_36"
+   },
+   "utg_name": {
+    "code": "noun(['лук', 'лука', 'луку', 'лук', 'луком', 'луке', 'луки', 'луков', 'лукам', 'луки', 'луками', 'луках'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_33",
+   "value": 33,
+   "text": "арбалет",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_37"
+   },
+   "utg_name": {
+    "code": "noun(['арбалет', 'арбалета', 'арбалету', 'арбалет', 'арбалетом', 'арбалете', 'арбалеты', 'арбалетов', 'арбалетам', 'арбалеты', 'арбалетами', 'арбалетах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_34",
+   "value": 34,
+   "text": "молот",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_38"
+   },
+   "utg_name": {
+    "code": "noun(['молот', 'молота', 'молоту', 'молот', 'молотом', 'молоте', 'молоты', 'молотов', 'молотам', 'молоты', 'молотами', 'молотах'], 'но,мр')"
+   }
+  },
+  {
+   "name": "WEAPON_35",
+   "value": 35,
+   "text": "шипастый хвост",
+   "weapon_type": {
+    "code": "WEAPON_TYPE.TYPE_39"
+   },
+   "utg_name": {
+    "code": "noun(['хвост', 'хвоста', 'хвосту', 'хвост', 'хвостом', 'хвосте', 'хвосты', 'хвостов', 'хвостам', 'хвосты', 'хвостами', 'хвостах'], 'но,мр')"
+   }
+  }
+ ]
+}

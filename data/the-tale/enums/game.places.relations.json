@@ -1,0 +1,416 @@
+{
+ "BUILDING_STATE": [
+  {
+   "name": "WORKING",
+   "value": 0,
+   "text": "работает"
+  },
+  {
+   "name": "DESTROYED",
+   "value": 1,
+   "text": "уничтожено"
+  }
+ ],
+ "BUILDING_TYPE": [
+  {
+   "name": "SMITHY",
+   "value": 0,
+   "text": "кузница"
+  },
+  {
+   "name": "FISHING_LODGE",
+   "value": 1,
+   "text": "домик рыболова"
+  },
+  {
+   "name": "TAILOR_SHOP",
+   "value": 2,
+   "text": "мастерская портного"
+  },
+  {
+   "name": "SAWMILL",
+   "value": 3,
+   "text": "лесопилка"
+  },
+  {
+   "name": "HUNTER_HOUSE",
+   "value": 4,
+   "text": "домик охотника"
+  },
+  {
+   "name": "WATCHTOWER",
+   "value": 5,
+   "text": "сторожевая башня"
+  },
+  {
+   "name": "TRADING_POST",
+   "value": 6,
+   "text": "торговый пост"
+  },
+  {
+   "name": "INN",
+   "value": 7,
+   "text": "трактир"
+  },
+  {
+   "name": "DEN_OF_THIEVE",
+   "value": 8,
+   "text": "логово вора"
+  },
+  {
+   "name": "FARM",
+   "value": 9,
+   "text": "ферма"
+  },
+  {
+   "name": "MINE",
+   "value": 10,
+   "text": "шахта"
+  },
+  {
+   "name": "TEMPLE",
+   "value": 11,
+   "text": "храм"
+  },
+  {
+   "name": "HOSPITAL",
+   "value": 12,
+   "text": "больница"
+  },
+  {
+   "name": "LABORATORY",
+   "value": 13,
+   "text": "лаборатория"
+  },
+  {
+   "name": "SCAFFOLD",
+   "value": 14,
+   "text": "плаха"
+  },
+  {
+   "name": "MAGE_TOWER",
+   "value": 15,
+   "text": "башня мага"
+  },
+  {
+   "name": "GUILDHALL",
+   "value": 16,
+   "text": "ломбард"
+  },
+  {
+   "name": "BUREAU",
+   "value": 17,
+   "text": "бюро"
+  },
+  {
+   "name": "MANOR",
+   "value": 18,
+   "text": "цех"
+  },
+  {
+   "name": "SCENE",
+   "value": 19,
+   "text": "сцена"
+  },
+  {
+   "name": "MEWS",
+   "value": 20,
+   "text": "конюшни"
+  },
+  {
+   "name": "RANCH",
+   "value": 21,
+   "text": "ранчо"
+  }
+ ],
+ "RESOURCE_EXCHANGE_TYPE": [
+  {
+   "name": "NONE",
+   "value": 0,
+   "text": "ничего",
+   "parameter": null,
+   "amount": 0,
+   "direction": 0
+  },
+  {
+   "name": "PRODUCTION_SMALL",
+   "value": 1,
+   "text": {
+    "code": "'%d продукции' % PRODUCTION_BASE"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.PRODUCTION"
+   },
+   "amount": {
+    "code": "PRODUCTION_BASE"
+   },
+   "direction": 1
+  },
+  {
+   "name": "PRODUCTION_NORMAL",
+   "value": 2,
+   "text": {
+    "code": "'%d продукции' % (PRODUCTION_BASE * 2)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.PRODUCTION"
+   },
+   "amount": {
+    "code": "PRODUCTION_BASE * 2"
+   },
+   "direction": 1
+  },
+  {
+   "name": "PRODUCTION_LARGE",
+   "value": 13,
+   "text": {
+    "code": "'%d продукции' % (PRODUCTION_BASE * 3)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.PRODUCTION"
+   },
+   "amount": {
+    "code": "PRODUCTION_BASE * 3"
+   },
+   "direction": 1
+  },
+  {
+   "name": "PRODUCTION_EXTRA_LARGE",
+   "value": 3,
+   "text": {
+    "code": "'%d продукции' % (PRODUCTION_BASE * 4)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.PRODUCTION"
+   },
+   "amount": {
+    "code": "PRODUCTION_BASE * 4"
+   },
+   "direction": 1
+  },
+  {
+   "name": "SAFETY_SMALL",
+   "value": 4,
+   "text": {
+    "code": "'%.2f%% безопасности' % float(SAFETY_BASE * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.SAFETY"
+   },
+   "amount": {
+    "code": "SAFETY_BASE"
+   },
+   "direction": 1
+  },
+  {
+   "name": "SAFETY_NORMAL",
+   "value": 5,
+   "text": {
+    "code": "'%.2f%% безопасности' % float(SAFETY_BASE * 2 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.SAFETY"
+   },
+   "amount": {
+    "code": "SAFETY_BASE * 2"
+   },
+   "direction": 1
+  },
+  {
+   "name": "SAFETY_LARGE",
+   "value": 14,
+   "text": {
+    "code": "'%.2f%% безопасности' % float(SAFETY_BASE * 3 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.SAFETY"
+   },
+   "amount": {
+    "code": "SAFETY_BASE * 3"
+   },
+   "direction": 1
+  },
+  {
+   "name": "SAFETY_EXTRA_LARGE",
+   "value": 6,
+   "text": {
+    "code": "'%.2f%% безопасности' % float(SAFETY_BASE * 4 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.SAFETY"
+   },
+   "amount": {
+    "code": "SAFETY_BASE * 4"
+   },
+   "direction": 1
+  },
+  {
+   "name": "TRANSPORT_SMALL",
+   "value": 7,
+   "text": {
+    "code": "'%.2f%% транспорта' % float(TRANSPORT_BASE * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TRANSPORT"
+   },
+   "amount": {
+    "code": "TRANSPORT_BASE"
+   },
+   "direction": 1
+  },
+  {
+   "name": "TRANSPORT_NORMAL",
+   "value": 8,
+   "text": {
+    "code": "'%.2f%% транспорта' % float(TRANSPORT_BASE * 2 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TRANSPORT"
+   },
+   "amount": {
+    "code": "TRANSPORT_BASE * 2"
+   },
+   "direction": 1
+  },
+  {
+   "name": "TRANSPORT_LARGE",
+   "value": 15,
+   "text": {
+    "code": "'%.2f%% транспорта' % float(TRANSPORT_BASE * 3 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TRANSPORT"
+   },
+   "amount": {
+    "code": "TRANSPORT_BASE * 3"
+   },
+   "direction": 1
+  },
+  {
+   "name": "TRANSPORT_EXTRA_LARGE",
+   "value": 9,
+   "text": {
+    "code": "'%.2f%% транспорта' % float(TRANSPORT_BASE * 4 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TRANSPORT"
+   },
+   "amount": {
+    "code": "TRANSPORT_BASE * 4"
+   },
+   "direction": 1
+  },
+  {
+   "name": "TAX_SMALL",
+   "value": 10,
+   "text": {
+    "code": "'%.2f%% пошлины' % float(TAX_BASE * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TAX"
+   },
+   "amount": {
+    "code": "TAX_BASE"
+   },
+   "direction": -1
+  },
+  {
+   "name": "TAX_NORMAL",
+   "value": 11,
+   "text": {
+    "code": "'%.2f%% пошлины' % float(TAX_BASE * 2 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TAX"
+   },
+   "amount": {
+    "code": "TAX_BASE * 2"
+   },
+   "direction": -1
+  },
+  {
+   "name": "TAX_LARGE",
+   "value": 16,
+   "text": {
+    "code": "'%.2f%% пошлины' % float(TAX_BASE * 3 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TAX"
+   },
+   "amount": {
+    "code": "TAX_BASE * 3"
+   },
+   "direction": -1
+  },
+  {
+   "name": "TAX_EXTRA_LARGE",
+   "value": 12,
+   "text": {
+    "code": "'%.2f%% пошлины' % float(TAX_BASE * 4 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.TAX"
+   },
+   "amount": {
+    "code": "TAX_BASE * 4"
+   },
+   "direction": -1
+  },
+  {
+   "name": "CULTURE_SMALL",
+   "value": 17,
+   "text": {
+    "code": "'%.2f%% культуры' % float(CULTURE_BASE * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.CULTURE"
+   },
+   "amount": {
+    "code": "CULTURE_BASE"
+   },
+   "direction": 1
+  },
+  {
+   "name": "CULTURE_NORMAL",
+   "value": 18,
+   "text": {
+    "code": "'%.2f%% культуры' % float(CULTURE_BASE * 2 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.CULTURE"
+   },
+   "amount": {
+    "code": "CULTURE_BASE * 2"
+   },
+   "direction": 1
+  },
+  {
+   "name": "CULTURE_LARGE",
+   "value": 19,
+   "text": {
+    "code": "'%.2f%% культуры' % float(CULTURE_BASE * 3 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.CULTURE"
+   },
+   "amount": {
+    "code": "CULTURE_BASE * 3"
+   },
+   "direction": 1
+  },
+  {
+   "name": "CULTURE_EXTRA_LARGE",
+   "value": 20,
+   "text": {
+    "code": "'%.2f%% культуры' % float(CULTURE_BASE * 4 * 100)"
+   },
+   "parameter": {
+    "code": "ATTRIBUTE.CULTURE"
+   },
+   "amount": {
+    "code": "CULTURE_BASE * 4"
+   },
+   "direction": 1
+  }
+ ]
+}

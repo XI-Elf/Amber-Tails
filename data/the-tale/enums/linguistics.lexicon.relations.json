@@ -1,0 +1,829 @@
+{
+ "VARIABLE_VERIFICATOR": [
+  {
+   "name": "PERSON",
+   "value": 0,
+   "text": "любой персонаж",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['герой', 'привидение', 'героиня', ('рыцарь', 'мн')], ['призрак', 'чудовище', 'русалка', ('боец', 'мн')], ['жираф', 'чучело', 'зебра', ('слон', 'мн')], ['гусь', 'пугало', 'свинья', ('волк', 'мн')])"
+   }
+  },
+  {
+   "name": "NUMBER",
+   "value": 1,
+   "text": "число",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.INTEGER"
+   },
+   "substitutions": {
+    "code": "s([1, 2, 5], [21, 23, 25], [1001, 1054, 1013])"
+   }
+  },
+  {
+   "name": "PLACE",
+   "value": 2,
+   "text": "место",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['Минск', 'Простоквашино', 'Вилейка', 'Барановичи'], ['Тагил', 'Чугуево', 'Рига', 'Афины'], ['Магадан', 'Бородино', 'Уфа', 'Чебоксары'])"
+   }
+  },
+  {
+   "name": "ITEM",
+   "value": 4,
+   "text": "любой предмет",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['нож', 'ядро', 'пепельница', 'ножницы'], ['кинжал', 'окно', 'мечта', 'макароны'], ['меч', 'варенье', 'чашка', 'дрова'], ['арбалет', 'облако', 'палица', 'нунчаки'])"
+   }
+  },
+  {
+   "name": "TEXT",
+   "value": 5,
+   "text": "любой текст",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.TEXT"
+   },
+   "substitutions": {
+    "code": "s(['любой текст'], ['текст текст текст'], ['какой-то текст'])"
+   }
+  },
+  {
+   "name": "MODIFIER",
+   "value": 6,
+   "text": "модификатор города",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['форт', 'захолустье', 'святыня', ('мемориал', 'мн')], ['замок', 'пристанище', 'земля', ('колония', 'мн')])"
+   }
+  },
+  {
+   "name": "RACE",
+   "value": 7,
+   "text": "раса",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['человек', 'эльф', 'орк', 'гоблин', 'дварф'], ['человек', 'эльф', 'орк', 'гоблин', 'дварф'], ['человек', 'эльф', 'орк', 'гоблин', 'дварф'])"
+   }
+  },
+  {
+   "name": "DATE",
+   "value": 8,
+   "text": "дата в мире игры",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.TEXT"
+   },
+   "substitutions": {
+    "code": "s(['18 сухого месяца 183 года'])"
+   }
+  },
+  {
+   "name": "TIME",
+   "value": 9,
+   "text": "время в мире игры",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.TEXT"
+   },
+   "substitutions": {
+    "code": "s(['9:20'])"
+   }
+  },
+  {
+   "name": "COINS",
+   "value": 10,
+   "text": "монеты",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.INTEGER"
+   },
+   "substitutions": {
+    "code": "s([1, 2, 5], [21, 23, 25], [1001, 1054, 1013])"
+   }
+  },
+  {
+   "name": "CLAN",
+   "value": 11,
+   "text": "гильдия",
+   "utg_type": {
+    "code": "utg_relations.WORD_TYPE.NOUN"
+   },
+   "substitutions": {
+    "code": "s(['Западная Орда', 'Центральное Информационное Агентство', 'Алый Рассвет', 'Лекари'], ['Корпорация', 'Молот Севера', 'Братство Волка', 'Драконы'], ['Шипастый Череп', 'Возмездие', 'Анархия', 'Хренелли'])"
+   }
+  }
+ ],
+ "VARIABLE_TYPE": [
+  {
+   "name": "NUMBER",
+   "value": 1,
+   "text": "число",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.NUMBER"
+   },
+   "constructor": {
+    "code": "_construct_number"
+   },
+   "restrictions": [],
+   "attributes": []
+  },
+  {
+   "name": "PLACE",
+   "value": 2,
+   "text": "город",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.PLACE"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.CITY_MODIFIER, linguistics_restrictions.GROUP.HABIT_HONOR, linguistics_restrictions.GROUP.HABIT_PEACEFULNESS, linguistics_restrictions.GROUP.TERRAIN, linguistics_restrictions.GROUP.META_TERRAIN, linguistics_restrictions.GROUP.META_HEIGHT, linguistics_restrictions.GROUP.META_VEGETATION, linguistics_restrictions.GROUP.BUILDING_TYPE, linguistics_restrictions.GROUP.RACE, linguistics_restrictions.GROUP.PLURAL_FORM)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "PERSON",
+   "value": 3,
+   "text": "Мастер или эмиссар",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.PERSON"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.PERSON_TYPE, linguistics_restrictions.GROUP.GENDER, linguistics_restrictions.GROUP.RACE, linguistics_restrictions.GROUP.ACTOR, linguistics_restrictions.GROUP.PLURAL_FORM, linguistics_restrictions.GROUP.PERSON_PERSONALITY_COSMETIC, linguistics_restrictions.GROUP.PERSON_PERSONALITY_PRACTICAL)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "ARTIFACT",
+   "value": 4,
+   "text": "артефакт",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.ITEM"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.ARTIFACT_TYPE, linguistics_restrictions.GROUP.ARTIFACT_POWER_TYPE, linguistics_restrictions.GROUP.ARTIFACT_RARITY, linguistics_restrictions.GROUP.ARTIFACT_EFFECT, linguistics_restrictions.GROUP.ARTIFACT, linguistics_restrictions.GROUP.PLURAL_FORM, linguistics_restrictions.GROUP.WEAPON_TYPE, linguistics_restrictions.GROUP.DAMAGE_TYPE, linguistics_restrictions.GROUP.MATERIAL)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "MOB",
+   "value": 5,
+   "text": "монстр",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.PERSON"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.MOB_TYPE, linguistics_restrictions.GROUP.MOB, linguistics_restrictions.GROUP.ARCHETYPE, linguistics_restrictions.GROUP.ACTION_TYPE, linguistics_restrictions.GROUP.COMMUNICATION_VERBAL, linguistics_restrictions.GROUP.COMMUNICATION_GESTURES, linguistics_restrictions.GROUP.COMMUNICATION_TELEPATHIC, linguistics_restrictions.GROUP.INTELLECT_LEVEL, linguistics_restrictions.GROUP.PLURAL_FORM, linguistics_restrictions.GROUP.BEING_STRUCTURE, linguistics_restrictions.GROUP.BEING_FEATURE, linguistics_restrictions.GROUP.BEING_MOVEMENT, linguistics_restrictions.GROUP.BEING_BODY, linguistics_restrictions.GROUP.BEING_SIZE, linguistics_restrictions.GROUP.BEING_ORIENTATION)"
+   },
+   "attributes": [
+    "weapon"
+   ]
+  },
+  {
+   "name": "TEXT",
+   "value": 6,
+   "text": "текст",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.TEXT"
+   },
+   "constructor": {
+    "code": "_construct_text"
+   },
+   "restrictions": [],
+   "attributes": []
+  },
+  {
+   "name": "ACTOR",
+   "value": 7,
+   "text": "герой, монстр или спутник",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.PERSON"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.GENDER, linguistics_restrictions.GROUP.RACE, linguistics_restrictions.GROUP.HABIT_HONOR, linguistics_restrictions.GROUP.HABIT_PEACEFULNESS, linguistics_restrictions.GROUP.MOB, linguistics_restrictions.GROUP.MOB_TYPE, linguistics_restrictions.GROUP.COMPANION, linguistics_restrictions.GROUP.COMPANION_DEDICATION, linguistics_restrictions.GROUP.COMPANION_ABILITY, linguistics_restrictions.GROUP.ARCHETYPE, linguistics_restrictions.GROUP.HERO_PREFERENCE_RELIGION_TYPE, linguistics_restrictions.GROUP.HERO_PREFERENCE_RISK_LEVEL, linguistics_restrictions.GROUP.HERO_PREFERENCE_COMPANION_DEDICATION, linguistics_restrictions.GROUP.HERO_PREFERENCE_COMPANION_EMPATHY, linguistics_restrictions.GROUP.TERRAIN, linguistics_restrictions.GROUP.META_TERRAIN, linguistics_restrictions.GROUP.META_HEIGHT, linguistics_restrictions.GROUP.META_VEGETATION, linguistics_restrictions.GROUP.ACTION_TYPE, linguistics_restrictions.GROUP.COMMUNICATION_VERBAL, linguistics_restrictions.GROUP.COMMUNICATION_GESTURES, linguistics_restrictions.GROUP.COMMUNICATION_TELEPATHIC, linguistics_restrictions.GROUP.INTELLECT_LEVEL, linguistics_restrictions.GROUP.ACTOR, linguistics_restrictions.GROUP.PLURAL_FORM, linguistics_restrictions.GROUP.COMPANION_EXISTENCE, linguistics_restrictions.GROUP.BEING_STRUCTURE, linguistics_restrictions.GROUP.BEING_FEATURE, linguistics_restrictions.GROUP.BEING_MOVEMENT, linguistics_restrictions.GROUP.BEING_BODY, linguistics_restrictions.GROUP.BEING_SIZE, linguistics_restrictions.GROUP.BEING_ORIENTATION, linguistics_restrictions.GROUP.UPBRINGING, linguistics_restrictions.GROUP.FIRST_DEATH, linguistics_restrictions.GROUP.AGE, linguistics_restrictions.GROUP.CLAN_MEMBERSHIP, linguistics_restrictions.GROUP.PROTECTORAT_OWNERSHIP)"
+   },
+   "attributes": [
+    "weapon"
+   ]
+  },
+  {
+   "name": "MODIFIER",
+   "value": 8,
+   "text": "модификатор города",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.MODIFIER"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.CITY_MODIFIER, linguistics_restrictions.GROUP.PLURAL_FORM)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "RACE",
+   "value": 9,
+   "text": "раса",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.RACE"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.RACE, linguistics_restrictions.GROUP.PLURAL_FORM)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "DATE",
+   "value": 10,
+   "text": "дата",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.DATE"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.REAL_FEAST, linguistics_restrictions.GROUP.CALENDAR_DATE, linguistics_restrictions.GROUP.PHYSICS_DATE, linguistics_restrictions.GROUP.MONTH, linguistics_restrictions.GROUP.QUINT, linguistics_restrictions.GROUP.QUINT_DAY, linguistics_restrictions.GROUP.DAY_TYPE)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "TIME",
+   "value": 11,
+   "text": "время",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.TIME"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.DAY_TIME,)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "COINS",
+   "value": 12,
+   "text": "монеты",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.COINS"
+   },
+   "constructor": {
+    "code": "_construct_coins"
+   },
+   "restrictions": {
+    "code": "(linguistics_restrictions.GROUP.COINS_AMOUNT,)"
+   },
+   "attributes": []
+  },
+  {
+   "name": "CLAN",
+   "value": 13,
+   "text": "гильдия",
+   "verificator": {
+    "code": "VARIABLE_VERIFICATOR.CLAN"
+   },
+   "constructor": {
+    "code": "_construct_utg_name_form"
+   },
+   "restrictions": [],
+   "attributes": [
+    "abbr",
+    "motto"
+   ]
+  }
+ ],
+ "VARIABLE": [
+  {
+   "name": "HERO",
+   "value": "hero",
+   "text": "герой",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "LEVEL",
+   "value": "level",
+   "text": "уровень",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "ANTAGONIST_POSITION",
+   "value": "antagonist_position",
+   "text": "позиция антагониста",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "RECEIVER_POSITION",
+   "value": "receiver_position",
+   "text": "позиция получателя задания",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "ANTAGONIST",
+   "value": "antagonist",
+   "text": "антагонист",
+   "type": {
+    "code": "VARIABLE_TYPE.PERSON"
+   }
+  },
+  {
+   "name": "RECEIVER",
+   "value": "receiver",
+   "text": "получатель задания",
+   "type": {
+    "code": "VARIABLE_TYPE.PERSON"
+   }
+  },
+  {
+   "name": "ARTIFACT",
+   "value": "artifact",
+   "text": "артефакт",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "COINS",
+   "value": "coins",
+   "text": "монеты",
+   "type": {
+    "code": "VARIABLE_TYPE.COINS"
+   }
+  },
+  {
+   "name": "INITIATOR",
+   "value": "initiator",
+   "text": "инициатор задания",
+   "type": {
+    "code": "VARIABLE_TYPE.PERSON"
+   }
+  },
+  {
+   "name": "INITIATOR_POSITION",
+   "value": "initiator_position",
+   "text": "позиция инициатора задания",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "ITEM",
+   "value": "item",
+   "text": "предмет",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "UNEQUIPPED",
+   "value": "unequipped",
+   "text": "снимаемый предмет",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "EQUIPPED",
+   "value": "equipped",
+   "text": "экипируемый предмет",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "DESTINATION",
+   "value": "destination",
+   "text": "пункт назначения",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "CURRENT_DESTINATION",
+   "value": "current_destination",
+   "text": "текущий подпункт назначения",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "PLACE",
+   "value": "place",
+   "text": "город",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "KILLER",
+   "value": "killer",
+   "text": "победитель в pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "VICTIM",
+   "value": "victim",
+   "text": "проигравший в pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "DUELIST_1",
+   "value": "duelist_1",
+   "text": "1-ый участник pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "DUELIST_2",
+   "value": "duelist_2",
+   "text": "2-ый участник pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "DROPPED_ARTIFACT",
+   "value": "dropped_artifact",
+   "text": "выкидываемый артефакт",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "EXPERIENCE",
+   "value": "experience",
+   "text": "опыт",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "HEALTH",
+   "value": "health",
+   "text": "здоровье",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "MOB",
+   "value": "mob",
+   "text": "монстр",
+   "type": {
+    "code": "VARIABLE_TYPE.MOB"
+   }
+  },
+  {
+   "name": "SELL_PRICE",
+   "value": "sell_price",
+   "text": "цена продажи",
+   "type": {
+    "code": "VARIABLE_TYPE.COINS"
+   }
+  },
+  {
+   "name": "OLD_ARTIFACT",
+   "value": "old_artifact",
+   "text": "старый артефакт",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "PERSON",
+   "value": "person",
+   "text": "мастер",
+   "type": {
+    "code": "VARIABLE_TYPE.PERSON"
+   }
+  },
+  {
+   "name": "NEW_NAME",
+   "value": "new_name",
+   "text": "новое название города",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "OLD_NAME",
+   "value": "old_name",
+   "text": "старое название города",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "NEW_MODIFIER",
+   "value": "new_modifier",
+   "text": "новый модификатор города",
+   "type": {
+    "code": "VARIABLE_TYPE.MODIFIER"
+   }
+  },
+  {
+   "name": "OLD_MODIFIER",
+   "value": "old_modifier",
+   "text": "старый модификатор города",
+   "type": {
+    "code": "VARIABLE_TYPE.MODIFIER"
+   }
+  },
+  {
+   "name": "OLD_RACE",
+   "value": "old_race",
+   "text": "старая раса",
+   "type": {
+    "code": "VARIABLE_TYPE.RACE"
+   }
+  },
+  {
+   "name": "NEW_RACE",
+   "value": "new_race",
+   "text": "новая раса",
+   "type": {
+    "code": "VARIABLE_TYPE.RACE"
+   }
+  },
+  {
+   "name": "PLACE_1",
+   "value": "place_1",
+   "text": "1-ый город",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "PLACE_2",
+   "value": "place_2",
+   "text": "2-ой город",
+   "type": {
+    "code": "VARIABLE_TYPE.PLACE"
+   }
+  },
+  {
+   "name": "RESOURCE_1",
+   "value": "resource_1",
+   "text": "1-ый ресурс",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  },
+  {
+   "name": "RESOURCE_2",
+   "value": "resource_2",
+   "text": "2-ой ресурс",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  },
+  {
+   "name": "TEXT",
+   "value": "text",
+   "text": "любой текст",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  },
+  {
+   "name": "EFFECTIVENESS",
+   "value": "effectiveness",
+   "text": "эффективность",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "ATTACKER",
+   "value": "attacker",
+   "text": "атакующий",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "DAMAGE",
+   "value": "damage",
+   "text": "урон",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "DEFENDER",
+   "value": "defender",
+   "text": "защитник",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "ACTOR",
+   "value": "actor",
+   "text": "актор (герой или монстр)",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "CONVERSION",
+   "value": "conversion",
+   "text": "информация о конверсии параметров",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  },
+  {
+   "name": "COMPANION",
+   "value": "companion",
+   "text": "спутник",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "COMPANION_OWNER",
+   "value": "companion_owner",
+   "text": "владелец спутника",
+   "type": {
+    "code": "VARIABLE_TYPE.ACTOR"
+   }
+  },
+  {
+   "name": "ATTACKER_DAMAGE",
+   "value": "attacker_damage",
+   "text": "урон по атакующему",
+   "type": {
+    "code": "VARIABLE_TYPE.NUMBER"
+   }
+  },
+  {
+   "name": "DATE",
+   "value": "date",
+   "text": "дата в мире игры",
+   "type": {
+    "code": "VARIABLE_TYPE.DATE"
+   }
+  },
+  {
+   "name": "TIME",
+   "value": "time",
+   "text": "время в мире игры",
+   "type": {
+    "code": "VARIABLE_TYPE.TIME"
+   }
+  },
+  {
+   "name": "CLAN",
+   "value": "clan",
+   "text": "гильдия",
+   "type": {
+    "code": "VARIABLE_TYPE.CLAN"
+   }
+  },
+  {
+   "name": "HERO__WEAPON",
+   "value": "hero.weapon",
+   "text": "оружие героя",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "KILLER__WEAPON",
+   "value": "killer.weapon",
+   "text": "оружие победителя в pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "VICTIM__WEAPON",
+   "value": "victim.weapon",
+   "text": "оружие проигравшего в pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "DUELIST_1__WEAPON",
+   "value": "duelist_1.weapon",
+   "text": "оружие 1 участника pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "DUELIST_2__WEAPON",
+   "value": "duelist_2.weapon",
+   "text": "оружие 2 участника pvp",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "MOB__WEAPON",
+   "value": "mob.weapon",
+   "text": "оружие монстра",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "ATTACKER__WEAPON",
+   "value": "attacker.weapon",
+   "text": "оружие атакующего",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "DEFENDER__WEAPON",
+   "value": "defender.weapon",
+   "text": "оружие защитника",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "ACTOR__WEAPON",
+   "value": "actor.weapon",
+   "text": "оружия актора (героя или монстра)",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "COMPANION__WEAPON",
+   "value": "companion.weapon",
+   "text": "оружие спутника",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "COMPANION_OWNER__WEAPON",
+   "value": "companion_owner.weapon",
+   "text": "оружие владельца спутника",
+   "type": {
+    "code": "VARIABLE_TYPE.ARTIFACT"
+   }
+  },
+  {
+   "name": "CLAN_ABBR",
+   "value": "clan.abbr",
+   "text": "аббревиатура гильдии",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  },
+  {
+   "name": "CLAN_MOTTO",
+   "value": "clan.motto",
+   "text": "девиз гильдии",
+   "type": {
+    "code": "VARIABLE_TYPE.TEXT"
+   }
+  }
+ ]
+}

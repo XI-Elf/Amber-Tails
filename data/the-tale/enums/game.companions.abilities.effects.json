@@ -1,0 +1,1000 @@
+{
+ "ABILITIES": [
+  {
+   "name": "OBSTINATE",
+   "value": 0,
+   "text": "строптивый",
+   "description": "слаженность растёт очень медленно",
+   "effect": {
+    "code": "CoherenceSpeed(0.6)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "STUBBORN",
+   "value": 1,
+   "text": "упрямый",
+   "description": "слаженность растёт медленнее обычного",
+   "effect": {
+    "code": "CoherenceSpeed(0.8)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "BONA_FIDE",
+   "value": 2,
+   "text": "добросовестный",
+   "description": "слаженность растёт быстрее обычного",
+   "effect": {
+    "code": "CoherenceSpeed(1.2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "MANAGING",
+   "value": 3,
+   "text": "исполнительный",
+   "description": "слаженность растёт очень быстро",
+   "effect": {
+    "code": "CoherenceSpeed(1.4)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "AGGRESSIVE",
+   "value": 4,
+   "text": "агрессивный",
+   "description": "увеличивает агрессивность героя",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.PEACEFULNESS, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_AGGRESSIVE,))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PEACEFUL",
+   "value": 5,
+   "text": "миролюбивый",
+   "description": "увеличивает миролюбие героя",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.PEACEFULNESS, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_PEACEFULL,))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "RESERVED",
+   "value": 6,
+   "text": "сдержанный",
+   "description": "склоняет героя к балансу между агрессивностью и миролюбием",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.PEACEFULNESS, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_PEACEFULL_NEUTRAL_1, heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_PEACEFULL_NEUTRAL_2))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CANNY",
+   "value": 7,
+   "text": "себе на уме",
+   "description": "склоняет героя к балансу между честью и бесчестием",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.HONOR, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_HONOR_NEUTRAL_1, heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_HONOR_NEUTRAL_2))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "HONEST",
+   "value": 8,
+   "text": "честный",
+   "description": "увеличивает честь героя",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.HONOR, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_HONORABLE,))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SNEAKY",
+   "value": 9,
+   "text": "подлый",
+   "description": "уменьшает честь героя",
+   "effect": {
+    "code": "ChangeHabits(habit_type=game_relations.HABIT_TYPE.HONOR, habit_sources=(heroes_relations.HABIT_CHANGE_SOURCE.COMPANION_DISHONORABLE,))"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PACK",
+   "value": 14,
+   "text": "вьючный",
+   "description": "2 дополнительных места в рюкзаке",
+   "effect": {
+    "code": "MaxBagSize(2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FREIGHT",
+   "value": 15,
+   "text": "грузовой",
+   "description": "4 дополнительных места в рюкзаке",
+   "effect": {
+    "code": "MaxBagSize(4)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "DRAFT",
+   "value": 16,
+   "text": "тягловой",
+   "description": "6 дополнительных мест в рюкзаке",
+   "effect": {
+    "code": "MaxBagSize(6)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PARAPHERNALIA",
+   "value": 55,
+   "text": "личные вещи",
+   "description": "забирает 2 места в рюкзаке для своих вещей",
+   "effect": {
+    "code": "MaxBagSize(-2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SPARE_PARTS",
+   "value": 56,
+   "text": "запчасти",
+   "description": "забирает 4 места в рюкзаке для запчастей",
+   "effect": {
+    "code": "MaxBagSize(-4)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "KNOWN",
+   "value": 17,
+   "text": "известный",
+   "description": {
+    "code": "f'находит политически важную работу, задания героя оказывают большее влияние на мир (максимальный бонус к влиянию: {round(tt_politic_power_constants.MODIFIER_HERO_COMPANION * 100)}%)'"
+   },
+   "effect": {
+    "code": "PoliticsPower(0.5 * tt_politic_power_constants.MODIFIER_HERO_COMPANION, 1.0 * tt_politic_power_constants.MODIFIER_HERO_COMPANION)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CAD",
+   "value": 18,
+   "text": "хам",
+   "description": {
+    "code": "f'хамит горожанам, герою не доверяют политически важную работу, поэтому он оказывает меньшее влияние на мир (минимальный штраф к влиянию: -{round(0.5 * tt_politic_power_constants.MODIFIER_HERO_COMPANION * 100)}%)'"
+   },
+   "effect": {
+    "code": "PoliticsPower(-1.0 * tt_politic_power_constants.MODIFIER_HERO_COMPANION, -0.5 * tt_politic_power_constants.MODIFIER_HERO_COMPANION)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FIT_OF_ENERGY",
+   "value": 19,
+   "text": "прилив сил",
+   "description": "даёт небольшой бонус к физическому урону героя",
+   "effect": {
+    "code": "PhysicDamageBonus(1.05, 1.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PEP",
+   "value": 20,
+   "text": "бодрость духа",
+   "description": "даёт небольшой бонус к магическому урону героя",
+   "effect": {
+    "code": "MagicDamageBonus(1.05, 1.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SLOW",
+   "value": 22,
+   "text": "медлительный",
+   "description": "постоянный штраф к скорости героя",
+   "effect": {
+    "code": "Speed(0.7, 0.85)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SEDATE",
+   "value": 68,
+   "text": "степенный",
+   "description": "постоянный небольшой штраф к скорости героя",
+   "effect": {
+    "code": "Speed(0.8, 0.9)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SLED",
+   "value": 21,
+   "text": "ездовой",
+   "description": "постоянный небольшой бонус к скорости героя",
+   "effect": {
+    "code": "Speed(1.05, 1.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "RACER",
+   "value": 23,
+   "text": "скакун",
+   "description": "постоянный бонус к скорости героя",
+   "effect": {
+    "code": "Speed(1.1, 1.15)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FLEET_FOOTED",
+   "value": 69,
+   "text": "быстроногий",
+   "description": "постоянный большой бонус к скорости героя",
+   "effect": {
+    "code": "Speed(1.1, 1.2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FIGHTER",
+   "value": 24,
+   "text": "боец",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityHit.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityHit()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "RAM",
+   "value": 25,
+   "text": "громила",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityStrongHit.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityStrongHit()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "HOUSEBREAKER",
+   "value": 26,
+   "text": "таран",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityRunUpPush.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityRunUpPush()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "ARSONIST",
+   "value": 27,
+   "text": "поджигатель",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityFireball.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityFireball()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "POISONER",
+   "value": 28,
+   "text": "отравитель",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityPoisonCloud.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityPoisonCloud()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FROST",
+   "value": 29,
+   "text": "морозко",
+   "description": {
+    "code": "'немного увеличивает инициативу героя, в бою может применить способность «%s»' % BattleAbilityFreezing.ABILITY.NAME"
+   },
+   "effect": {
+    "code": "BattleAbilityFreezing()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "UNGAINLY",
+   "value": 30,
+   "text": "неуклюжий",
+   "description": "большой штраф к инициативе героя",
+   "effect": {
+    "code": "Initiative(0.8, 0.875)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CLUMSY",
+   "value": 31,
+   "text": "неповоротливый",
+   "description": "малый штраф к инициативе героя",
+   "effect": {
+    "code": "Initiative(0.89, 0.94)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CLEVER",
+   "value": 32,
+   "text": "ловкий",
+   "description": "малый бонус к инициативе героя",
+   "effect": {
+    "code": "Initiative(1.01, 1.06)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "IMPETUOUS",
+   "value": 33,
+   "text": "стремительный",
+   "description": "большой бонус к инициативе героя",
+   "effect": {
+    "code": "Initiative(1.05, 1.125)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "NOISY",
+   "value": 34,
+   "text": "шумный",
+   "description": "так сильно шумит, что привлекает внимание большего количества врагов",
+   "effect": {
+    "code": "BattleProbability(0.2, 0.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SHARP_EYE",
+   "value": 36,
+   "text": "острый глаз",
+   "description": "издали высматривает врагов, снижая вероятность встречи с ними",
+   "effect": {
+    "code": "BattleProbability(-0.05, -0.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "DEATHY",
+   "value": 35,
+   "text": "смертельно страшный",
+   "description": "распугивает всех, кого встречает, вероятность встретить врага стремится к нулю",
+   "effect": {
+    "code": "Deathy(-1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "TORTURER",
+   "value": 37,
+   "text": "терзатель",
+   "description": "растерзывает врагов в бою так сильно, что уменьшается шанс найти уцелевшую в бою добычу",
+   "effect": {
+    "code": "LootProbability(0.6, 0.8)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "HUNTER",
+   "value": 38,
+   "text": "охотник",
+   "description": "помогает герою сражаться аккуратнее, благодаря чему увеличивает шанс найти уцелевшую в бою добычу",
+   "effect": {
+    "code": "LootProbability(1.1, 1.2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "NOT_LIFER",
+   "value": 39,
+   "text": "тщедушный",
+   "description": "при ранении может получить дополнительный урон",
+   "effect": {
+    "code": "CompanionDamage(c.COMPANIONS_DAMAGE_PER_WOUND)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PUNY",
+   "value": 40,
+   "text": "не жилец",
+   "description": "при ранении может получить большой дополнительный урон",
+   "effect": {
+    "code": "CompanionDamage(2 * c.COMPANIONS_DAMAGE_PER_WOUND)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CAMOUFLAGE",
+   "value": 41,
+   "text": "камуфляж",
+   "description": "благодаря незаметности, реже получает урон в бою",
+   "effect": {
+    "code": "CompanionDamageProbability(0.9, 0.8)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FLYING",
+   "value": 42,
+   "text": "летающий",
+   "description": "перемещаясь не только вокруг но и над противником, значительно реже получает урон в бою",
+   "effect": {
+    "code": "CompanionDamageProbability(0.85, 0.7)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "PICKPOCKET",
+   "value": 43,
+   "text": "карманник",
+   "description": "В каждом городе крадёт из карманов горожан немного денег",
+   "effect": {
+    "code": "CompanionStealMoney(0.5, 3.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "ROBBER",
+   "value": 44,
+   "text": "грабитель",
+   "description": "В каждом городе крадёт у горожан что-нибудь полезное, возможно, даже экипировку",
+   "effect": {
+    "code": "CompanionStealItem(1.05, 4.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "COSTLY",
+   "value": 45,
+   "text": "дорогой",
+   "description": "при потере спутника герой получает весьма дорогие запчасти, обращаемые в деньги.",
+   "effect": {
+    "code": "CompanionSpareParts()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "WISE",
+   "value": 46,
+   "text": "мудрый",
+   "description": "спутник иногда делится мудростью с героем, давая тому немного опыта.",
+   "effect": {
+    "code": "CompanionSayWisdom(0.5, 1.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "DIFFICULT",
+   "value": 47,
+   "text": "сложный",
+   "description": "ухаживая за спутником, герой может получить немного опыта",
+   "effect": {
+    "code": "CompanionExpPerHeal(0.5, 1.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FAN",
+   "value": 48,
+   "text": "поклонник",
+   "description": "возносит хвалу Хранителю вместе с героем и с небольшой вероятностью увеличивает эффект ритуала",
+   "effect": {
+    "code": "DoubleReligionProfit(0.05, 0.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SAN",
+   "value": 49,
+   "text": "сан",
+   "description": "возносит хвалу Хранителю вместе с героем и с хорошей вероятностью увеличивает эффект ритуала",
+   "effect": {
+    "code": "DoubleReligionProfit(0.1, 0.2)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "EAT_CORPSES",
+   "value": 50,
+   "text": "пожиратель",
+   "description": "после боя иногда ест труп врага, пополняя себе здоровье. Не ест конструктов, нежить, демонов и стихийных существ.",
+   "effect": {
+    "code": "CompanionEatCorpses(0.5, 1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "REGENERATE",
+   "value": 51,
+   "text": "регенерация",
+   "description": "во время отдыха может восстановить своё здоровье",
+   "effect": {
+    "code": "CompanionRegenerate(0.5, 1.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "EATER",
+   "value": 52,
+   "text": "едок",
+   "description": "при каждом посещении города герой тратит деньги на еду для спутника",
+   "effect": {
+    "code": "CompanionEat(0.35, 0.25)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "GLUTTONOUS",
+   "value": 53,
+   "text": "прожорливый",
+   "description": "при каждом посещении города герой тратит много денег на еду для спутника",
+   "effect": {
+    "code": "CompanionEat(0.7, 0.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "INDEPENDENT",
+   "value": 54,
+   "text": "самостоятельный",
+   "description": "может кормиться сам, снижает стоимость кормёжки (способностей «едок» и «прожорливый»)",
+   "effect": {
+    "code": "CompanionEatDiscount(0.9, 0.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "DRINKER",
+   "value": 57,
+   "text": "пьяница",
+   "description": "спутник пропивает случайный предмет из рюкзака при посещении героем города",
+   "effect": {
+    "code": "CompanionDrinkArtifact(0.95, 0.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "EXORCIST",
+   "value": 58,
+   "text": "экзорцист",
+   "description": "спутник может изгнать встречного демона или стихийное существо",
+   "effect": {
+    "code": "CompanionExorcist(0.5, 1.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "HEALER",
+   "value": 59,
+   "text": "лекарь",
+   "description": "ускоряет лечение героя на отдыхе",
+   "effect": {
+    "code": "RestLenght(0.9, 0.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "INSPIRATION",
+   "value": 60,
+   "text": "воодушевление",
+   "description": "воодушевляет героя на подвиги, снижая время бездействия между заданиями",
+   "effect": {
+    "code": "IDLELenght(0.9, 0.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIG"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "LAZY",
+   "value": 61,
+   "text": "ленивый",
+   "description": "ленится вместе с героем и увеличивает время бездействия между заданиями",
+   "effect": {
+    "code": "IDLELenght(2.0, 1.5)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOW"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "COWARDLY",
+   "value": 62,
+   "text": "трусливый",
+   "description": "реже защищает героя в бою",
+   "effect": {
+    "code": "CompanionBlockProbability(0.5, 0.75)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "BODYGUARD",
+   "value": 63,
+   "text": "телохранитель",
+   "description": "чаще защищает героя в бою",
+   "effect": {
+    "code": "CompanionBlockProbability(1.1, 1.25)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_NEUTRAL"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "CONTACT",
+   "value": 65,
+   "text": "связной",
+   "description": "Помогает чётче мыслить и лучше ощущать Хранителя. Герой начинает чаще браться за задания, связанные с предпочтениями.",
+   "effect": {
+    "code": "EtherealMagnet(0.2, 1.0)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "TELEPORTATOR",
+   "value": 66,
+   "text": "телепортатор",
+   "description": "периодически переносит героя между городами или ключевыми точками задания",
+   "effect": {
+    "code": "CompanionTeleport(0.05, 0.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "FLYER",
+   "value": 67,
+   "text": "ездовой летун",
+   "description": "часто  переносит героя на небольшое расстояние по воздуху",
+   "effect": {
+    "code": "CompanionFly(0.05, 0.1)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "UNCOMMON",
+   "value": 70,
+   "text": "редкий",
+   "description": "спутник встречается реже обычного",
+   "effect": {
+    "code": "Rarity()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGER"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "RARE",
+   "value": 71,
+   "text": "очень редкий",
+   "description": "спутник встречается очень редко",
+   "effect": {
+    "code": "Rarity()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_BIGEST"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "SPECIAL",
+   "value": 72,
+   "text": "особый",
+   "description": "особый спутник, которого нельзя получить обычным способом",
+   "effect": {
+    "code": "Rarity()"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LEGENDARY"
+   },
+   "work_when_dead": false,
+   "can_be_freezed": true
+  },
+  {
+   "name": "TEMPORARY",
+   "value": 73,
+   "text": "временный",
+   "description": "спутник с небольшой вероятностью может покинуть героя при посещении города и не может быть превращён в карту",
+   "effect": {
+    "code": "Unsociable(0.1 * c.COMPANIONS_LEAVE_IN_PLACE)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWEST"
+   },
+   "work_when_dead": true,
+   "can_be_freezed": false
+  },
+  {
+   "name": "UNSOCIABLE",
+   "value": 74,
+   "text": "нелюдимый",
+   "description": "спутник может покинуть героя при посещении города и не может быть превращён в карту",
+   "effect": {
+    "code": "Unsociable(c.COMPANIONS_LEAVE_IN_PLACE)"
+   },
+   "rarity_delta": {
+    "code": "RARITY_LOWEST_2"
+   },
+   "work_when_dead": true,
+   "can_be_freezed": false
+  }
+ ]
+}

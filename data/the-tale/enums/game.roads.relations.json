@@ -1,0 +1,70 @@
+{
+ "PATH_DIRECTION": [
+  {
+   "name": "LEFT",
+   "value": "l",
+   "text": "лево",
+   "reversed": "r"
+  },
+  {
+   "name": "RIGHT",
+   "value": "r",
+   "text": "право",
+   "reversed": "l"
+  },
+  {
+   "name": "UP",
+   "value": "u",
+   "text": "верх",
+   "reversed": "d"
+  },
+  {
+   "name": "DOWN",
+   "value": "d",
+   "text": "низ",
+   "reversed": "u"
+  }
+ ],
+ "ROAD_PATH_ERRORS": [
+  {
+   "name": "NO_ERRORS",
+   "value": 0,
+   "text": "Нет ошибок"
+  },
+  {
+   "name": "PASS_THROUGH_BUILDING",
+   "value": 1,
+   "text": "Дорога не должна проходить через клетку со зданием"
+  },
+  {
+   "name": "NO_START_PLACE",
+   "value": 2,
+   "text": "Догора должна начинаться в городе"
+  },
+  {
+   "name": "NO_FINISH_PLACE",
+   "value": 3,
+   "text": "Дорога должна заканчиваться в городе"
+  },
+  {
+   "name": "PASS_THROUGH_PLACE",
+   "value": 4,
+   "text": "Дорога не должна проходить через клетку с городом"
+  },
+  {
+   "name": "CELL_NOT_ON_MAP",
+   "value": 5,
+   "text": "Дорога не должна выходить за границы карты"
+  },
+  {
+   "name": "HAS_CYCLES",
+   "value": 6,
+   "text": "В пути не должно быть петель"
+  },
+  {
+   "name": "WRONG_FORMAT",
+   "value": 7,
+   "text": "Описание пути содержит недопустимые символы"
+  }
+ ]
+}

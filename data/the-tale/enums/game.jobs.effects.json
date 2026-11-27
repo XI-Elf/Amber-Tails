@@ -1,0 +1,16 @@
+{
+ "EFFECT_GROUP": [
+  {
+   "name": "ON_PLACE",
+   "value": 0,
+   "text": "для города",
+   "priority": 1
+  },
+  {
+   "name": "ON_HEROES",
+   "value": 1,
+   "text": "для героев",
+   "priority": 1
+  }
+ ]
+}
