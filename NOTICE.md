@@ -9,7 +9,14 @@ Data is taken from the repositories of https://github.com/the-tale:
   game enums (cards, races, habits, archetypes, companion abilities and others), hero ability parameters,
   balance constants, lexicon keys;
 - `questgen` — quest types and choice markers;
-- `utg`, `deworld`, `tt_docs` — studied and partly extracted to `data/the-tale/` (design documents, licenses).
+- `deworld` — the world generator itself is run by `scripts/generate_world.py` with the map power points and
+  biome tables of `the-tale/game/map` (`bioms.xls`) to grow the terrain of our map (`api/_lib/world_data.ts`);
+- `the-tale/game/places`, `game/persons`, `game/map/storage`, `tt_logic/politic_power` — city effects,
+  specializations, Masters' economics (`economic.xls`), cell safety/transport and power fractions, ported to
+  TypeScript in `api/_lib/world.ts`;
+- `pynames` (https://github.com/Tiendil/pynames, same author, BSD-3-Clause) — names of Masters with Russian
+  case forms, generated as in `the-tale/game/names.py`;
+- `utg`, `tt_docs` — studied and partly extracted to `data/the-tale/` (design documents, licenses).
 
 Extraction: `scripts/extract_the_tale.py` → `data/the-tale/`; conversion: `scripts/build_tale_data.py` and
 `scripts/convert_lore.py` → `api/_lib/tale.ts` and `public/lore/*.json`. What is ported is listed in
@@ -17,7 +24,7 @@ Extraction: `scripts/extract_the_tale.py` → `data/the-tale/`; conversion: `scr
 
 That material is distributed under the BSD 3-Clause License:
 
-    Copyright (c) 2012-2017, Yaletski Aliaksei (the-tale 2012, questgen 2013, utg 2014, tt_docs 2017, deworld 2012)
+    Copyright (c) 2012-2017, Yaletski Aliaksei (the-tale 2012, questgen 2013, utg 2014, tt_docs 2017, deworld 2012, pynames 2012)
     All rights reserved.
 
 The full license text is in `LICENSE-THE-TALE`. It is also shown in the game on the
