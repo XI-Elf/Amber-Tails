@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import {
   ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
-  heroAttack, heroDefense, HELP_COST, MAX_ENERGY, RACES, SLOTS,
+  heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
   type DiaryEntry, type HeroState,
 } from "../api/_lib/engine";
 import Lore from "./Lore";
@@ -136,7 +136,7 @@ function Game() {
           <div><dt>Золото</dt><dd>{h.gold}</dd></div>
           <div><dt>Зелья</dt><dd>{h.potions}</dd></div>
           <div><dt>Атака</dt><dd>{heroAttack(h)}</dd></div>
-          <div><dt>Защита</dt><dd>{heroDefense(h)}</dd></div>
+          <div><dt>Сила</dt><dd>{heroPower(h)}</dd></div>
           <div><dt>Победы</dt><dd>{h.stats.kills}</dd></div>
           <div><dt>Задания</dt><dd>{h.stats.quests}</dd></div>
           <div><dt>Смерти</dt><dd>{h.stats.deaths}</dd></div>
