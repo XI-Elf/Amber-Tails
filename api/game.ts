@@ -2,6 +2,7 @@
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
 import { createClient } from "@supabase/supabase-js";
+import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
 import { advance, bless, learnAbility, migrate, newHero, TICK_SEC, useCard, vote, type Gender, type HeroState } from "./_lib/engine.js";
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
@@ -37,6 +38,7 @@ export default async function handler(req: any, res: any) {
       return res.json({ hero: state, lastTick: now, serverTime: now, tickSec: TICK_SEC });
     }
 
+    await loadWorld(db, SECRET, now); // world: shared cities state for the simulation
     const state = migrate(row.state) as HeroState;
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     let actionError: string | null = null;
@@ -44,12 +46,14 @@ export default async function handler(req: any, res: any) {
     else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
     else if (action === "card") actionError = useCard(state, Number(body.index), now);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
+    const outbox = state.worldOutbox; delete state.worldOutbox;
     const { data: ok, error: e } = await db.rpc("game_save", {
       p_user: user.id, p_state: state, p_level: state.level,
       p_last_tick: new Date(lastTick).toISOString(), p_version: row.version, p_secret: SECRET,
     });
     if (e) return res.status(500).json({ error: e.message });
     if (!ok) continue; // concurrent update, retry
+    await flushWorldActions(db, SECRET, outbox, now);
     return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError });
   }
   return res.status(409).json({ error: "Сервер занят, попробуй ещё раз" });

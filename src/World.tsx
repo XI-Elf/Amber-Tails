@@ -71,10 +71,10 @@ export default function World({ heroTown }: { heroTown?: string }) {
           <h3>{p.name} <span className="muted small">размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
-            {["STABILITY", "PRODUCTION", "SAFETY", "TRANSPORT", "FREEDOM", "CULTURE", "TAX", "POLITIC_RADIUS", "AREA", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "POLITIC_POWER_BONUS"]
+            {["STABILITY", "PRODUCTION", "GOODS", "SAFETY", "TRANSPORT", "FREEDOM", "CULTURE", "TAX", "POLITIC_RADIUS", "AREA", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "POLITIC_POWER_BONUS"]
               .filter((k) => p.attrs[k] !== undefined).map((k) => (
                 <tr key={k} title={p.effects.filter((e) => e.attr === k).map((e) => `${e.name}: ${fmt(k, e.value)}`).join("\n")}>
-                  <td>{k === "AREA" ? "площадь владений" : ATTRIBUTE_NAMES[k]}</td><td>{fmt(k, p.attrs[k])}</td>
+                  <td>{k === "AREA" ? "площадь владений" : ATTRIBUTE_NAMES[k]}</td><td>{k === "GOODS" ? `${Math.round(p.attrs[k])} / 6000` : fmt(k, p.attrs[k])}</td>
                 </tr>
               ))}
           </tbody></table>

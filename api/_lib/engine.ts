@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { heroPlace, placeAttr, placeById, placeForm, PLACES, questDestination, randomPlace, route, routeFactors } from "./world.js";
+import { heroPlace, PERSONS, placeAttr, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction } from "./world.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -38,7 +38,7 @@ export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice; huntMob?: string; huntLeft?: number;
   /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
-  placeId?: number; speed?: number; danger?: number;
+  placeId?: number; speed?: number; danger?: number; personId?: number;
 }
 export interface DiaryEntry { t: number; text: string; kind: DiaryKind }
 
@@ -55,6 +55,8 @@ export interface HeroState {
   mode: Mode; prevMode: Mode; modeTicks: number; town: string;
   /** world: city the hero is in or walked out of (see world.ts) */
   placeId?: number;
+  /** world: actions for the shared world, applied by the server after saving (see world.ts applyWorldAction) */
+  worldOutbox?: WorldAction[];
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -613,6 +615,12 @@ function newQuest(h: HeroState, t: number) {
   const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
   const q: Quest = { type, title: QUEST_TEXT[type]?.(h, mob) ?? QUEST_TYPES.find((x) => x[0] === type)![1], length, progress: 0, reward,
     placeId: questDest, speed: questDest === here ? 1 : f.speed, danger: questDest === here ? 1 : f.danger };
+  // world: a Master of the destination city gives the quest (The Tale: quests are for persons and places)
+  if (type !== "HUNT" && type !== "PILGRIMAGE") {
+    q.personId = questPerson(questDest, rnd);
+    const m = PERSONS[q.personId];
+    q.title += ` (по просьбе ${m.name[1] || m.name[0]})`;
+  }
   if (CHOICES[type]) q.choice = { ...CHOICES[type], at: Math.floor(length / 2) };
   if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
   h.quest = q;
@@ -638,6 +646,12 @@ function completeQuest(h: HeroState, t: number) {
   gainGold(h, reward);
   const exp = Math.round((20 + h.level * 15) * (1 + (q.placeId !== undefined ? placeAttr(q.placeId, "EXPERIENCE_BONUS") : 0)));
   if (q.placeId !== undefined) setPlace(h, q.placeId);
+  // world: the quest brings political power to its Master and city; a dishonest choice harms the Master
+  if (q.placeId !== undefined) {
+    const power = questPower(h.level, q.placeId) * (q.choice?.picked === 0 ? -1 : 1);
+    (h.worldOutbox ??= []).push(q.personId !== undefined ? { kind: "power", personId: q.personId, amount: power } : { kind: "power", placeId: q.placeId, amount: power });
+    if (h.worldOutbox.length > 200) h.worldOutbox.splice(0, h.worldOutbox.length - 200);
+  }
   log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`);
   gainExp(h, exp, t);
   companionCoherence(h, 0.1);
