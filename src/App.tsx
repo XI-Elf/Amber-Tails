@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
+import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroDefense, HELP_COST, MAX_ENERGY, RACES, SLOTS,
@@ -65,10 +66,18 @@ function Auth() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState("");
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [website, setWebsite] = useState("");
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr(""); setBusy(true);
+    e.preventDefault(); setErr("");
+    if (mode === "up" && TURNSTILE_SITE_KEY && !captcha) { setErr("Пройди проверку «я не робот»"); return; }
+    setBusy(true);
     try {
-      if (mode === "up") await signUp(email, password);
+      if (mode === "up") {
+        try { await signUp(email, password, captcha, website); }
+        finally { setCaptchaKey((k) => k + 1); }
+      }
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw new Error(error.message === "Invalid login credentials" ? "Неверный email или пароль" : error.message);
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
@@ -79,7 +88,9 @@ function Auth() {
       <p className="muted">Герой живёт на сервере: прогресс идёт, даже когда вкладка закрыта.</p>
       <form onSubmit={submit} className="form">
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        <label>Пароль<input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "up" ? "new-password" : "current-password"} /></label>
+        <label>Пароль<input type="password" required minLength={mode === "up" ? 8 : 6} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "up" ? "new-password" : "current-password"} /></label>
+        <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        {mode === "up" && <Turnstile onToken={setCaptcha} resetKey={captchaKey} />}
         {err && <p className="err">{err}</p>}
         <button className="primary" disabled={busy}>{busy ? "…" : mode === "up" ? "Начать" : "Войти"}</button>
       </form>

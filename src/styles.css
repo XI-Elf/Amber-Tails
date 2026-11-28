@@ -85,3 +85,7 @@ input { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid 
 .cards li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
 .cards li.r2 b { color: var(--energy); } .cards li.r3 b { color: var(--foe); } .cards li.r4 b { color: var(--amber-ink); }
 .cards button { padding: 3px 10px; font-size: .82rem; }
+
+/* anti-bot: honeypot field is invisible to people, captcha widget */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.captcha { min-height: 65px; }
