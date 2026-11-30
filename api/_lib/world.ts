@@ -364,6 +364,7 @@ export function questDestination(from: number, rnd = Math.random): number {
 export type WorldAction =
   | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number }
   | { kind: "stability"; town?: string; placeId?: number; delta: number }
+  | { kind: "production"; town?: string; placeId?: number; delta: number }
   | { kind: "clan"; op: "create" | "points"; name?: string; abbr?: string; amount?: number }
   | { kind: "emissary"; emissaryId: number; action: "help" | "harm" };
 
@@ -379,4 +380,76 @@ export function worldSummary() {
       persons: personsOf(p.id).map((q) => ({ id: q.id, name: q.name[0], gender: q.gender, race: q.race, type: q.type, profession: professionName(q), power: Math.round(personFraction(q.id) * 1000) / 10 })),
     };
   });
+}
+
+// ---------- stage 2: politics and economy over time (game/places/attributes.py sync_size, tt_logic/politic_power) ----------
+export const POWER_PER_QUEST = 100; // tt_logic/politic_power/constants.py
+const POWER_HISTORY_HOURS = 6 * 7 * 24; // POWER_HISTORY_WEEKS = 6
+/** power fades to 1% over the history length (POWER_REDUCE_FRACTION per map sync = 1 game hour here) */
+export const POWER_REDUCE_FRACTION = Math.pow(0.01, 1 / POWER_HISTORY_HOURS);
+const HOUR = 3600 * 1000;
+const MAX_SYNC_HOURS = 24 * 7;
+/** tt_logic/politic_power/formulas.py: base_quest_power(rung), rung = hero level */
+export const baseQuestPower = (rung: number) => Math.ceil(POWER_PER_QUEST * (1 + Math.log2(Math.max(1, rung))));
+
+/** Hourly world step: goods grow by production, cities grow or shrink, power fades, effects expire. */
+export function syncWorld(w: WorldState, now: number): boolean {
+  if (!w.updatedAt) { w.updatedAt = now; return true; }
+  let hours = Math.floor((now - w.updatedAt) / HOUR);
+  if (hours <= 0) return false;
+  if (hours > MAX_SYNC_HOURS) { w.updatedAt = now - MAX_SYNC_HOURS * HOUR; hours = MAX_SYNC_HOURS; }
+  for (let i = 0; i < hours; i++) {
+    const prod = PLACES.map((p) => placeInfo(p.id, w).attrs.PRODUCTION);
+    for (const p of PLACES) {
+      let size = w.size[p.id] ?? p.size, goods = (w.goods[p.id] ?? 0) + prod[p.id];
+      if (goods >= C.PLACE_GOODS_TO_LEVEL) {
+        size += 1;
+        if (size <= C.PLACE_MAX_SIZE) goods = Math.floor(C.PLACE_GOODS_TO_LEVEL * C.PLACE_GOODS_AFTER_LEVEL_UP);
+        else { size = C.PLACE_MAX_SIZE; goods = C.PLACE_GOODS_TO_LEVEL; }
+      } else if (goods <= 0) {
+        size -= 1;
+        if (size > 0) goods = Math.floor(C.PLACE_GOODS_TO_LEVEL * C.PLACE_GOODS_AFTER_LEVEL_DOWN);
+        else { size = 1; goods = 0; }
+      }
+      w.size[p.id] = size; w.goods[p.id] = Math.floor(goods);
+    }
+    for (const k of Object.keys(w.personPower)) w.personPower[+k] *= POWER_REDUCE_FRACTION;
+    for (const k of Object.keys(w.placePower)) w.placePower[+k] *= POWER_REDUCE_FRACTION;
+    w.updatedAt += HOUR;
+    w.effects = w.effects.filter((e) => e.until > w.updatedAt);
+    if (w === current) { cache.clear(); baseCache.clear(); ownersCache = null; }
+  }
+  return true;
+}
+
+/** Apply one action from a hero's outbox to the shared world. Returns a diary-friendly text or null. */
+export function applyWorldAction(w: WorldState, a: WorldAction, now: number): void {
+  const pid = a.kind === "power" || a.kind === "stability" || a.kind === "production" ? (a.placeId ?? (a.town ? placeByName(a.town)?.id : undefined)) : undefined;
+  if (a.kind === "power") {
+    const amount = Number(a.amount) || 0;
+    if (a.personId !== undefined && PERSONS[a.personId]) {
+      w.personPower[a.personId] = (w.personPower[a.personId] || 0) + amount;
+      const place = PERSONS[a.personId].place;
+      w.placePower[place] = (w.placePower[place] || 0) + amount;
+    } else if (pid !== undefined && PLACES[pid]) w.placePower[pid] = (w.placePower[pid] || 0) + amount;
+  } else if (a.kind === "stability" && pid !== undefined && PLACES[pid]) {
+    // The Tale: GiveStability adds a temporary effect for PLACE_STANDARD_EFFECT_LENGTH days
+    w.effects.push({ place: pid, attr: "STABILITY", value: Number(a.delta) || 0, until: now + C.PLACE_STANDARD_EFFECT_LENGTH * 24 * HOUR, name: "Хранитель" });
+  }
+  else if (a.kind === "production" && pid !== undefined && PLACES[pid]) {
+    // The Tale: KeepersGoods card adds goods to the city's stock
+    w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
+  }
+  // clans and emissaries: stage 3
+  if (w === current) { cache.clear(); baseCache.clear(); ownersCache = null; }
+}
+
+/** Power a hero brings by finishing a quest for a city/person (quests/prototypes.py: base_quest_power × bonuses). */
+export function questPower(level: number, placeId: number) {
+  return Math.round(baseQuestPower(level) * (1 + placeAttr(placeId, "POLITIC_POWER_BONUS")));
+}
+/** A Master of the city the quest is for (random). */
+export function questPerson(placeId: number, rnd = Math.random): number {
+  const ps = PLACES[placeId].persons;
+  return ps[Math.floor(rnd() * ps.length)];
 }

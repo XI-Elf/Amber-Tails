@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { heroPlace, personById, placeAttr, placeByName, placeForm, PLACES, questDestination, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -110,7 +110,7 @@ export interface Quest {
   expBonus?: number; powerBonus?: number;
   target?: QuestTarget;
   /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
-  placeId?: number; speed?: number; danger?: number;
+  placeId?: number; speed?: number; danger?: number; personId?: number;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string }
@@ -134,6 +134,8 @@ export interface HeroState {
   mode: Mode; prevMode: Mode; modeTicks: number; town: string;
   /** world: city the hero is in or walked out of (see world.ts) */
   placeId?: number;
+  /** world: actions for the shared world, applied by the server after saving (see world.ts applyWorldAction) */
+  worldOutbox?: WorldAction[];
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -150,7 +152,6 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
-  worldOutbox?: WorldAction[];
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
     spent?: Record<string, number>; broken?: number };
   diary: DiaryEntry[];
@@ -950,10 +951,17 @@ export function newQuest(h: HeroState, t: number, target?: QuestTarget) {
   const length = Math.max(4, Math.round((Math.max(10, cells / Math.max(0.3, f.speed)) + h.level) * (type === "PILGRIMAGE" ? 2 : 1) * pathModifier(h, town)));
   const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
   const person = target?.personId !== undefined ? personById(target.personId) : undefined;
-  const title = target
+  let title = target
     ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${person ? `жителю ${town} по имени ${person.name[0]}` : `городу ${town}`}`
     : QUEST_TEXT[type]?.(h, mob, town) ?? QUEST_TYPES.find((x) => x[0] === type)![1];
-  const q: Quest = { type, title, length, progress: 0, reward, town, target,
+  // world: a Master of the destination city gives the quest (The Tale: quests are for persons and places)
+  let personId = target?.personId;
+  if (!target && type !== "HUNT" && type !== "PILGRIMAGE") {
+    personId = questPerson(dest, rnd);
+    const m = PERSONS[personId];
+    title += ` (по просьбе ${m.name[1] || m.name[0]})`;
+  }
+  const q: Quest = { type, title, length, progress: 0, reward, town, target, personId,
     placeId: dest, speed: dest === here ? 1 : f.speed, danger: dest === here ? 1 : f.danger };
   if (!target && CHOICES[type]) q.choice = { ...CHOICES[type], at: Math.floor(length / 2) };
   if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
@@ -985,9 +993,14 @@ function completeQuest(h: HeroState, t: number) {
   log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`, true);
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
-  if (q.target || q.powerBonus) {
-    const sign = q.target?.action === "harm" ? -1 : 1;
-    worldAct(h, { kind: "power", town: q.target?.town ?? q.town, placeId: q.target?.placeId, personId: q.target?.personId, amount: sign * (q.powerBonus || 0) });
+  // world: the quest brings political power (base_quest_power by level, city freedom, card bonus) to its Master and city;
+  // a harm target or a dishonest choice takes power away instead
+  if (q.placeId !== undefined || q.target || q.powerBonus) {
+    const sign = q.target?.action === "harm" || q.choice?.picked === 0 ? -1 : 1;
+    const placeId = q.target?.placeId ?? q.placeId;
+    const amount = sign * ((placeId !== undefined ? questPower(h.level, placeId) : 0) + (q.powerBonus || 0));
+    worldAct(h, { kind: "power", town: q.target?.town ?? q.town, placeId, personId: q.target?.personId ?? q.personId, amount });
+    if (h.worldOutbox!.length > 200) h.worldOutbox!.splice(0, h.worldOutbox!.length - 200);
   }
   if (rnd() < (BALANCE.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0) || q.type === "SEARCH_SMITH") {
     const a = rollArtifact(h, undefined, q.type === "SEARCH_SMITH" ? 2 : 0);
