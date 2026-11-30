@@ -7,8 +7,9 @@ import {
   type DiaryEntry, type HeroState,
 } from "../api/_lib/engine";
 import Lore from "./Lore";
+import World from "./World";
 
-type Tab = "hero" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "about";
+type Tab = "hero" | "world" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "about";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -32,7 +33,7 @@ export default function App() {
         </div>
         <nav className="tabs">
           {([
-            ["hero", "Герой"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
+            ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
             ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"], ["about", "О проекте"],
           ] as [Tab, string][]).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
@@ -42,6 +43,7 @@ export default function App() {
       </header>
       <main>
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
+        {tab === "world" && <World />}
         {tab === "mobs" && <Lore kind="mobs" />}
         {tab === "artifacts" && <Lore kind="artifacts" />}
         {tab === "companions" && <Lore kind="companions" />}
