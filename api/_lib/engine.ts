@@ -11,7 +11,8 @@ export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, 
 
 export const TICK_SEC = 15;
 export const MAX_CATCHUP_TICKS = Math.floor((3 * 24 * 3600) / TICK_SEC); // 3 days
-export const DIARY_LIMIT = 80;
+export const DIARY_LIMIT = 80; // journal: every recent entry (The Tale: MESSAGES_LOG_LENGTH)
+export const CHRONICLE_LIMIT = 500; // diary: important events only, kept much longer (The Tale: DIARY_LOG_LENGTH)
 export const HELP_COST = 30;
 export const MAX_ENERGY = 100;
 export const ENERGY_PER_TICK = 1 / 6; // +10 energy per 15 min
@@ -115,7 +116,10 @@ export interface Quest {
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string }
 /** Actions for the shared world (world.ts), applied by the server after the hero is saved; production = KeepersGoods */
 export type WorldAction = WorldActionBase | { kind: "production"; town?: string; placeId?: number; delta: number };
-export interface DiaryEntry { t: number; text: string; kind: DiaryKind }
+/** `from` is set on "away" summaries: the start of the period they cover. */
+export interface DiaryEntry { t: number; text: string; kind: DiaryKind; from?: number }
+/** Kinds that always go to the diary (chronicle); other kinds only when log() is called with important=true. */
+export const IMPORTANT_KINDS: ReadonlySet<DiaryKind> = new Set<DiaryKind>(["level", "death", "companion", "ability", "card", "collection", "away"]);
 
 export interface HeroState {
   v: 3;
@@ -150,6 +154,8 @@ export interface HeroState {
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
     spent?: Record<string, number>; broken?: number };
   diary: DiaryEntry[];
+  /** Important events (quests done, levels, gear, deaths, cards…), newest last. Shown as «Дневник» with dates. */
+  chronicle: DiaryEntry[];
 }
 
 export const TOWNS = PLACES.map((p) => p.name);
@@ -196,9 +202,14 @@ export const expToNext = (level: number) => Math.round(80 * level * level);
 export const gearPower = (h: HeroState) => h.equipment.reduce((s, a) => s + (a ? a.power : 0), 0);
 export const POTION_PRICE = 15;
 
-function log(h: HeroState, t: number, kind: DiaryKind, text: string, _important?: boolean) {
-  h.diary.push({ t, kind, text });
+function log(h: HeroState, t: number, kind: DiaryKind, text: string, important = IMPORTANT_KINDS.has(kind), from?: number) {
+  const e: DiaryEntry = from === undefined ? { t, kind, text } : { t, kind, text, from };
+  h.diary.push(e);
   if (h.diary.length > DIARY_LIMIT) h.diary.splice(0, h.diary.length - DIARY_LIMIT);
+  if (important) {
+    (h.chronicle ??= []).push(e);
+    if (h.chronicle.length > CHRONICLE_LIMIT) h.chronicle.splice(0, h.chronicle.length - CHRONICLE_LIMIT);
+  }
 }
 
 // ---------- habits (честь / миролюбие) ----------
@@ -375,7 +386,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
     prefs: defaultPrefs(race), nextSpending: "INSTANT_HEAL", lastReligion: 0, religionLeft: 0, resting: false,
     history: randomHistory(), clanId: null,
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 0, companionsLost: 0, cardsUsed: 0, spent: {}, broken: 0 },
-    diary: [],
+    diary: [], chronicle: [],
   };
   setPlace(h, randomPlace(rnd).id);
   h.prefs.place = h.town;
@@ -388,6 +399,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
 
 /** Bring older heroes to the current shape. */
 export function migrate(h: any): HeroState {
+  h.chronicle ??= (h.diary || []).filter((e: DiaryEntry) => IMPORTANT_KINDS.has(e.kind) || /выполнено!/.test(e.text));
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   if (h.v === 1 || h.v === undefined) {
     h.race ??= "HUMAN"; h.archetype ??= "NEUTRAL";
@@ -512,7 +524,7 @@ function tryEquip(h: HeroState, a: Artifact, t: number, how: string, force = fal
   if (!force && cur && h.prefs.favorite === a.slot) return false; // favourite item is never replaced
   h.equipment[a.slot] = a;
   if (cur && h.inventory.length < bagSize(h)) h.inventory.push({ name: cur.name, price: sellPrice(h, cur) });
-  log(h, t, "loot", `${h.name} ${how}: ${artifactLabel(a)} (${SLOTS[a.slot]}, сила ${a.power})${cur ? ` вместо «${cur.name}»` : ""}.`);
+  log(h, t, "loot", `${h.name} ${how}: ${artifactLabel(a)} (${SLOTS[a.slot]}, сила ${a.power})${cur ? ` вместо «${cur.name}»` : ""}.`, true);
   return true;
 }
 /** heroes.equipment_methods.sharp_artifact: +1 power (preferred slot first), max integrity −4% */
@@ -1551,20 +1563,34 @@ export function step(h: HeroState, t: number) {
   }
 }
 
+/** "14 ч 5 мин", "2 сут 3 ч", "25 мин". */
+export function durationText(sec: number) {
+  const d = Math.floor(sec / 86400), hr = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  if (d) return `${d} сут${hr ? ` ${hr} ч` : ""}`;
+  if (hr) return `${hr} ч${m ? ` ${m} мин` : ""}`;
+  return `${m} мин`;
+}
+
 export function advance(h: HeroState, lastTick: number, now: number): number {
   let ticks = Math.floor((now - lastTick) / (TICK_SEC * 1000));
   if (ticks <= 0) return lastTick;
   let start = lastTick;
   if (ticks > MAX_CATCHUP_TICKS) { start = now - MAX_CATCHUP_TICKS * TICK_SEC * 1000; ticks = MAX_CATCHUP_TICKS; }
-  const before = { ...h.stats, level: h.level, coll: h.collection.length };
+  const capped = start > lastTick;
+  const before = { ...h.stats, level: h.level, coll: h.collection.length, gear: gearPower(h), cards: h.cards.length + h.stats.cardsUsed, companion: h.companion?.name };
   for (let i = 1; i <= ticks; i++) step(h, start + i * TICK_SEC * 1000);
   if (ticks >= 40) {
-    const hours = ((ticks * TICK_SEC) / 3600).toFixed(1);
-    const parts = [`побед: ${h.stats.kills - before.kills}`, `заданий: ${h.stats.quests - before.quests}`, `золота добыто: ${h.stats.goldEarned - before.goldEarned}`];
-    if (h.level > before.level) parts.push(`уровней: +${h.level - before.level}`);
+    const n = (x: number) => x.toLocaleString("ru-RU");
+    const parts = [`побед: ${n(h.stats.kills - before.kills)}`, `заданий: ${n(h.stats.quests - before.quests)}`, `золота добыто: ${n(h.stats.goldEarned - before.goldEarned)}`];
+    if (h.level > before.level) parts.push(`уровень: ${before.level} → ${h.level}`);
+    if (gearPower(h) > before.gear) parts.push(`сила снаряжения: ${before.gear} → ${gearPower(h)}`);
     if (h.stats.deaths > before.deaths) parts.push(`смертей: ${h.stats.deaths - before.deaths}`);
     if (h.collection.length > before.coll) parts.push(`страниц коллекции: +${h.collection.length - before.coll}`);
-    log(h, now, "away", `Пока Янтарный дух дремал (${hours} ч): ${parts.join(", ")}.`);
+    const newCards = h.cards.length + h.stats.cardsUsed - before.cards;
+    if (newCards > 0) parts.push(`новых карт: ${newCards}`);
+    if (h.companion?.name !== before.companion) parts.push(h.companion ? `новый спутник: ${h.companion.name}` : `спутник ${before.companion} ушёл`);
+    const span = capped ? `больше 3 суток; герой прожил последние 3 из них` : durationText(ticks * TICK_SEC);
+    log(h, now, "away", `Пока Янтарный дух дремал (${span}): ${parts.join(", ")}.`, true, lastTick);
   }
   return start + ticks * TICK_SEC * 1000;
 }
