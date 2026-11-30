@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cardTextByTitle } from "./cardText";
 
 type Entry = Record<string, string> & { name: string; text: string; author: string; url: string };
 const TITLES = { mobs: "Бестиарий", artifacts: "Артефакты", companions: "Спутники", abilities: "Способности", cards: "Карты Хранителя", collection: "Коллекция" } as const;
@@ -58,6 +59,7 @@ function meta(kind: string, e: Entry) {
 function extra(kind: string, e: Entry) {
   if (kind === "mobs") return <p className="small"><b>Добыча:</b> {e.loot || "—"} · <b>Архетип:</b> {e.archetype}</p>;
   if (kind === "artifacts") return <p className="small"><b>Сила:</b> {e.power} · <b>Выпадает с:</b> {e.mobs || "—"}</p>;
+  if (kind === "cards") { const c = cardTextByTitle(e.name); return c && <p className="small">{c.text}{c.when && <span className="muted"> ({c.when})</span>}</p>; }
   if (kind !== "companions") return null;
   return <p className="small"><b>Здоровье:</b> {e.health} · <b>Способности:</b> {e.abilities}</p>;
 }
