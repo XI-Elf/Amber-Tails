@@ -85,3 +85,12 @@ input { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid 
 .cards li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
 .cards li.r2 b { color: var(--energy); } .cards li.r3 b { color: var(--foe); } .cards li.r4 b { color: var(--amber-ink); }
 .cards button { padding: 3px 10px; font-size: .82rem; }
+
+/* world map */
+.world-map { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+.world-map svg { display: block; width: 100%; height: auto; }
+.city h3 { margin: 12px 0 4px; }
+.attrs { border-collapse: collapse; font-size: .88rem; }
+.attrs td { padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
+.attrs td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.persons { padding-left: 18px; margin: 4px 0; }

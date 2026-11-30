@@ -6,6 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
+import { heroPlace, placeAttr, placeById, placeForm, PLACES, questDestination, randomPlace, route, routeFactors } from "./world.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -36,6 +37,8 @@ export interface QuestChoice { habit: "honor" | "peace"; options: [string, strin
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice; huntMob?: string; huntLeft?: number;
+  /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
+  placeId?: number; speed?: number; danger?: number;
 }
 export interface DiaryEntry { t: number; text: string; kind: DiaryKind }
 
@@ -50,6 +53,8 @@ export interface HeroState {
   equipment: (Artifact | null)[];
   potions: number; inventory: Item[];
   mode: Mode; prevMode: Mode; modeTicks: number; town: string;
+  /** world: city the hero is in or walked out of (see world.ts) */
+  placeId?: number;
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -58,7 +63,9 @@ export interface HeroState {
   diary: DiaryEntry[];
 }
 
-export const TOWNS = ["Смолград", "Янтарная Гавань", "Медовый Брод", "Каменный Улей", "Тихоречье", "Сосновый Вал"];
+export const TOWNS = PLACES.map((p) => p.name);
+/** world hook: put the hero into a city */
+function setPlace(h: HeroState, id: number) { h.placeId = id; h.town = PLACES[id].name; }
 
 // ---------- helpers ----------
 const rnd = () => Math.random();
@@ -245,12 +252,13 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 1, inventory: [],
-    mode: "town", prevMode: "town", modeTicks: 0, town: pick(TOWNS),
+    mode: "town", prevMode: "town", modeTicks: 0, town: "",
     quest: null, monster: null, heroFx: emptyFx(), companion: null, companionWait: 0,
     cards: [], cardTicks: 0, collection: [],
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 0, companionsLost: 0, cardsUsed: 0 },
     diary: [],
   };
+  setPlace(h, randomPlace(rnd).id);
   const raceName = RACES.find((r) => r[0] === race)![1];
   log(h, now, "town", `${h.name}, ${raceName} родом из города ${h.town}, ${v(h, "проснулся", "проснулась")} с чувством, что пора совершить что-нибудь великое.`);
   h.cards.push(drawCard());
@@ -259,7 +267,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
 
 /** Bring v1 heroes to v2 shape. */
 export function migrate(h: any): HeroState {
-  if (h.v === 2) return h;
+  if (h.v === 2) { if (h.placeId === undefined) setPlace(h, heroPlace(h).id); return h; }
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   h.v = 2;
   h.race ??= "HUMAN"; h.archetype ??= "NEUTRAL";
@@ -275,6 +283,7 @@ export function migrate(h: any): HeroState {
   if (h.monster && !h.monster.fx) { h.monster.fx = emptyFx(); h.monster.abilities = { HIT: 1 }; }
   if (h.quest && !h.quest.type) h.quest.type = "DELIVERY";
   delete h.invCap;
+  if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   return h as HeroState;
 }
 
@@ -576,26 +585,34 @@ const CHOICES: Record<string, { habit: "honor" | "peace"; options: [string, stri
   COLLECT_DEBT: { habit: "peace", options: ["выбить долг силой", "договориться миром"] },
 };
 const QUEST_TEXT: Record<string, (h: HeroState, mob: string) => string> = {
-  SPYING: () => `Шпионаж: разузнать, что замышляют в городе ${pick(TOWNS)}`,
+  SPYING: (h) => `Шпионаж: разузнать, что замышляют в городе ${destName(h)}`,
   HUNT: (_h, mob) => `Охота: добыть трёх существ «${mob}»`,
   HOMETOWN: () => "Посетить родной город и навестить старых друзей",
   SEARCH_SMITH: () => "Найти кузнеца и привести снаряжение в порядок",
-  DELIVERY: () => `Доставка: отнести посылку в город ${pick(TOWNS)}`,
-  CARAVAN: () => `Караван: сопроводить обоз до города ${pick(TOWNS)}`,
+  DELIVERY: (h) => `Доставка: отнести посылку в город ${destName(h)}`,
+  CARAVAN: (h) => `Караван: сопроводить обоз до города ${destName(h)}`,
   COLLECT_DEBT: () => "Вернуть долг у нерадивого должника",
   HELP_FRIEND: () => "Помочь соратнику в его делах",
   INTERFERE_ENEMY: () => "Навредить давнему противнику",
   HELP: () => "Помочь горожанам с их бедой",
   PILGRIMAGE: () => "Паломничество к святым местам",
 };
+let questDest = 0;
+const destName = (_h: HeroState) => PLACES[questDest].name;
 function newQuest(h: HeroState, t: number) {
   const types = QUEST_TYPES.map((q) => q[0]);
   const selfish = nb(h, "SELFISH", "MULTIPLIER", 0);
   const type = weighted(types, (q) => q === "PILGRIMAGE" ? 0.4 : q === "HOMETOWN" ? 1 + selfish * 2 : q === "HUNT" && h.level < 3 ? 0 : 1)!;
   const mob = MOBS[pick(MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level))][0];
-  const length = Math.round((rint(12, 20) + h.level * 2) * (type === "PILGRIMAGE" ? 2 : 1));
+  // world: the quest leads to a real city along roads; length, speed and danger come from the route
+  const here = heroPlace(h).id;
+  questDest = type === "HOMETOWN" || type === "HUNT" || type === "SEARCH_SMITH" ? here : questDestination(here, rnd);
+  const f = routeFactors(route(here, questDest));
+  const cells = questDest === here ? rint(12, 20) : f.length;
+  const length = Math.round((Math.max(10, cells / Math.max(0.3, f.speed)) + h.level) * (type === "PILGRIMAGE" ? 2 : 1));
   const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
-  const q: Quest = { type, title: QUEST_TEXT[type]?.(h, mob) ?? QUEST_TYPES.find((x) => x[0] === type)![1], length, progress: 0, reward };
+  const q: Quest = { type, title: QUEST_TEXT[type]?.(h, mob) ?? QUEST_TYPES.find((x) => x[0] === type)![1], length, progress: 0, reward,
+    placeId: questDest, speed: questDest === here ? 1 : f.speed, danger: questDest === here ? 1 : f.danger };
   if (CHOICES[type]) q.choice = { ...CHOICES[type], at: Math.floor(length / 2) };
   if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
   h.quest = q;
@@ -619,7 +636,8 @@ function completeQuest(h: HeroState, t: number) {
   h.stats.quests += 1;
   let reward = q.reward;
   gainGold(h, reward);
-  const exp = 20 + h.level * 15;
+  const exp = Math.round((20 + h.level * 15) * (1 + (q.placeId !== undefined ? placeAttr(q.placeId, "EXPERIENCE_BONUS") : 0)));
+  if (q.placeId !== undefined) setPlace(h, q.placeId);
   log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`);
   gainExp(h, exp, t);
   companionCoherence(h, 0.1);
@@ -634,8 +652,18 @@ function completeQuest(h: HeroState, t: number) {
 
 // ---------- town ----------
 function enterTown(h: HeroState, t: number) {
-  h.mode = "town"; h.modeTicks = 0; h.quest = null; h.town = pick(TOWNS);
+  h.mode = "town"; h.modeTicks = 0; h.quest = null;
+  const place = heroPlace(h);
+  setPlace(h, place.id);
   log(h, t, "town", `${h.name} ${v(h, "добрался", "добралась")} до города ${h.town}.`);
+  enterTownEffects(h, t, place.id);
+}
+/** world hook: city attributes on entering — tax, healing of a resort (game/places: TAX, HERO_REGEN_CHANCE, COMPANION_REGEN_CHANCE) */
+function enterTownEffects(h: HeroState, t: number, id: number) {
+  const tax = Math.floor(h.gold * placeAttr(id, "TAX"));
+  if (tax > 0) { h.gold -= tax; log(h, t, "town", `В городе ${h.town} действует пошлина: ${h.name} ${v(h, "отдал", "отдала")} ${tax} зол.`); }
+  if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", `Целебный воздух ${placeForm(id, 1)} затянул все раны.`); }
+  if (h.companion && rnd() < placeAttr(id, "COMPANION_REGEN_CHANCE")) healCompanion(h, Math.round(h.companion.maxHp * 0.25));
 }
 function companionInTown(h: HeroState, t: number) {
   const c = h.companion;
@@ -657,7 +685,7 @@ function companionInTown(h: HeroState, t: number) {
 function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
-      const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1);
+      const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
       log(h, t, "town", `${h.name} ${v(h, "продал", "продала")} добычу (${h.inventory.length} шт.) за ${sum} зол.`);
       gainGold(h, sum);
@@ -666,7 +694,7 @@ function tickTown(h: HeroState, t: number) {
     companionInTown(h, t);
   }
   if (h.modeTicks === 1) {
-    const price = artifactPrice(h);
+    const price = Math.max(1, Math.round(artifactPrice(h) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
     const dandy = nb(h, "DANDY", "PRIORITY_MULTIPLIER", 1);
     if (h.gold >= price + POTION_PRICE * 2 / dandy) {
       let slot = h.equipment.findIndex((a) => !a);
@@ -712,7 +740,7 @@ function encounterChance(h: HeroState, base: number) {
 }
 function travelEvents(h: HeroState, t: number) {
   const r = rnd();
-  if (r < encounterChance(h, 0.15)) { startFight(h, t); return; }
+  if (r < encounterChance(h, 0.15 * (h.quest?.danger ?? 1))) { startFight(h, t); return; }
   if (r < 0.27) log(h, t, "flavor", flavor(h));
   else if (r < 0.34) findLoot(h, t);
   if (rnd() < 2 / TICKS_PER_DAY * 4) findCollectionItem(h, t);
@@ -727,7 +755,7 @@ function tickTravel(h: HeroState, t: number) {
     return;
   }
   if (q.type !== "HUNT") {
-    let step = moveSpeed(h);
+    let step = moveSpeed(h) * (q.speed ?? 1);
     if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
       step += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
     }
@@ -762,7 +790,7 @@ function tickDead(h: HeroState, t: number) {
   if (h.modeTicks <= 0) revive(h, t, `${h.name} ${v(h, "очнулся", "очнулась")} в храме. Жизнь продолжается!`);
 }
 function revive(h: HeroState, t: number, text: string) {
-  h.hp = Math.ceil(h.maxHp * 0.5); h.mode = "town"; h.modeTicks = 0; h.town = pick(TOWNS);
+  h.hp = Math.ceil(h.maxHp * 0.5); h.mode = "town"; h.modeTicks = 0; setPlace(h, heroPlace(h).id);
   log(h, t, "town", text);
 }
 
