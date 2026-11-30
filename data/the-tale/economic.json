@@ -1,0 +1,602 @@
+{
+ "PROFESSION_TO_RACE": {
+  "BLACKSMITH": {
+   "HUMAN": 0.4,
+   "ELF": 0.6000000000000001,
+   "ORC": 0.6000000000000001,
+   "GOBLIN": 0.28,
+   "DWARF": 1.12
+  },
+  "FISHERMAN": {
+   "HUMAN": 0.4,
+   "ELF": 0.18,
+   "ORC": 1.02,
+   "GOBLIN": 0.42,
+   "DWARF": 0.84
+  },
+  "TAILOR": {
+   "HUMAN": 0.47,
+   "ELF": 0.5700000000000001,
+   "ORC": 0.61,
+   "GOBLIN": 0.32,
+   "DWARF": 1.02
+  },
+  "CARPENTER": {
+   "HUMAN": 0.4,
+   "ELF": 0.6000000000000001,
+   "ORC": 0.6000000000000001,
+   "GOBLIN": 0.28,
+   "DWARF": 1.12
+  },
+  "HUNTER": {
+   "HUMAN": 0.4,
+   "ELF": 0.12,
+   "ORC": 1.08,
+   "GOBLIN": 0.48,
+   "DWARF": 0.76
+  },
+  "WARDEN": {
+   "HUMAN": 0.96,
+   "ELF": 0.42,
+   "ORC": 0.62,
+   "GOBLIN": 0.38,
+   "DWARF": 0.52
+  },
+  "MERCHANT": {
+   "HUMAN": 0.61,
+   "ELF": 0.51,
+   "ORC": 0.63,
+   "GOBLIN": 1.1,
+   "DWARF": 0.12
+  },
+  "INNKEEPER": {
+   "HUMAN": 0.93,
+   "ELF": 0.39,
+   "ORC": 0.79,
+   "GOBLIN": 0.6000000000000001,
+   "DWARF": 0.46
+  },
+  "ROGUE": {
+   "HUMAN": 0.54,
+   "ELF": 1.02,
+   "ORC": 0.14,
+   "GOBLIN": 0.56,
+   "DWARF": 0.56
+  },
+  "FARMER": {
+   "HUMAN": 0.4,
+   "ELF": 0.30000000000000004,
+   "ORC": 0.9,
+   "GOBLIN": 0.30000000000000004,
+   "DWARF": 1.0
+  },
+  "MINER": {
+   "HUMAN": 0.4,
+   "ELF": 0.6000000000000001,
+   "ORC": 0.6000000000000001,
+   "GOBLIN": 0.28,
+   "DWARF": 1.12
+  },
+  "PRIEST": {
+   "HUMAN": 0.96,
+   "ELF": 0.48,
+   "ORC": 0.56,
+   "GOBLIN": 0.44,
+   "DWARF": 0.44
+  },
+  "PHYSICIAN": {
+   "HUMAN": 0.54,
+   "ELF": 0.48,
+   "ORC": 0.68,
+   "GOBLIN": 1.12,
+   "DWARF": 0.14
+  },
+  "ALCHEMIST": {
+   "HUMAN": 0.4,
+   "ELF": 0.96,
+   "ORC": 0.24,
+   "GOBLIN": 0.92,
+   "DWARF": 0.36
+  },
+  "EXECUTIONER": {
+   "HUMAN": 1.03,
+   "ELF": 0.39,
+   "ORC": 0.63,
+   "GOBLIN": 0.42,
+   "DWARF": 0.42
+  },
+  "MAGICIAN": {
+   "HUMAN": 0.54,
+   "ELF": 1.02,
+   "ORC": 0.14,
+   "GOBLIN": 0.56,
+   "DWARF": 0.56
+  },
+  "USURER": {
+   "HUMAN": 0.75,
+   "ELF": 0.45000000000000007,
+   "ORC": 0.6500000000000001,
+   "GOBLIN": 0.8999999999999999,
+   "DWARF": 0.2
+  },
+  "CLERK": {
+   "HUMAN": 0.8200000000000002,
+   "ELF": 0.42000000000000004,
+   "ORC": 0.6600000000000001,
+   "GOBLIN": 0.5,
+   "DWARF": 0.5
+  },
+  "MAGOMECHANIC": {
+   "HUMAN": 0.4000000000000001,
+   "ELF": 0.78,
+   "ORC": 0.4200000000000001,
+   "GOBLIN": 0.74,
+   "DWARF": 0.6000000000000001
+  },
+  "BARD": {
+   "HUMAN": 0.89,
+   "ELF": 0.5700000000000001,
+   "ORC": 0.49,
+   "GOBLIN": 0.46,
+   "DWARF": 0.46
+  },
+  "TAMER": {
+   "HUMAN": 0.4,
+   "ELF": 0.24,
+   "ORC": 0.96,
+   "GOBLIN": 0.62,
+   "DWARF": 0.62
+  },
+  "HERDSMAN": {
+   "HUMAN": 0.4,
+   "ELF": 0.12,
+   "ORC": 1.08,
+   "GOBLIN": 0.48,
+   "DWARF": 0.76
+  }
+ },
+ "PROFESSION_TO_ECONOMIC": {
+  "BLACKSMITH": {
+   "PRODUCTION": 3.0,
+   "SAFETY": 0.5,
+   "TRANSPORT": 0.5,
+   "FREEDOM": -1.0,
+   "CULTURE": -0.5,
+   "STABILITY": 0.5
+  },
+  "FISHERMAN": {
+   "PRODUCTION": 1.5,
+   "SAFETY": 0.0,
+   "TRANSPORT": 0.5,
+   "FREEDOM": 0.5,
+   "CULTURE": 0.5,
+   "STABILITY": 0.0
+  },
+  "TAILOR": {
+   "PRODUCTION": 1.5,
+   "SAFETY": 0.0,
+   "TRANSPORT": 0.0,
+   "FREEDOM": 1.0,
+   "CULTURE": 0.5,
+   "STABILITY": 0.0
+  },
+  "CARPENTER": {
+   "PRODUCTION": 2.0,
+   "SAFETY": 0.5,
+   "TRANSPORT": 0.5,
+   "FREEDOM": 0.0,
+   "CULTURE": 0.0,
+   "STABILITY": 0.0
+  },
+  "HUNTER": {
+   "PRODUCTION": 1.0,
+   "SAFETY": 1.5,
+   "TRANSPORT": -0.5,
+   "FREEDOM": 2.5,
+   "CULTURE": -0.5,
+   "STABILITY": -1.0
+  },
+  "WARDEN": {
+   "PRODUCTION": -1.0,
+   "SAFETY": 3.0,
+   "TRANSPORT": 1.5,
+   "FREEDOM": -1.5,
+   "CULTURE": -2.0,
+   "STABILITY": 3.0
+  },
+  "MERCHANT": {
+   "PRODUCTION": 1.0,
+   "SAFETY": 0.0,
+   "TRANSPORT": 1.0,
+   "FREEDOM": 1.5,
+   "CULTURE": -0.5,
+   "STABILITY": 0.0
+  },
+  "INNKEEPER": {
+   "PRODUCTION": -2.0,
+   "SAFETY": -1.5,
+   "TRANSPORT": 2.5,
+   "FREEDOM": 3.0,
+   "CULTURE": 2.5,
+   "STABILITY": -1.5
+  },
+  "ROGUE": {
+   "PRODUCTION": 0.0,
+   "SAFETY": -2.0,
+   "TRANSPORT": 1.5,
+   "FREEDOM": 2.5,
+   "CULTURE": 2.5,
+   "STABILITY": -1.5
+  },
+  "FARMER": {
+   "PRODUCTION": 2.0,
+   "SAFETY": 0.0,
+   "TRANSPORT": 0.0,
+   "FREEDOM": 1.0,
+   "CULTURE": 0.0,
+   "STABILITY": 0.0
+  },
+  "MINER": {
+   "PRODUCTION": 2.0,
+   "SAFETY": 0.5,
+   "TRANSPORT": 0.5,
+   "FREEDOM": 1.0,
+   "CULTURE": -1.0,
+   "STABILITY": 0.0
+  },
+  "PRIEST": {
+   "PRODUCTION": 0.0,
+   "SAFETY": 1.5,
+   "TRANSPORT": 0.0,
+   "FREEDOM": -3.0,
+   "CULTURE": 1.5,
+   "STABILITY": 3.0
+  },
+  "PHYSICIAN": {
+   "PRODUCTION": 0.0,
+   "SAFETY": 0.5,
+   "TRANSPORT": -0.5,
+   "FREEDOM": 1.5,
+   "CULTURE": 0.5,
+   "STABILITY": 1.0
+  },
+  "ALCHEMIST": {
+   "PRODUCTION": 1.5,
+   "SAFETY": 1.0,
+   "TRANSPORT": 0.0,
+   "FREEDOM": 2.0,
+   "CULTURE": 0.0,
+   "STABILITY": -1.5
+  },
+  "EXECUTIONER": {
+   "PRODUCTION": -0.5,
+   "SAFETY": 2.5,
+   "TRANSPORT": 0.0,
+   "FREEDOM": -3.0,
+   "CULTURE": 1.0,
+   "STABILITY": 3.0
+  },
+  "MAGICIAN": {
+   "PRODUCTION": 1.0,
+   "SAFETY": 1.5,
+   "TRANSPORT": 0.5,
+   "FREEDOM": 2.0,
+   "CULTURE": 1.0,
+   "STABILITY": -3.0
+  },
+  "USURER": {
+   "PRODUCTION": 0.5,
+   "SAFETY": 0.0,
+   "TRANSPORT": 0.0,
+   "FREEDOM": 1.0,
+   "CULTURE": -1.0,
+   "STABILITY": 2.5
+  },
+  "CLERK": {
+   "PRODUCTION": 0.5,
+   "SAFETY": 1.0,
+   "TRANSPORT": 1.0,
+   "FREEDOM": -1.5,
+   "CULTURE": 0.0,
+   "STABILITY": 2.0
+  },
+  "MAGOMECHANIC": {
+   "PRODUCTION": 1.5,
+   "SAFETY": 1.0,
+   "TRANSPORT": 1.0,
+   "FREEDOM": 1.0,
+   "CULTURE": 0.0,
+   "STABILITY": -1.5
+  },
+  "BARD": {
+   "PRODUCTION": -2.0,
+   "SAFETY": -1.0,
+   "TRANSPORT": 2.0,
+   "FREEDOM": 3.0,
+   "CULTURE": 3.0,
+   "STABILITY": -2.0
+  },
+  "TAMER": {
+   "PRODUCTION": 0.5,
+   "SAFETY": 1.0,
+   "TRANSPORT": 3.0,
+   "FREEDOM": -2.5,
+   "CULTURE": 1.0,
+   "STABILITY": 0.0
+  },
+  "HERDSMAN": {
+   "PRODUCTION": 1.5,
+   "SAFETY": -0.5,
+   "TRANSPORT": 2.0,
+   "FREEDOM": 1.5,
+   "CULTURE": -1.0,
+   "STABILITY": -0.5
+  }
+ },
+ "PROFESSION_TO_SPECIALIZATIONS": {
+  "BLACKSMITH": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 3.0,
+   "FORT": 2.0,
+   "POLITICAL_CENTER": -1.0,
+   "POLIC": 2.0,
+   "RESORT": -1.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": 1.0,
+   "HOLY_CITY": 0.0,
+   "NONE": 0.0
+  },
+  "FISHERMAN": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": 0.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 1.0,
+   "TRANSPORT_NODE": 0.0,
+   "OUTLAWS": 2.0,
+   "HOLY_CITY": 1.0,
+   "NONE": 0.0
+  },
+  "TAILOR": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 3.0,
+   "FORT": 0.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 0.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": 1.0,
+   "HOLY_CITY": 1.0,
+   "NONE": 0.0
+  },
+  "CARPENTER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 3.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": -1.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": 1.0,
+   "HOLY_CITY": 0.0,
+   "NONE": 0.0
+  },
+  "HUNTER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 2.0,
+   "POLITICAL_CENTER": 1.0,
+   "POLIC": 2.0,
+   "RESORT": 1.0,
+   "TRANSPORT_NODE": 0.0,
+   "OUTLAWS": 2.0,
+   "HOLY_CITY": -1.0,
+   "NONE": 0.0
+  },
+  "WARDEN": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 3.0,
+   "POLITICAL_CENTER": 2.0,
+   "POLIC": 2.0,
+   "RESORT": 1.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": -3.0,
+   "HOLY_CITY": 1.0,
+   "NONE": 0.0
+  },
+  "MERCHANT": {
+   "TRADE_CENTER": 3.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": -3.0,
+   "POLITICAL_CENTER": 2.0,
+   "POLIC": 3.0,
+   "RESORT": 1.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": -2.0,
+   "HOLY_CITY": 1.0,
+   "NONE": 0.0
+  },
+  "INNKEEPER": {
+   "TRADE_CENTER": 2.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": -2.0,
+   "POLITICAL_CENTER": 2.0,
+   "POLIC": 2.0,
+   "RESORT": 2.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": 2.0,
+   "HOLY_CITY": -1.0,
+   "NONE": 0.0
+  },
+  "ROGUE": {
+   "TRADE_CENTER": 0.0,
+   "CRAFT_CENTER": 0.0,
+   "FORT": -1.0,
+   "POLITICAL_CENTER": 3.0,
+   "POLIC": 1.0,
+   "RESORT": 0.0,
+   "TRANSPORT_NODE": 0.0,
+   "OUTLAWS": 3.0,
+   "HOLY_CITY": 3.0,
+   "NONE": 0.0
+  },
+  "FARMER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": 0.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 2.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": -1.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  },
+  "MINER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 3.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": -2.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": 0.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  },
+  "PRIEST": {
+   "TRADE_CENTER": 2.0,
+   "CRAFT_CENTER": 0.0,
+   "FORT": 2.0,
+   "POLITICAL_CENTER": 3.0,
+   "POLIC": -2.0,
+   "RESORT": 2.0,
+   "TRANSPORT_NODE": 0.0,
+   "OUTLAWS": -1.0,
+   "HOLY_CITY": 3.0,
+   "NONE": 0.0
+  },
+  "PHYSICIAN": {
+   "TRADE_CENTER": 0.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 2.0,
+   "POLITICAL_CENTER": 1.0,
+   "POLIC": 2.0,
+   "RESORT": 3.0,
+   "TRANSPORT_NODE": 0.0,
+   "OUTLAWS": -2.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  },
+  "ALCHEMIST": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 2.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": 1.0,
+   "HOLY_CITY": -1.0,
+   "NONE": 0.0
+  },
+  "EXECUTIONER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 3.0,
+   "POLITICAL_CENTER": 2.0,
+   "POLIC": 2.0,
+   "RESORT": -1.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": -2.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  },
+  "MAGICIAN": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 3.0,
+   "RESORT": 3.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": 2.0,
+   "HOLY_CITY": -3.0,
+   "NONE": 0.0
+  },
+  "USURER": {
+   "TRADE_CENTER": 3.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": -3.0,
+   "POLITICAL_CENTER": 3.0,
+   "POLIC": 1.0,
+   "RESORT": 0.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": 0.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  },
+  "CLERK": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 1.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 2.0,
+   "POLIC": 2.0,
+   "RESORT": 1.0,
+   "TRANSPORT_NODE": 1.0,
+   "OUTLAWS": -1.0,
+   "HOLY_CITY": 1.0,
+   "NONE": 0.0
+  },
+  "MAGOMECHANIC": {
+   "TRADE_CENTER": 2.0,
+   "CRAFT_CENTER": 3.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 0.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": 1.0,
+   "HOLY_CITY": -2.0,
+   "NONE": 0.0
+  },
+  "BARD": {
+   "TRADE_CENTER": 2.0,
+   "CRAFT_CENTER": -1.0,
+   "FORT": -2.0,
+   "POLITICAL_CENTER": 3.0,
+   "POLIC": 2.0,
+   "RESORT": 2.0,
+   "TRANSPORT_NODE": 3.0,
+   "OUTLAWS": 3.0,
+   "HOLY_CITY": -3.0,
+   "NONE": 0.0
+  },
+  "TAMER": {
+   "TRADE_CENTER": 1.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": 1.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": 0.0,
+   "TRANSPORT_NODE": 3.0,
+   "OUTLAWS": 0.0,
+   "HOLY_CITY": 0.0,
+   "NONE": 0.0
+  },
+  "HERDSMAN": {
+   "TRADE_CENTER": 2.0,
+   "CRAFT_CENTER": 2.0,
+   "FORT": 0.0,
+   "POLITICAL_CENTER": 0.0,
+   "POLIC": 2.0,
+   "RESORT": -3.0,
+   "TRANSPORT_NODE": 2.0,
+   "OUTLAWS": 2.0,
+   "HOLY_CITY": 2.0,
+   "NONE": 0.0
+  }
+ }
+}

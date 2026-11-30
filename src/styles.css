@@ -85,6 +85,55 @@ input { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid 
 .cards li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
 .cards li.r2 b { color: var(--energy); } .cards li.r3 b { color: var(--foe); } .cards li.r4 b { color: var(--amber-ink); }
 .cards button { padding: 3px 10px; font-size: .82rem; }
+/* diary / journal */
+.diary-tabs { display: flex; gap: 4px; margin-top: 1rem; }
+.diary-tabs button { font-family: Lora, Georgia, serif; font-weight: 600; }
+.diary-tabs button.on { background: var(--amber); border-color: var(--amber); color: #1d1206; }
+.diary-tabs button.on .muted { color: #4a3210; }
+.diary-hint { margin: 6px 0; }
+.chips-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+button.chip { border: 1px solid transparent; cursor: pointer; color: var(--ink); }
+button.chip.on { background: var(--amber); color: #1d1206; }
+.diary li.day { display: block; position: sticky; top: 0; z-index: 1; background: var(--surface); font: 600 .8rem Lora, Georgia, serif; color: var(--amber-ink); padding: 8px 0 4px; border-bottom: 1px solid var(--amber); }
+.diary .k-loot span, .diary .k-collection span { color: var(--amber-ink); }
+.diary .k-companion span { color: var(--foe); }
+/* away panel */
+.away-panel { grid-column: 1 / -1; border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+.away-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+.away-head h3 { margin: 0; font-size: 1.15rem; }
+.away-sum { font-weight: 600; margin: 8px 0; }
+.away-panel .diary { max-height: 40vh; margin-bottom: 10px; }
+/* tap-to-explain chips and rows */
+.explain-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.explain-chips .chip { padding: 2px 10px; }
+.explain-list { display: grid; }
+.explain-list .row { display: flex; justify-content: space-between; gap: 8px; text-align: left; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: none; padding: 4px 0; font-size: .88rem; }
+.explain-list .row.on { color: var(--amber-ink); font-weight: 600; }
+.explain-desc { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.card-desc { margin: 2px 0 0; }
+.cards li > div { min-width: 0; }
+/* top, account */
+.wide { max-width: 720px; }
+.top-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.top-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: .8rem; border-bottom: 1px solid var(--line); padding: 4px 6px; }
+.top-table td { padding: 6px; border-bottom: 1px solid var(--line); }
+.top-table th:nth-child(n+3), .top-table td:nth-child(n+3) { text-align: right; }
+.top-table td.hl { font-weight: 700; color: var(--amber-ink); }
+@media (max-width: 480px) { .top-table { font-size: .85rem; } .top-table th, .top-table td { padding: 5px 3px; } }
+.ok { color: var(--energy); }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+button.danger { background: transparent; border-color: var(--err); color: var(--err); font-weight: 600; padding: 10px 16px; }
+.danger-title { color: var(--err); margin-top: 1.5rem; }
+.recovery { margin-bottom: 16px; border-color: var(--amber); }
+
+/* world map */
+.world-map { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+.world-map svg { display: block; width: 100%; height: auto; }
+.city h3 { margin: 12px 0 4px; }
+.attrs { border-collapse: collapse; font-size: .88rem; }
+.attrs td { padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
+.attrs td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.persons { padding-left: 18px; margin: 4px 0; }
 
 /* anti-bot: honeypot field is invisible to people, captcha widget */
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
