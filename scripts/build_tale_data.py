@@ -85,15 +85,26 @@ donothing = [x['text'] for x in qrel['DONOTHING_TYPE']]
 coll = C('collection_items.csv')
 collection = [[x['Книга'], x['Раздел'], x['Название']] for x in coll]
 
+# all balance constants, evaluated in file order (later ones depend on earlier ones)
+import math
+_env = {'math': math, 'int': int, 'float': float, 'round': round, 'min': min, 'max': max, 'sum': sum, 'abs': abs}
+balance = {}
+for b in J('balance.json'):
+    try:
+        val = eval(b['expr'], {'__builtins__': {}}, _env)
+    except Exception:
+        continue
+    _env[b['name']] = val
+    if isinstance(val, bool) or not isinstance(val, (int, float, tuple, list)):
+        continue
+    if isinstance(val, (tuple, list)):
+        if not all(isinstance(x, (int, float)) for x in val):
+            continue
+        val = [float(x) for x in val]
+    else:
+        val = float(val)
+    balance[b['name']] = val
 bal = {b['name']: b['expr'] for b in J('balance.json')}
-def num(n):
-    try: return float(eval(bal[n], {}, {}))
-    except Exception: return None
-balance = {n: num(n) for n in ['HABITS_BORDER', 'HABITS_ACTIVE_DELTA', 'HABITS_NEW_HERO_POINTS', 'COMPANIONS_MAX_COHERENCE',
-                               'COMPANIONS_DAMAGE_PER_WOUND', 'COMPANIONS_HEAL_AMOUNT', 'COMPANIONS_BATTLE_STRIKE_PROBABILITY',
-                               'ABILITIES_ACTIVE_MAXIMUM', 'ABILITIES_PASSIVE_MAXIMUM', 'ABILITIES_NONBATTLE_MAXIMUM', 'ABILITIES_COMPANION_MAXIMUM',
-                               'KILL_BEFORE_BATTLE_PROBABILITY', 'PEACEFULL_BATTLE_PROBABILITY', 'COMPANIONS_LEAVE_IN_PLACE',
-                               'COMPANIONS_BONUS_DAMAGE_PROBABILITY', 'ARTIFACT_FOR_QUEST_PROBABILITY', 'GET_LOOT_PROBABILITY']}
 balance['HABITS_RIGHT_BORDERS'] = eval(bal['HABITS_RIGHT_BORDERS'])
 
 def ts(name, val, typ=''): return f'export const {name}{typ} = {json.dumps(val, ensure_ascii=False)};\n'

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lore": "python3 scripts/convert_lore.py ../the-tale/docs/lore"
+    "lore": "python3 scripts/convert_lore.py ../the-tale/docs/lore",
+    "test": "esbuild scripts/test-engine.ts --bundle --platform=node --format=esm --outfile=.tmp/test-engine.mjs --log-level=warning && node .tmp/test-engine.mjs",
+    "simulate": "esbuild scripts/simulate.ts --bundle --platform=node --format=esm --outfile=.tmp/simulate.mjs --log-level=warning && node .tmp/simulate.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
