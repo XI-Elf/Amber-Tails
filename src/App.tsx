@@ -1,22 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroDefense, HELP_COST, MAX_ENERGY, RACES, SLOTS,
-  type DiaryEntry, type HeroState,
+  type HeroState,
 } from "../api/_lib/engine";
 import Lore from "./Lore";
+import World from "./World";
+import { cardText } from "./cardText";
+import { AwayPanel, Diary } from "./Diary";
+import Account, { NewPassword } from "./Account";
 
-type Tab = "hero" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "about";
+type Tab = "hero" | "world" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "account" | "about";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") setRecovery(true); });
     return () => data.subscription.unsubscribe();
   }, []);
   const [tab, setTab] = useState<Tab>("hero");
@@ -33,8 +38,9 @@ export default function App() {
         </div>
         <nav className="tabs">
           {([
-            ["hero", "Герой"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
-            ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"], ["about", "О проекте"],
+            ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
+            ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"],
+            ...(session ? [["account", "Аккаунт"]] : []), ["about", "О проекте"],
           ] as [Tab, string][]).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
@@ -42,7 +48,9 @@ export default function App() {
         </nav>
       </header>
       <main>
+        {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
+        {tab === "world" && <World />}
         {tab === "mobs" && <Lore kind="mobs" />}
         {tab === "artifacts" && <Lore kind="artifacts" />}
         {tab === "companions" && <Lore kind="companions" />}
@@ -50,6 +58,7 @@ export default function App() {
         {tab === "cards" && <Lore kind="cards" />}
         {tab === "collection" && <Lore kind="collection" />}
         {tab === "top" && <Top />}
+        {tab === "account" && session && <Account session={session} />}
         {tab === "about" && <About />}
       </main>
       <footer className="foot">
@@ -61,7 +70,8 @@ export default function App() {
 }
 
 function Auth() {
-  const [mode, setMode] = useState<"in" | "up">("up");
+  const [mode, setMode] = useState<"in" | "up" | "reset">("up");
+  const [info, setInfo] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -70,10 +80,16 @@ function Auth() {
   const [captchaKey, setCaptchaKey] = useState(0);
   const [website, setWebsite] = useState("");
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr("");
+    e.preventDefault(); setErr(""); setInfo("");
     if (mode === "up" && TURNSTILE_SITE_KEY && !captcha) { setErr("Пройди проверку «я не робот»"); return; }
     setBusy(true);
     try {
+      if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+        if (error) throw new Error(error.message);
+        setInfo("Если такой аккаунт есть, на почту придёт ссылка для смены пароля.");
+        return;
+      }
       if (mode === "up") {
         try { await signUp(email, password, captcha, website); }
         finally { setCaptchaKey((k) => k + 1); }
@@ -84,19 +100,23 @@ function Auth() {
   }
   return (
     <section className="card narrow">
-      <h2>{mode === "up" ? "Создать аккаунт" : "Войти"}</h2>
+      <h2>{mode === "up" ? "Создать аккаунт" : mode === "in" ? "Войти" : "Восстановить пароль"}</h2>
       <p className="muted">Герой живёт на сервере: прогресс идёт, даже когда вкладка закрыта.</p>
       <form onSubmit={submit} className="form">
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-        <label>Пароль<input type="password" required minLength={mode === "up" ? 8 : 6} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "up" ? "new-password" : "current-password"} /></label>
+        {mode !== "reset" && <label>Пароль<input type="password" required minLength={mode === "up" ? 8 : 6} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "up" ? "new-password" : "current-password"} /></label>}
         <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
         {mode === "up" && <Turnstile onToken={setCaptcha} resetKey={captchaKey} />}
         {err && <p className="err">{err}</p>}
-        <button className="primary" disabled={busy}>{busy ? "…" : mode === "up" ? "Начать" : "Войти"}</button>
+        {info && <p className="ok">{info}</p>}
+        <button className="primary" disabled={busy}>{busy ? "…" : mode === "up" ? "Начать" : mode === "in" ? "Войти" : "Прислать ссылку"}</button>
       </form>
-      <button className="link" onClick={() => setMode(mode === "up" ? "in" : "up")}>
-        {mode === "up" ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Создать"}
-      </button>
+      <div className="auth-links">
+        <button className="link" onClick={() => { setMode(mode === "up" ? "in" : "up"); setErr(""); setInfo(""); }}>
+          {mode === "up" ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Создать"}
+        </button>
+        {mode === "in" && <button className="link" onClick={() => { setMode("reset"); setErr(""); }}>Забыли пароль?</button>}
+      </div>
     </section>
   );
 }
@@ -131,6 +151,7 @@ function Game() {
   const h = hero;
   return (
     <div className="grid">
+      <AwayPanel h={h} />
       <section className="card hero">
         <div className="hero-head">
           <div className="avatar">{h.name.slice(0, 1).toUpperCase()}</div>
@@ -164,8 +185,7 @@ function Game() {
         <h3>Сейчас</h3>
         <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
-        <h3>Дневник</h3>
-        <Diary entries={h.diary} />
+        <Diary h={h} />
       </section>
 
       <section className="card gear">
@@ -188,15 +208,11 @@ function Game() {
             <p><b>{h.companion.name}</b> <span className="muted small">{h.companion.type}</span></p>
             <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
             <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
-            <p className="small">{h.companion.abilities.map((a) => <span key={a} className="chip" title={COMPANION_ABILITIES[a]?.desc}>{a}</span>)}</p>
+            <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
           </div>
         ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
         <h3>Способности {h.abilityPoints > 0 && <span className="muted small">свободных очков: {h.abilityPoints}</span>}</h3>
-        <ul className="slots">
-          {Object.entries(h.abilities).map(([id, l]) => (
-            <li key={id} title={ABILITIES[id]?.desc}><span>{ABILITIES[id]?.name ?? id}</span><span className="muted">{l} ур.</span></li>
-          ))}
-        </ul>
+        <Explain list items={Object.entries(h.abilities).map(([id, l]) => ({ id, label: ABILITIES[id]?.name ?? id, extra: `${l} ур.`, desc: ABILITIES[id]?.desc }))} />
         {h.abilityPoints > 0 && h.choices.length > 0 && (
           <div className="choices">
             <p className="muted small">Подскажите герою, что изучить (иначе выберет сам):</p>
@@ -215,7 +231,10 @@ function Game() {
           <ul className="cards">
             {h.cards.map((c, i) => (
               <li key={i} className={`r${CARDS[c].rarity}`}>
-                <span><b>{CARDS[c].title}</b> <span className="muted small">{RARITY[CARDS[c].rarity]}</span></span>
+                <div>
+                  <b>{CARDS[c].title}</b> <span className="muted small">{RARITY[CARDS[c].rarity]}{cardText(c).when ? ` · ${cardText(c).when}` : ""}</span>
+                  <p className="muted small card-desc">{cardText(c).text}</p>
+                </div>
                 <button disabled={!cardPlayable(c)} onClick={() => call("card", { index: i })}>Применить</button>
               </li>
             ))}
@@ -292,17 +311,22 @@ function Bar({ label, value, max, kind }: { label: string; value: number; max: n
   );
 }
 
-function Diary({ entries }: { entries: DiaryEntry[] }) {
-  const list = useMemo(() => [...entries].reverse(), [entries]);
+/** Chips (or list rows) that reveal their description on tap: hover titles don't work on phones. */
+function Explain({ items, list }: { items: { id: string; label: string; extra?: string; desc?: string }[]; list?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const cur = items.find((i) => i.id === open);
   return (
-    <ol className="diary">
-      {list.map((d, i) => (
-        <li key={`${d.t}-${i}`} className={`k-${d.kind}`}>
-          <time>{new Date(d.t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
-          <span>{d.text}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="explain">
+      <div className={list ? "explain-list" : "explain-chips"}>
+        {items.map((i) => (
+          <button key={i.id} type="button" className={`${list ? "row" : "chip"}${open === i.id ? " on" : ""}`} aria-expanded={open === i.id}
+            title={i.desc} onClick={() => setOpen(open === i.id ? null : i.id)}>
+            <span>{i.label}</span>{i.extra && <span className="muted">{i.extra}</span>}
+          </button>
+        ))}
+      </div>
+      {cur && <p className="small explain-desc">{cur.desc || "Описания нет."}</p>}
+    </div>
   );
 }
 
@@ -335,14 +359,44 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
   );
 }
 
+const TOP_SORTS = [["level", "Уровень"], ["kills", "Победы"], ["quests", "Задания"], ["collection", "Коллекция"]] as const;
+type TopRow = { name: string; level: number; kills?: number; quests?: number; collection?: number; deaths?: number };
 function Top() {
-  const [rows, setRows] = useState<{ name: string; level: number }[] | null>(null);
-  useEffect(() => { supabase.rpc("leaderboard", { p_limit: 50 }).then(({ data }) => setRows(data || [])); }, []);
+  const [sort, setSort] = useState<(typeof TOP_SORTS)[number][0]>("level");
+  const [rows, setRows] = useState<TopRow[] | null>(null);
+  const [full, setFull] = useState(true);
+  useEffect(() => {
+    setRows(null);
+    supabase.rpc("leaderboard_stats", { p_sort: sort, p_limit: 50 }).then(async ({ data, error }) => {
+      if (!error) return setRows(data || []);
+      // Older database without leaderboard_stats: fall back to the level-only board.
+      setFull(false);
+      const r = await supabase.rpc("leaderboard", { p_limit: 50 });
+      setRows(r.data || []);
+    });
+  }, [sort]);
+  const n = (x?: number) => (x ?? 0).toLocaleString("ru-RU");
   return (
-    <section className="card narrow">
+    <section className="card narrow wide">
       <h2>Рейтинг героев</h2>
+      {full && (
+        <div className="seg wrap">
+          {TOP_SORTS.map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
+        </div>
+      )}
       {!rows ? <p className="muted">Загрузка…</p> : rows.length === 0 ? <p className="muted">Пока никого.</p> : (
-        <ol className="top">{rows.map((r, i) => <li key={i}><span>{r.name}</span><b>{r.level}</b></li>)}</ol>
+        <table className="top-table">
+          <thead><tr><th>#</th><th>Герой</th><th>Ур.</th>{full && <><th>Победы</th><th>Задания</th><th>Коллекция</th></>}</tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                <td className="muted">{i + 1}</td><td>{r.name}</td>
+                <td className={sort === "level" ? "hl" : ""}>{r.level}</td>
+                {full && <><td className={sort === "kills" ? "hl" : ""}>{n(r.kills)}</td><td className={sort === "quests" ? "hl" : ""}>{n(r.quests)}</td><td className={sort === "collection" ? "hl" : ""}>{n(r.collection)}</td></>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );
