@@ -134,3 +134,7 @@ button.danger { background: transparent; border-color: var(--err); color: var(--
 .attrs td { padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
 .attrs td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .persons { padding-left: 18px; margin: 4px 0; }
+
+/* anti-bot: honeypot field is invisible to people, captcha widget */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.captcha { min-height: 65px; }
