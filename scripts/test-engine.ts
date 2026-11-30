@@ -1,6 +1,8 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
 import { CARDS, newHero, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact } from "../api/_lib/engine.js";
 import { SLOTS } from "../api/_lib/tale.js";
+import { PLACES } from "../api/_lib/world.js";
+const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
 
 let failed = 0, passed = 0;
 function check(name: string, ok: boolean, info = "") {
@@ -38,7 +40,7 @@ for (let n = 0; n < 300; n++) {
     check(`${eff} on hunt refused`, !!err && h.quest!.progress === 2 && h.cards.length === n + 1, String(err));
     h.cards.pop(); h.cardMeta!.pop();
   }
-  h.quest = { type: "DELIVERY", title: "Доставка", length: 30, progress: 5, reward: 10, town: "Смолград", choice: { habit: "honor", options: ["a", "b"], at: 15 } };
+  h.quest = { type: "DELIVERY", title: "Доставка", length: 30, progress: 5, reward: 10, town: TOWN_A, choice: { habit: "honor", options: ["a", "b"], at: 15 } };
   check("ShortTeleport to key point", useCard(h, give(h, cardId("ShortTeleport")), T) === null && h.quest!.progress === 15);
 }
 
@@ -57,10 +59,10 @@ for (let n = 0; n < 40; n++) {
 {
   // "politics" cards produce world actions
   const h = grown(1, 1000);
-  h.mode = "travel"; h.quest = { type: "DELIVERY", title: "x", length: 10, progress: 1, reward: 1, town: "Смолград" };
+  h.mode = "travel"; h.quest = { type: "DELIVERY", title: "x", length: 10, progress: 1, reward: 1, town: TOWN_A };
   check("AddPoliticPower", useCard(h, give(h, cardId("AddPoliticPower")), T) === null && (h.quest!.powerBonus || 0) > 0);
   check("GiveStability", useCard(h, give(h, cardId("GiveStability")), T) === null && h.worldOutbox!.some((a) => a.kind === "stability"));
-  check("QuestForPlace", useCard(h, give(h, cardId("QuestForPlace")), T, "help:Медовый Брод") === null && h.quest!.town === "Медовый Брод");
+  check("QuestForPlace", useCard(h, give(h, cardId("QuestForPlace")), T, `help:${TOWN_B}`) === null && h.quest!.town === TOWN_B && h.quest!.placeId === 1);
   check("CreateClan", useCard(h, give(h, cardId("CreateClan")), T, "ЯС:Янтарные Стражи") === null && h.worldOutbox!.some((a) => a.kind === "clan"));
   check("AddClansPoints needs a clan", useCard(h, give(h, cardId("AddClansPoints")), T) !== null);
   h.cards = []; h.cardMeta = [];
@@ -89,7 +91,7 @@ for (let n = 0; n < 40; n++) {
 {
   const v2: any = { v: 2, name: "Старый", gender: "m", race: "ELF", archetype: "NEUTRAL", level: 8, exp: 0, hp: 50, maxHp: 145, gold: 15000, energy: 10,
     habits: { honor: 0, peace: 0 }, abilities: { HIT: 1 }, abilityPoints: 0, choices: [], equipment: SLOTS.map(() => ({ name: "Меч", slot: 0, power: 8, phys: 0.5 })),
-    potions: 2, inventory: [], mode: "fight", prevMode: "travel", modeTicks: 0, town: "Смолград", quest: null,
+    potions: 2, inventory: [], mode: "fight", prevMode: "travel", modeTicks: 0, town: TOWN_A, quest: null,
     monster: { name: "m", type: "t", mob: 0, level: 8, hp: 10, maxHp: 10, atk: 5, abilities: { HIT: 1 }, fx: { rage: [], miss: [], init: [], dot: [], stun: 0 } },
     heroFx: { rage: [], miss: [], init: [], dot: [], stun: 0 }, companion: null, companionWait: 0, cards: [1, 2], cardTicks: 0, collection: [],
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 100, companionsLost: 0, cardsUsed: 0 }, diary: [] };

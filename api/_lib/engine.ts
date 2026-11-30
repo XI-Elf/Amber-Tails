@@ -6,6 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
+import { heroPlace, personById, placeAttr, placeByName, placeForm, PLACES, questDestination, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -80,7 +81,7 @@ export const SPENDINGS: [string, string, number, number][] = [
 ];
 /** spend_amount × buy_price (HUCKSTER makes every spending cheaper) */
 export const spendingPrice = (h: HeroState) => Math.max(1, Math.round(normalActionPrice(h.level) * (SPENDINGS.find((s) => s[0] === h.nextSpending)?.[3] ?? 1)
-  * (1 + nb(h, "HUCKSTER", "BUY_BONUS", 0))));
+  * (1 + nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
 
 export type Gender = "m" | "f";
 export type Mode = "town" | "travel" | "fight" | "return" | "dead";
@@ -98,7 +99,7 @@ export interface Monster {
 }
 export interface Companion { idx: number; name: string; type: string; hp: number; maxHp: number; coherence: number; abilities: string[]; dedication: number }
 export interface QuestChoice { habit: "honor" | "peace"; options: [string, string]; at: number; picked?: 0 | 1; vote?: 0 | 1 }
-export interface QuestTarget { town?: string; placeId?: string; personId?: string; action?: "help" | "harm" }
+export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm" }
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice; huntMob?: string; huntLeft?: number;
@@ -107,17 +108,13 @@ export interface Quest {
   /** card bonuses (The Tale: experience_bonus / power_bonus of the current quest) */
   expBonus?: number; powerBonus?: number;
   target?: QuestTarget;
+  /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
+  placeId?: number; speed?: number; danger?: number;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string }
-/** Actions for the shared world (applied by the server/world module after the hero is saved) */
-export type WorldAction =
-  | { kind: "power"; town?: string; placeId?: string; personId?: string; amount: number }
-  | { kind: "stability"; town?: string; placeId?: string; delta: number }
-  | { kind: "production"; town?: string; placeId?: string; delta: number }
-  | { kind: "clan"; op: "create"; name: string; abbr: string }
-  | { kind: "clan"; op: "points"; amount: number }
-  | { kind: "emissary"; emissaryId: string; action: "help" | "harm" };
+/** Actions for the shared world (world.ts), applied by the server after the hero is saved; production = KeepersGoods */
+export type WorldAction = WorldActionBase | { kind: "production"; town?: string; placeId?: number; delta: number };
 export interface DiaryEntry { t: number; text: string; kind: DiaryKind }
 
 export interface HeroState {
@@ -131,6 +128,8 @@ export interface HeroState {
   equipment: (Artifact | null)[];
   potions: number; inventory: Item[];
   mode: Mode; prevMode: Mode; modeTicks: number; town: string;
+  /** world: city the hero is in or walked out of (see world.ts) */
+  placeId?: number;
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -153,7 +152,9 @@ export interface HeroState {
   diary: DiaryEntry[];
 }
 
-export const TOWNS = ["Смолград", "Янтарная Гавань", "Медовый Брод", "Каменный Улей", "Тихоречье", "Сосновый Вал"];
+export const TOWNS = PLACES.map((p) => p.name);
+/** world hook: put the hero into a city */
+function setPlace(h: HeroState, id: number) { h.placeId = id; h.town = PLACES[id].name; }
 
 // ---------- helpers ----------
 const rnd = () => Math.random();
@@ -172,7 +173,7 @@ function weighted<T>(items: T[], weight: (t: T) => number): T | null {
 const emptyFx = (): Effects => ({ rage: [], miss: [], init: [], dot: [], stun: 0 });
 
 // ---------- world hooks (the shared world lives in its own module and plugs in here) ----------
-let placeRaceResolver: (town: string) => string | undefined = () => undefined;
+let placeRaceResolver: (town: string) => string | undefined = (town) => placeByName(town)?.race;
 /** The world module tells the engine which race lives in a town (The Tale: place.race). */
 export function setPlaceRaceResolver(fn: (town: string) => string | undefined) { placeRaceResolver = fn; }
 export const townRace = (town: string | undefined) => (town ? placeRaceResolver(town) : undefined);
@@ -368,7 +369,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
-    mode: "town", prevMode: "town", modeTicks: 0, town: pick(TOWNS),
+    mode: "town", prevMode: "town", modeTicks: 0, town: "",
     quest: null, monster: null, heroFx: emptyFx(), companion: null, companionWait: 0,
     cards: [], cardMeta: [], cardTicks: 0, collection: [],
     prefs: defaultPrefs(race), nextSpending: "INSTANT_HEAL", lastReligion: 0, religionLeft: 0, resting: false,
@@ -376,6 +377,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 0, companionsLost: 0, cardsUsed: 0, spent: {}, broken: 0 },
     diary: [],
   };
+  setPlace(h, randomPlace(rnd).id);
   h.prefs.place = h.town;
   switchSpending(h);
   const raceName = RACES.find((r) => r[0] === race)![1];
@@ -421,6 +423,7 @@ export function migrate(h: any): HeroState {
     h.nextSpending ??= "";
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
+  if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   return h as HeroState;
 }
 
@@ -907,7 +910,7 @@ const QUEST_TEXT: Record<string, (h: HeroState, mob: string, town: string) => st
   HELP: () => "Помочь горожанам с их бедой",
   PILGRIMAGE: () => "Паломничество к святым местам",
 };
-/** The Tale get_places_path_modifiers_effects: the road to a town of the hero's race is a bit shorter */
+/** The Tale get_places_path_modifiers_effects: the road to a town of the hero's race or his home town is a bit shorter */
 function pathModifier(h: HeroState, town: string) {
   let m = 1;
   if (townRace(town) === h.race) m -= B.PATH_MODIFIER_MINOR_DELTA;
@@ -924,14 +927,22 @@ export function newQuest(h: HeroState, t: number, target?: QuestTarget) {
   const mobs = MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level);
   const preferred = h.prefs.mob ? MOBS.findIndex((m) => m[0] === h.prefs.mob && m[1] <= h.level) : -1;
   const mob = MOBS[preferred >= 0 ? preferred : pick(mobs)][0];
-  const others = TOWNS.filter((x) => x !== h.town);
-  const town = target?.town ?? (type === "HOMETOWN" && h.prefs.place ? h.prefs.place : pick(others.length ? others : TOWNS));
-  const length = Math.max(4, Math.round((rint(12, 20) + h.level * 2) * (type === "PILGRIMAGE" ? 2 : 1) * pathModifier(h, town)));
+  // world: the quest leads to a real city along roads; length, speed and danger come from the route
+  const here = heroPlace(h).id;
+  const dest = target?.placeId ?? (target?.town ? placeByName(target.town)?.id : undefined)
+    ?? (type === "HOMETOWN" && h.prefs.place ? placeByName(h.prefs.place)?.id : undefined)
+    ?? (type === "HUNT" || type === "SEARCH_SMITH" ? here : questDestination(here, rnd));
+  const town = PLACES[dest].name;
+  const f = routeFactors(route(here, dest));
+  const cells = dest === here ? rint(12, 20) : f.length;
+  const length = Math.max(4, Math.round((Math.max(10, cells / Math.max(0.3, f.speed)) + h.level) * (type === "PILGRIMAGE" ? 2 : 1) * pathModifier(h, town)));
   const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
+  const person = target?.personId !== undefined ? personById(target.personId) : undefined;
   const title = target
-    ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${target.personId ? "жителю" : "городу"} ${town}`
+    ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${person ? `жителю ${town} по имени ${person.name[0]}` : `городу ${town}`}`
     : QUEST_TEXT[type]?.(h, mob, town) ?? QUEST_TYPES.find((x) => x[0] === type)![1];
-  const q: Quest = { type, title, length, progress: 0, reward, town, target };
+  const q: Quest = { type, title, length, progress: 0, reward, town, target,
+    placeId: dest, speed: dest === here ? 1 : f.speed, danger: dest === here ? 1 : f.danger };
   if (!target && CHOICES[type]) q.choice = { ...CHOICES[type], at: Math.floor(length / 2) };
   if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
   h.quest = q;
@@ -957,7 +968,8 @@ function completeQuest(h: HeroState, t: number) {
   // quest_money_reward_multiplier: 1 + risk level reward_modifier (VERY_HIGH ×3, LOW and below — almost nothing)
   const reward = Math.max(1, Math.round(q.reward * (1 + rewardMod)));
   gainGold(h, reward);
-  const exp = Math.round((20 + h.level * 15) * expMod) + (q.expBonus || 0);
+  const exp = Math.round((20 + h.level * 15) * expMod * (1 + (q.placeId !== undefined ? placeAttr(q.placeId, "EXPERIENCE_BONUS") : 0))) + (q.expBonus || 0);
+  if (q.placeId !== undefined) setPlace(h, q.placeId);
   log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`, true);
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
@@ -977,9 +989,18 @@ function completeQuest(h: HeroState, t: number) {
 
 // ---------- town ----------
 function enterTown(h: HeroState, t: number) {
-  h.town = h.quest?.town ?? h.town;
   h.mode = "town"; h.modeTicks = 0; h.quest = null;
+  const place = heroPlace(h);
+  setPlace(h, place.id);
   log(h, t, "town", `${h.name} ${v(h, "добрался", "добралась")} до города ${h.town}.`);
+  enterTownEffects(h, t, place.id);
+}
+/** world hook: city attributes on entering — tax, healing of a resort (game/places: TAX, HERO_REGEN_CHANCE, COMPANION_REGEN_CHANCE) */
+function enterTownEffects(h: HeroState, t: number, id: number) {
+  const tax = Math.floor(h.gold * placeAttr(id, "TAX"));
+  if (tax > 0) { h.gold -= tax; log(h, t, "town", `В городе ${h.town} действует пошлина: ${h.name} ${v(h, "отдал", "отдала")} ${tax} зол.`); }
+  if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", `Целебный воздух ${placeForm(id, 1)} затянул все раны.`); }
+  if (h.companion && rnd() < placeAttr(id, "COMPANION_REGEN_CHANCE")) healCompanion(h, Math.round(h.companion.maxHp * 0.25));
 }
 function companionInTown(h: HeroState, t: number) {
   const c = h.companion;
@@ -1068,7 +1089,7 @@ function spendMoney(h: HeroState, t: number) {
 function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
-      const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1);
+      const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
       log(h, t, "town", `${h.name} ${v(h, "продал", "продала")} добычу (${h.inventory.length} шт.) за ${sum} зол.`);
       gainGold(h, sum);
@@ -1103,7 +1124,7 @@ function encounterChance(h: HeroState, base: number) {
 }
 function travelEvents(h: HeroState, t: number) {
   const r = rnd();
-  if (r < encounterChance(h, 0.15)) { startFight(h, t); return; }
+  if (r < encounterChance(h, 0.15 * (h.quest?.danger ?? 1))) { startFight(h, t); return; }
   if (r < 0.27) log(h, t, "flavor", flavor(h));
   else if (r < 0.34) findLoot(h, t);
   if (rnd() < 2 / TICKS_PER_DAY * 4) findCollectionItem(h, t);
@@ -1115,7 +1136,7 @@ function tickTravel(h: HeroState, t: number) {
   if (restInMove(h, t)) return;
   if (religionDue(h, t)) return;
   if (q.type !== "HUNT") {
-    let step = moveSpeed(h);
+    let step = moveSpeed(h) * (q.speed ?? 1);
     if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
       step += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
     }
@@ -1252,6 +1273,9 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
   }
   return "Нет такого предпочтения";
 }
+/** a city given to a card as its id or its name; the hero's city by default */
+const findPlace = (val?: string) => (val !== undefined && /^\d+$/.test(val) ? PLACES[Number(val)] : val ? placeByName(val) : undefined);
+const placeFromValue = (h: HeroState, val?: string) => findPlace(val) ?? heroPlace(h);
 const isError = (r: string) => /^(Нет |Предпочтение уже)/.test(r);
 
 export function useCard(h: HeroState, handIndex: number, t: number, value?: unknown): string | null {
@@ -1427,14 +1451,14 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`${title}: ${list[val]}.`); break;
     }
     case "KeepersGoods": {
-      const town = vVal && TOWNS.includes(vVal) ? vVal : h.town;
-      worldAct(h, { kind: "production", town, delta: cardMod(c.args, 1) });
+      const pl = placeFromValue(h, vVal), town = pl.name;
+      worldAct(h, { kind: "production", town, placeId: pl.id, delta: cardMod(c.args, 1) });
       say(`производство в городе ${town} временно выросло на ${cardMod(c.args, 1)}.`); break;
     }
     case "GiveStability": {
-      const town = vVal && TOWNS.includes(vVal) ? vVal : h.town;
+      const pl = placeFromValue(h, vVal), town = pl.name;
       const d = cardMod(c.args, 0.01);
-      worldAct(h, { kind: "stability", town, delta: d });
+      worldAct(h, { kind: "stability", town, placeId: pl.id, delta: d });
       say(`стабильность в городе ${town} выросла на ${(d * 100).toFixed(1)}%.`); break;
     }
     case "AddPoliticPower": {
@@ -1447,13 +1471,18 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       // _QuestMixin: cancels current quests, kills the monster, gives a quest to help or harm the place/person
       if (h.mode === "dead") return "Герой мёртв";
       const harm = vKey === "harm" || (vKey !== "help" && rnd() < 0.5);
-      const town = c.effect === "QuestForPlace" && vVal && TOWNS.includes(vVal) ? vVal : h.town;
-      const personId = c.effect === "QuestForPerson" ? vVal : undefined;
-      if (c.effect === "QuestForPerson" && !personId) return "Укажите жителя";
+      let pl = placeFromValue(h, c.effect === "QuestForPlace" ? vVal : undefined);
+      let personId: number | undefined;
+      if (c.effect === "QuestForPerson") {
+        const person = vVal !== undefined && /^\d+$/.test(vVal) ? personById(Number(vVal)) : undefined;
+        if (!person) return "Житель не найден";
+        personId = person.id; pl = PLACES[person.place];
+      }
+      if (c.effect === "QuestForPlace" && vVal && !findPlace(vVal)) return "Город не найден";
       killMonster();
       h.quest = null; h.resting = false;
-      newQuest(h, t, { town, personId, action: harm ? "harm" : "help" });
-      say(`новое задание: ${harm ? "навредить" : "помочь"} ${personId ? "жителю" : "городу"} ${town}.`); break;
+      newQuest(h, t, { town: pl.name, placeId: pl.id, personId, action: harm ? "harm" : "help" });
+      say(`новое задание: ${h.quest!.title}.`); break;
     }
     case "QuestForEmissary": {
       if (!h.clanId) return "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
@@ -1462,8 +1491,9 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       const harm = vKey === "harm";
       killMonster();
       h.quest = null;
-      newQuest(h, t, { town: h.town, action: harm ? "harm" : "help" });
-      worldAct(h, { kind: "emissary", emissaryId: vVal, action: harm ? "harm" : "help" });
+      if (!/^\d+$/.test(vVal)) return "Эмиссар не найден";
+      newQuest(h, t, { town: h.town, placeId: heroPlace(h).id, action: harm ? "harm" : "help" });
+      worldAct(h, { kind: "emissary", emissaryId: Number(vVal), action: harm ? "harm" : "help" });
       say(`задание эмиссара гильдии: ${harm ? "навредить" : "помочь"}.`); break;
     }
     case "CreateClan": {
