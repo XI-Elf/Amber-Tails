@@ -7,11 +7,12 @@ import {
   type HeroState,
 } from "../api/_lib/engine";
 import Lore from "./Lore";
+import World from "./World";
 import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
 
-type Tab = "hero" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "account" | "about";
+type Tab = "hero" | "world" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "account" | "about";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -36,7 +37,7 @@ export default function App() {
         </div>
         <nav className="tabs">
           {([
-            ["hero", "Герой"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
+            ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
             ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"],
             ...(session ? [["account", "Аккаунт"]] : []), ["about", "О проекте"],
           ] as [Tab, string][]).map(([k, l]) => (
@@ -48,6 +49,7 @@ export default function App() {
       <main>
         {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
+        {tab === "world" && <World />}
         {tab === "mobs" && <Lore kind="mobs" />}
         {tab === "artifacts" && <Lore kind="artifacts" />}
         {tab === "companions" && <Lore kind="companions" />}

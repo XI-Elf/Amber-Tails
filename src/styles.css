@@ -125,3 +125,12 @@ button.chip.on { background: var(--amber); color: #1d1206; }
 button.danger { background: transparent; border-color: var(--err); color: var(--err); font-weight: 600; padding: 10px 16px; }
 .danger-title { color: var(--err); margin-top: 1.5rem; }
 .recovery { margin-bottom: 16px; border-color: var(--amber); }
+
+/* world map */
+.world-map { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+.world-map svg { display: block; width: 100%; height: auto; }
+.city h3 { margin: 12px 0 4px; }
+.attrs { border-collapse: collapse; font-size: .88rem; }
+.attrs td { padding: 2px 12px 2px 0; border-bottom: 1px solid var(--line); }
+.attrs td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.persons { padding-left: 18px; margin: 4px 0; }
