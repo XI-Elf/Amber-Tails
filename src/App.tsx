@@ -410,9 +410,10 @@ function About() {
       <h3>Источники и лицензия</h3>
       <p>
         Механики вдохновлены игрой «Сказка» (<a href="https://the-tale.org" target="_blank" rel="noreferrer">the-tale.org</a>).
-        Данные о монстрах, артефактах и спутниках, включая тексты описаний, взяты из открытого репозитория{" "}
+        Числовые данные (уровни, параметры, эффекты карт и способностей, баланс) взяты из открытого репозитория{" "}
         <a href="https://github.com/the-tale/the-tale" target="_blank" rel="noreferrer">github.com/the-tale/the-tale</a> (каталог docs/lore)
-        и распространяются на условиях лицензии BSD-3-Clause.
+        и распространяются на условиях лицензии BSD-3-Clause. Названия и тексты артефактов, спутников, способностей,
+        карт и коллекции написаны для «Янтарных сказок» заново.
       </p>
       <pre className="license">{`Copyright (c) 2012, Yaletski Aliaksei
 All rights reserved.
