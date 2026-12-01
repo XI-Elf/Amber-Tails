@@ -4,7 +4,7 @@
 // and docs/THE_TALE_PORT.md for what is ported and how.
 import {
   ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
-  DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
+  DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
 import { heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
@@ -438,6 +438,10 @@ export function migrate(h: any): HeroState {
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
+  // original bestiary: monster names from The Tale -> Amber Tails names (idempotent)
+  if (h.prefs?.mob && MOB_RENAMES[h.prefs.mob]) h.prefs.mob = MOB_RENAMES[h.prefs.mob];
+  if (h.quest?.huntMob && MOB_RENAMES[h.quest.huntMob]) h.quest.huntMob = MOB_RENAMES[h.quest.huntMob];
+  if (h.monster && MOBS[h.monster.mob]) { h.monster.name = MOBS[h.monster.mob][0]; h.monster.type = MOBS[h.monster.mob][2]; }
   return h as HeroState;
 }
 
