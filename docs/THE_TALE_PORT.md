@@ -9,6 +9,7 @@
 2. `scripts/build_tale_data.py` собирает из них игровые данные `api/_lib/tale.ts` и JSON энциклопедии `public/lore/{abilities,cards,collection}.json`.
 3. `scripts/convert_lore.py` собирает `public/lore/{mobs,artifacts,companions}.json` из CSV лора.
 4. `scripts/generate_world.py` запускает настоящий генератор `deworld` с точками силы и таблицами биомов «Сказки» и собирает карту, города, Мастеров и дороги в `api/_lib/world_data.ts`; правила мира перенесены в `api/_lib/world.ts`.
+   Карта заменена собственным ландшафтом «Янтарный Уступ» (`scripts/generate_landscape.py`, см. `docs/SETTING.md`): те же id городов, расы, размеры и Мастера, новые названия, рельеф и дороги.
 5. Механики реализованы заново на TypeScript в `api/_lib/engine.ts`. Код «Сказки» (Python/Django) не копируется, переносятся данные и формулы.
 
 ## Статус

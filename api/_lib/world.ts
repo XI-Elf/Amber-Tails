@@ -2,9 +2,9 @@
 // Ported from The Tale (https://github.com/the-tale), BSD-3-Clause — see NOTICE.md and docs/THE_TALE_PORT.md:
 //   game/places/objects.py (city effects), game/places/modifiers.py (specializations), game/persons/objects.py and
 //   economic.xls (Masters' effects), game/map/storage (cell safety/transport), game/politic_power (power fractions).
-// The map itself is generated offline by scripts/generate_world.py (deworld) into world_data.ts.
-import { ECONOMIC, MAP_H, MAP_W, PERSONS, PLACES, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef } from "./world_data.js";
-export { MAP_H, MAP_W, PERSONS, PLACES, ROADS, TERRAIN, TERRAINS, type PersonDef, type PlaceDef };
+// The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
+import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
+export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, ROADS, TERRAIN, TERRAINS, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
 export interface WorldState {
@@ -34,7 +34,9 @@ export function getWorld() { return current; }
 
 // ---------- lookups ----------
 export const placeById = (id: number | undefined): PlaceDef | undefined => (id === undefined ? undefined : PLACES[id]);
-export const placeByName = (name: string): PlaceDef | undefined => PLACES.find((p) => p.name === name);
+/** by current name, or by an old name from before the landscape change (saved heroes keep those) */
+export const placeByName = (name: string): PlaceDef | undefined =>
+  PLACES.find((p) => p.name === name) ?? (LEGACY_NAMES[name] !== undefined ? PLACES[LEGACY_NAMES[name]] : undefined);
 export const personById = (id: number | undefined): PersonDef | undefined => (id === undefined ? undefined : PERSONS[id]);
 export const placeRace = (id: number) => PLACES[id]?.race;
 export const personsOf = (placeId: number) => PLACES[placeId].persons.map((i) => PERSONS[i]);
@@ -208,7 +210,7 @@ export function cellOwners(w = current): number[][] {
         const d = Math.hypot(p.x - x, p.y - y);
         if (d <= Math.max(1, radius[p.id]) && d - radius[p.id] * 0.1 < bd) { bd = d - radius[p.id] * 0.1; best = p.id; }
       }
-      row.push(TERRAINS[TERRAIN[y][x]].startsWith("WATER_DEEP") ? -1 : best);
+      row.push(TERRAINS[TERRAIN[y][x]] === "STORM" ? -1 : best); // nobody holds the storm wall
     }
     owners.push(row);
   }
@@ -298,14 +300,11 @@ export function cellTransport(x: number, y: number) {
   }
   return Math.max(C.CELL_TRANSPORT_MIN, t);
 }
-export const terrainAt = (x: number, y: number) => TERRAINS[TERRAIN[y]?.[x] ?? 8];
+export const terrainAt = (x: number, y: number) => TERRAINS[TERRAIN[y]?.[x] ?? TERRAINS.indexOf("HEATH")];
 export const TERRAIN_NAMES: Record<string, string> = {
-  WATER_DEEP: "глубокая вода", WATER_SHOAL: "мелкая вода", MOUNTAINS_HIGH: "высокие горы", MOUNTAINS_LOW: "низкие горы", PLANE_SAND: "пустыня",
-  PLANE_DRY_LAND: "высохшая растрескавшаяся земля", PLANE_MUD: "грязь", PLANE_DRY_GRASS: "сухие луга", PLANE_GRASS: "луга", PLANE_SWAMP_GRASS: "болото",
-  PLANE_CONIFER_FOREST: "хвойный лес", PLANE_GREENWOOD: "лиственный лес", PLANE_SWAMP_FOREST: "заболоченный лес", PLANE_JUNGLE: "джунгли",
-  PLANE_WITHERED_FOREST: "мёртвый лес", HILLS_SAND: "песчаные дюны", HILLS_DRY_LAND: "высохшие растрескавшиеся холмы", HILLS_MUD: "грязевые холмы",
-  HILLS_DRY_GRASS: "холмы с высохшей травой", HILLS_GRASS: "зелёные холмы", HILLS_SWAMP_GRASS: "заболоченные холмы", HILLS_CONIFER_FOREST: "хвойный лес на холмах",
-  HILLS_GREENWOOD: "лиственный лес на холмах", HILLS_SWAMP_FOREST: "заболоченный лес на холмах", HILLS_JUNGLE: "джунгли на холмах", HILLS_WITHERED_FOREST: "мёртвый лес на холмах",
+  SKY: "открытое небо Пучины", STORM: "грозовая стена", FLOATING_ROCK: "парящие скалы", CLIFF: "кромка Срыва", MOUNTAINS: "грозовые горы",
+  HILLS: "каменистые холмы", PUMICE: "пемзовая пустошь", HEATH: "вересковая пустошь", FOREST: "смоляной лес", DARK_FOREST: "чёрная чаща",
+  SWAMP: "ржавая трясина", MIST: "туманная низина", RIVER: "река", FALLS: "водопад в Пучину",
 };
 
 // ---------- routes over roads ----------

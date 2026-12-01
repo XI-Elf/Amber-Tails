@@ -437,6 +437,10 @@ export function migrate(h: any): HeroState {
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
+  // landscape v2 renamed the cities: keep saved names in step with the city ids
+  if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
+  if (h.prefs?.place && !PLACES.some((p) => p.name === h.prefs.place)) h.prefs.place = placeByName(h.prefs.place)?.name ?? h.prefs.place;
+  if (h.quest?.town && !PLACES.some((p) => p.name === h.quest!.town)) h.quest.town = placeByName(h.quest.town)?.name ?? h.quest.town;
   return h as HeroState;
 }
 
