@@ -115,6 +115,7 @@ assert len(amber_mobs) == len(mobs), 'data/amber/mobs.json must keep one entry p
 TYPE_LABEL = {'разумные двуногие': 'двуногие с мнением', 'животные': 'зверьё', 'чудовища': 'неучтённые твари', 'нежить': 'недоупокоенные',
               'хладнокровные гады': 'холоднокровки', 'демоны': 'подоблачные бесы', 'насекомые': 'членистые',
               'стихийные существа': 'погодные сущности', 'конструкты': 'самосборы', 'растения': 'дикорастущие'}  # mirrors api/_lib/setting.ts
+for c in companions: c[2] = TYPE_LABEL.get(c[2], c[2])  # companions share the kinds of beings
 mob_renames = {}
 for m, a in zip(mobs, amber_mobs):
     mob_renames[m[0]] = a['name']
