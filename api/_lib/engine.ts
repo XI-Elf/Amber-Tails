@@ -3,7 +3,7 @@
 // Mechanics and data are ported from The Tale (https://github.com/the-tale), BSD-3-Clause — see NOTICE.md
 // and docs/THE_TALE_PORT.md for what is ported and how.
 import {
-  ABILITIES, ARCHETYPES, ARTIFACTS, BALANCE, CARDS, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
+  ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
 import { heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
@@ -122,7 +122,7 @@ export interface DiaryEntry { t: number; text: string; kind: DiaryKind; from?: n
 export const IMPORTANT_KINDS: ReadonlySet<DiaryKind> = new Set<DiaryKind>(["level", "death", "companion", "ability", "card", "collection", "away"]);
 
 export interface HeroState {
-  v: 3;
+  v: 3; contentV?: number;
   name: string; gender: Gender; race: string; archetype: string;
   level: number; exp: number; hp: number; maxHp: number; gold: number; energy: number;
   habits: { honor: number; peace: number };
@@ -319,7 +319,7 @@ function recalcCompanion(h: HeroState) {
 }
 function giveCompanion(h: HeroState, t: number, minRarity = 0, maxRarity = 4) {
   const pool = COMPANIONS.map((c, i) => [c, i] as const).filter(([c]) => c[1] >= minRarity && c[1] <= maxRarity
-    && !c[4].includes("особый"));
+    && !c[4].some((a) => COMPANION_ABILITIES[a]?.id === "SPECIAL"));
   const got = weighted(pool, ([c]) => [100, 40, 15, 5, 1][c[1]]);
   if (!got) return;
   const [c, idx] = got;
@@ -377,7 +377,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
@@ -396,6 +396,19 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   log(h, now, "town", `${h.name}, ${raceName} родом из города ${h.town}, ${v(h, "проснулся", "проснулась")} с чувством, что пора совершить что-нибудь великое.`);
   addCard(h, drawCard());
   return h;
+}
+
+/** Amber Tails content v1: items, companions and traits got original names; rename them in older saves. */
+function renameContent(h: any) {
+  const art = (n: string) => ARTIFACT_RENAMES[n] ?? n;
+  for (const a of h.equipment ?? []) if (a) a.name = art(a.name);
+  for (const it of h.inventory ?? []) if (it) it.name = art(it.name);
+  if (h.companion) {
+    const c = h.companion;
+    if (COMPANIONS[c.idx]) c.name = COMPANIONS[c.idx][0];
+    c.abilities = (c.abilities ?? []).map((a: string) => COMPANION_TRAIT_RENAMES[a] ?? a);
+  }
+  h.contentV = 1;
 }
 
 /** Bring older heroes to the current shape. */
@@ -436,6 +449,7 @@ export function migrate(h: any): HeroState {
     h.nextSpending ??= "";
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
+  if ((h.contentV ?? 0) < 1) renameContent(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   return h as HeroState;
 }
@@ -1040,7 +1054,7 @@ function companionInTown(h: HeroState, t: number) {
     const it = h.inventory.splice(rint(0, h.inventory.length - 1), 1)[0];
     log(h, t, "companion", `${c.name} пропивает ${it.name} из сумки.`);
   }
-  if ((compHas(h, "Unsociable") && rnd() < BALANCE.COMPANIONS_LEAVE_IN_PLACE) || (c.abilities.includes("временный") && rnd() < 0.02)) {
+  if ((compHas(h, "Unsociable") && rnd() < BALANCE.COMPANIONS_LEAVE_IN_PLACE) || (c.abilities.some((a) => COMPANION_ABILITIES[a]?.id === "TEMPORARY") && rnd() < 0.02)) {
     loseCompanion(h, t, `${c.name} решает остаться в городе и покидает ${h.name}.`);
   }
 }
