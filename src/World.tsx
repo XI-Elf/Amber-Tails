@@ -1,27 +1,10 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ATTRIBUTE_NAMES, MAP_H, MAP_W, MODIFIERS, PLACES, ROADS, SPECIALIZATIONS, TERRAIN, TERRAIN_NAMES, TERRAINS,
-  setWorld, worldSummary, type WorldState,
-} from "../api/_lib/world";
+import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 
 const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
-// terrain colours: one hue per meta terrain, darker for forests and mountains
-function color(t: string) {
-  if (t === "WATER_DEEP") return "#3d6f9e";
-  if (t === "WATER_SHOAL") return "#6fa1c9";
-  if (t === "MOUNTAINS_HIGH") return "#8a8178";
-  if (t === "MOUNTAINS_LOW") return "#a99d8c";
-  if (t.includes("SAND") || t.includes("DRY_LAND")) return "#e2cf95";
-  if (t.includes("WITHERED")) return "#9d8f6e";
-  if (t.includes("SWAMP") || t.includes("MUD")) return "#7f9a73";
-  if (t.includes("JUNGLE")) return "#3f8a4a";
-  if (t.includes("CONIFER")) return "#4d7a52";
-  if (t.includes("GREENWOOD")) return "#6a9a5a";
-  if (t.includes("DRY_GRASS")) return "#c4c27f";
-  return t.startsWith("HILLS") ? "#9fb876" : "#a9c97f";
-}
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
@@ -36,39 +19,29 @@ export default function World({ heroTown }: { heroTown?: string }) {
     }).catch(() => {});
   }, []);
   const places = useMemo(() => worldSummary(), [ver]);
-  const roads = useMemo(() => ROADS.map((r) => {
-    let x = PLACES[r.a].x, y = PLACES[r.a].y;
-    const pts = [[x, y]];
-    for (const ch of r.path) { if (ch === "r") x++; else if (ch === "l") x--; else if (ch === "d") y++; else y--; pts.push([x, y]); }
-    return pts.map(([a, b]) => `${a + 0.5},${b + 0.5}`).join(" ");
-  }), []);
+  const sizes = useMemo(() => Object.fromEntries(places.map((c) => [c.id, c.size])), [places]);
   const p = sel === null ? null : places[sel];
+  const w = useMemo(() => getWorld(), [ver]);
+  const regions = useMemo(() => knownRegions(), [ver]);
+  const events = (w.events ?? []).slice(-12).reverse();
 
   return (
     <section className="card">
       <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
-      <p className="muted small">Ландшафт выращен генератором «Сказки» (deworld) из рас городов и их Мастеров. Нажмите на город, чтобы увидеть его параметры.</p>
+      <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры.</p>
+      <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">
-        <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label="Карта мира">
-          {TERRAIN.map((row, y) => row.map((t, x) => (
-            <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={color(TERRAINS[t])}>
-              <title>{TERRAIN_NAMES[TERRAINS[t]]}</title>
-            </rect>
-          )))}
-          {roads.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#7a5a32" strokeWidth={0.18} strokeDasharray="0.5 0.25" />)}
-          {places.map((c) => (
-            <g key={c.id} onClick={() => setSel(c.id)} style={{ cursor: "pointer" }}>
-              <circle cx={c.x + 0.5} cy={c.y + 0.5} r={0.35 + c.size * 0.06} fill={c.name === heroTown ? "#f0a43a" : "#fffaf2"}
-                stroke={sel === c.id ? "#d98a1c" : "#2b2118"} strokeWidth={sel === c.id ? 0.2 : 0.1} />
-              <text x={c.x + (c.x > MAP_W - 5 ? 1 : c.x < 4 ? 0 : 0.5)} y={c.y - 0.3} textAnchor={c.x > MAP_W - 5 ? "end" : c.x < 4 ? "start" : "middle"} fontSize={0.9} fill="#2b2118" stroke="#fffaf2" strokeWidth={0.25} paintOrder="stroke">{c.name}</text>
-            </g>
-          ))}
-        </svg>
+        <WorldMap heroTown={heroTown} sel={sel} onSelect={setSel} sizes={sizes} ver={ver} />
       </div>
+      <ul className="map-legend small">
+        {MAP_LEGEND.map(([c, n]) => <li key={n}><i style={{ background: c }} />{n}</li>)}
+        <li><i className="road" />дорога</li><li><i className="lane" />воздушный путь</li>
+      </ul>
       {heroTown && <p className="small muted">Янтарным отмечен город, где сейчас ваш герой: {heroTown}.</p>}
       {p ? (
         <div className="city">
-          <h3>{p.name} <span className="muted small">размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
             {["STABILITY", "PRODUCTION", "GOODS", "SAFETY", "TRANSPORT", "FREEDOM", "CULTURE", "TAX", "POLITIC_RADIUS", "AREA", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "POLITIC_POWER_BONUS"]
@@ -90,6 +63,20 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </details>
         </div>
       ) : <p className="muted small">Город не выбран.</p>}
+      {events.length > 0 && (
+        <details open>
+          <summary className="small">Летопись мира</summary>
+          <ul className="small chronicle">
+            {events.map((e, i) => <li key={i}><span className="muted">{new Date(e.t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span> {e.text}</li>)}
+          </ul>
+        </details>
+      )}
+      <details>
+        <summary className="small">Края и земли</summary>
+        <dl className="regions small">
+          {regions.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.desc}</dd></div>)}
+        </dl>
+      </details>
     </section>
   );
 }

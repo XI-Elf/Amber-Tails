@@ -9,8 +9,9 @@ Data is taken from the repositories of https://github.com/the-tale:
   game enums (cards, races, habits, archetypes, companion abilities and others), hero ability parameters,
   balance constants, lexicon keys;
 - `questgen` — quest types and choice markers;
-- `deworld` — the world generator itself is run by `scripts/generate_world.py` with the map power points and
-  biome tables of `the-tale/game/map` (`bioms.xls`) to grow the terrain of our map (`api/_lib/world_data.ts`);
+- `deworld` — the world generator was run by `scripts/generate_world.py` with the map power points and
+  biome tables of `the-tale/game/map` (`bioms.xls`) for the first map; the current map, city names and roads
+  are our own (`scripts/generate_landscape.py`);
 - `the-tale/game/places`, `game/persons`, `game/map/storage`, `tt_logic/politic_power` — city effects,
   specializations, Masters' economics (`economic.xls`), cell safety/transport and power fractions, ported to
   TypeScript in `api/_lib/world.ts`;

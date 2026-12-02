@@ -452,6 +452,10 @@ export function migrate(h: any): HeroState {
   }
   if ((h.contentV ?? 0) < 1) renameContent(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
+  // landscape v2 renamed the cities: keep saved names in step with the city ids
+  if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
+  if (h.prefs?.place && !PLACES.some((p) => p.name === h.prefs.place)) h.prefs.place = placeByName(h.prefs.place)?.name ?? h.prefs.place;
+  if (h.quest?.town && !PLACES.some((p) => p.name === h.quest!.town)) h.quest.town = placeByName(h.quest.town)?.name ?? h.quest.town;
   // original bestiary: monster names from The Tale -> Amber Tails names (idempotent)
   if (h.prefs?.mob && MOB_RENAMES[h.prefs.mob]) h.prefs.mob = MOB_RENAMES[h.prefs.mob];
   if (h.quest?.huntMob && MOB_RENAMES[h.quest.huntMob]) h.quest.huntMob = MOB_RENAMES[h.quest.huntMob];

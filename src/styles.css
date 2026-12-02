@@ -331,6 +331,13 @@ button.danger { background: transparent; border-color: var(--err); color: var(--
 .attrs { border-collapse: collapse; font-size: .92rem; }
 .attrs td { padding: 2px 12px 2px 0; border-bottom: 1px dotted var(--line); }
 .attrs td:last-child { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.map-legend { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
+.map-legend li { display: flex; align-items: center; gap: 5px; }
+.map-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+.map-legend i.road { height: 0; border: 0; border-top: 2px dashed #6a4a26; border-radius: 0; }
+.map-legend i.lane { height: 0; border: 0; border-top: 2px dashed #7ea6c8; border-radius: 0; }
+.regions div { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.regions dt { font-weight: 600; } .regions dd { margin: 0; color: var(--muted); }
 .persons { padding-left: 18px; margin: 4px 0; }
 
 /* anti-bot: honeypot field is invisible to people, captcha widget */
@@ -339,3 +346,4 @@ input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity:
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chronicle { list-style: none; padding: 0; margin: 4px 0; } .chronicle li { padding: 3px 0; border-bottom: 1px solid var(--line); } .chronicle .muted { margin-right: 6px; }
