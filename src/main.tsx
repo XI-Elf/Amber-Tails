@@ -10,4 +10,5 @@ import "@fontsource/alegreya-sc/500.css";
 import "@fontsource/alegreya-sc/700.css";
 import "@fontsource/oranienbaum/400.css";
 import "./styles.css";
+import "./parchment.css"; // unified parchment interface pass (overrides, must stay after styles.css)
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
