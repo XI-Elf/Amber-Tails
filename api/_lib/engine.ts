@@ -4,9 +4,10 @@
 // and docs/THE_TALE_PORT.md for what is ported and how.
 import {
   ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
-  DONOTHING, HABITS, MOBS, QUEST_TYPES, RACES, SLOTS,
+  DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
 import { heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -346,8 +347,8 @@ function companionCoherence(h: HeroState, amount: number, t: number) {
   if (!c) return;
   let speed = compMult(h, "CoherenceSpeed", 1);
   const type = c.type;
-  const living = ["разумные двуногие", "животные", "насекомые", "растения", "хладнокровные гады"].includes(type);
-  const construct = type === "конструкты";
+  const living = LIVING_BEINGS.has(beingCode(type));
+  const construct = beingCode(type) === "CONSTRUCT";
   if (living) speed *= 1 + 0.2 * abilityLevel(h, "SOCIABILITY");
   else if (construct) speed *= 1 + 0.2 * abilityLevel(h, "SERVICE");
   else speed *= 1 + 0.2 * abilityLevel(h, "SACREDNESS");
@@ -365,9 +366,9 @@ function healCompanion(h: HeroState, amount: number) {
 }
 
 // ---------- creation ----------
-const UPBRINGINGS = ["беспризорник", "крестьянин", "ремесленник", "купец", "аристократ", "отшельник"];
-const DEATH_AGES = ["в юности", "в зрелости", "в старости"];
-const FIRST_DEATHS = ["от болезни", "в бою", "от несчастного случая", "от старости", "от магии", "при загадочных обстоятельствах"];
+const UPBRINGINGS = ["найдёныш со свалочного острова", "палубный юнга", "подмастерье жестянщика", "отпрыск лавочника", "облачная знать", "отшельник с одинокой скалы"];
+const DEATH_AGES = ["по молодости и глупости", "в расцвете сил", "на заслуженной пенсии"];
+const FIRST_DEATHS = ["от простуды на высоте", "в абордажной драке", "выпав за борт", "от скуки", "от собственного заклинания", "при обстоятельствах, о которых лучше не спрашивать"];
 const randomHistory = () => ({ upbringing: rint(0, UPBRINGINGS.length - 1), deathAge: rint(0, DEATH_AGES.length - 1), firstDeath: rint(0, FIRST_DEATHS.length - 1) });
 const defaultPrefs = (race: string): Prefs => ({ risk: "NORMAL", slot: null, favorite: null, mob: null, place: null, religion: RACE_RELIGION[race] ?? "PRAY" });
 
@@ -392,8 +393,8 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   setPlace(h, randomPlace(rnd).id);
   h.prefs.place = h.town;
   switchSpending(h);
-  const raceName = RACES.find((r) => r[0] === race)![1];
-  log(h, now, "town", `${h.name}, ${raceName} родом из города ${h.town}, ${v(h, "проснулся", "проснулась")} с чувством, что пора совершить что-нибудь великое.`);
+  const raceName = raceTitle(race, gender);
+  log(h, now, "town", `${h.name}, ${raceName} родом из города ${h.town}, ${v(h, "проснулся", "проснулась")} с гудящей головой и твёрдым ощущением, что судьба задолжала ${v(h, "ему", "ей")} подвиг.`);
   addCard(h, drawCard());
   return h;
 }
@@ -455,6 +456,10 @@ export function migrate(h: any): HeroState {
   if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
   if (h.prefs?.place && !PLACES.some((p) => p.name === h.prefs.place)) h.prefs.place = placeByName(h.prefs.place)?.name ?? h.prefs.place;
   if (h.quest?.town && !PLACES.some((p) => p.name === h.quest!.town)) h.quest.town = placeByName(h.quest.town)?.name ?? h.quest.town;
+  // original bestiary: monster names from The Tale -> Amber Tails names (idempotent)
+  if (h.prefs?.mob && MOB_RENAMES[h.prefs.mob]) h.prefs.mob = MOB_RENAMES[h.prefs.mob];
+  if (h.quest?.huntMob && MOB_RENAMES[h.quest.huntMob]) h.quest.huntMob = MOB_RENAMES[h.quest.huntMob];
+  if (h.monster && MOBS[h.monster.mob]) { h.monster.name = MOBS[h.monster.mob][0]; h.monster.type = MOBS[h.monster.mob][2]; }
   return h as HeroState;
 }
 
@@ -639,7 +644,7 @@ function mobInitiative(m: Monster) { return battleAttr(m.abilities, "FAST", "EXT
 
 function startFight(h: HeroState, t: number) {
   const m = spawnMonster(h);
-  if (compHas(h, "CompanionExorcist") && ["демоны", "стихийные существа"].includes(m.type) && rnd() < compMult(h, "CompanionExorcist", 1) * 0.5) {
+  if (compHas(h, "CompanionExorcist") && ["DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < compMult(h, "CompanionExorcist", 1) * 0.5) {
     log(h, t, "companion", `${h.companion!.name} изгоняет встречного: ${m.name}.`);
     return;
   }
@@ -812,7 +817,7 @@ function finishFight(h: HeroState, t: number) {
   log(h, t, "fight", `Победа над врагом: ${m.name}. +${4 + m.level * 3} опыта, +${gold} зол.`);
   gainExp(h, 4 + m.level * 3, t);
   companionCoherence(h, 0.01, t);
-  if (h.companion && compHas(h, "CompanionEatCorpses") && !["конструкты", "нежить", "демоны", "стихийные существа"].includes(m.type) && rnd() < 0.3) {
+  if (h.companion && compHas(h, "CompanionEatCorpses") && !["CONSTRUCT", "UNDEAD", "DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < 0.3) {
     const x = healCompanion(h, 5);
     if (x) log(h, t, "companion", `${h.companion.name} подкрепляется трофеем (+${x} здоровья).`);
   }

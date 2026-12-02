@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { Chapter } from "./ui/Ornament";
 
 function usePasswordForm(onDone?: () => void) {
   const [pw, setPw] = useState("");
@@ -62,8 +63,7 @@ export default function Account({ session }: { session: Session }) {
 
   return (
     <section className="card narrow">
-      <h2>Аккаунт</h2>
-      <p className="muted">Вы вошли как <b>{email}</b>.</p>
+      <Chapter num={10} kicker="Печать духа" title="Аккаунт" lead={<>Вы вошли как <b>{email}</b>.</>} />
 
       <h3>Сменить пароль</h3>
       <form className="form" onSubmit={f.submit}>
