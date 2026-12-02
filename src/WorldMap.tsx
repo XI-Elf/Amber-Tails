@@ -1,6 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
-import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
-import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
+import { baseTerrain, HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
+import { cellOwners, currentRoads, getWorld, isKnown, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
+
+import { AREA_KINDS, LINE_GAP, placeLabels, regionCells } from "./mapLabels";
 
 // The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
 // sky and lakes are hexes too, mountains form chains of brown hexes, rivers and roads are lines over the grid,
@@ -94,7 +96,41 @@ export function cellAtPoint(px: number, py: number): [number, number] | null {
   return best;
 }
 
+/** what region names must not cover: city icons and names, and the small labels of rivers and lakes */
+function labelObstacles(box: { x: number; w: number }) {
+  const rects: [number, number, number, number][] = []; // x0, y0, x1, y1
+  for (const c of PLACES) {
+    const [cx, cy] = hexCenter(c.x, c.y), fs = 0.97, w = measureEm(c.name) * fs * 0.95;
+    const right = cx > box.x + box.w - 5, left = cx < box.x + 4;
+    const x0 = right ? cx + 0.5 - w : left ? cx - 0.5 : cx - w / 2;
+    rects.push([cx - 0.5, cy - 0.55, cx + 0.5, cy + 0.55], [x0 - 0.1, cy - 0.68 - 0.75 * fs, x0 + w + 0.1, cy - 0.68 + 0.22 * fs]);
+  }
+  for (const r of knownRegions()) {
+    if (AREA_KINDS.has(r.kind)) continue;
+    const fs = LABEL[r.kind]?.size ?? 0.6, lx = r.x + 0.5, ly = r.y * HEX_ROW + R, w = measureEm(r.name) * fs, h = 0.8 * fs;
+    const a = (r.angle * Math.PI) / 180, hw = (Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * h) / 2, hh = (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h) / 2;
+    const cy = ly - 0.3 * fs; // the text sits on its baseline
+    rects.push([lx - hw, cy - hh, lx + hw, cy + hh]);
+  }
+  return (x: number, y: number) => rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+}
+
 const MAX_ZOOM = 6;
+const LABEL_FONT = "Alegreya, Georgia, serif";
+/** width of a region name in em, as the browser will draw it (a rough estimate where there is no canvas) */
+const measureCache = new Map<string, number>();
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function measureEm(text: string): number {
+  const key = text;
+  const hit = measureCache.get(key); if (hit !== undefined) return hit;
+  if (measureCtx === undefined) measureCtx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  let w = text.length * 0.56;
+  if (measureCtx) { measureCtx.font = `italic 700 100px ${LABEL_FONT}`; w = measureCtx.measureText(text).width / 100; }
+  w += text.length * LETTER_SPACING; // letter-spacing is added after each letter
+  measureCache.set(key, w);
+  return w;
+}
+const LETTER_SPACING = 0.08; // em
 
 export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, selCell, onSelectCell }: {
   heroTown?: string; sel: number | null; onSelect: (id: number) => void; sizes: Record<number, number>; ver: number;
@@ -108,6 +144,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
     const c = cellAtPoint(pt.x, pt.y);
     if (c) onSelectCell(c);
   }
+  // region names are fitted with the real font's widths, so place them again once the fonts have loaded
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => { let live = true; document.fonts?.ready.then(() => { measureCache.clear(); if (live) setFontsReady(true); }); return () => { live = false; }; }, []);
   const map = useMemo(() => {
     const w = getWorld();
     const grid = landGrid(w);
@@ -179,8 +218,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       const [cx, cy] = hexCenter(x, y);
       legends.push({ x: cx, y: cy, name: rec.name, text: rec.legend ?? "" });
     }
-    return { fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions(), legends };
-  }, [ver]);
+    return { fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions().filter((r) => !AREA_KINDS.has(r.kind)), areas: placeLabels(knownRegions(), regionCells(knownRegions(), baseTerrain, (i) => isKnown(i, w)), measureEm,
+      (k) => (LABEL[k]?.size ?? 0.9) * 1.25, labelObstacles(box)), legends };
+  }, [ver, fontsReady]);
 
   const { box } = map;
   // zoom and pan: the visible part of the map is a window into the whole box, same aspect ratio, never outside it
@@ -294,6 +334,20 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
           {l.name && <text x={l.x} y={l.y + 0.5} textAnchor="middle" fontSize={0.42 * ts} fontStyle="italic" fill="#5b1a14" stroke="#fffaf2" strokeWidth={0.12 * ts} paintOrder="stroke">{l.name}</text>}
         </g>
       ))}
+      {map.areas.map((l) => {
+        const st = LABEL[l.kind] ?? LABEL.heath, fs = l.size * ts, n = l.lines.length;
+        // the box was fitted at full size; when zoomed in the text shrinks around the same centre, so it still fits
+        return (
+          <text key={l.name} x={l.x} y={l.y} transform={l.angle ? `rotate(${l.angle} ${l.x} ${l.y})` : undefined} textAnchor="middle"
+            fontSize={fs} fontFamily={LABEL_FONT} fontStyle="italic" fontWeight={700} letterSpacing={LETTER_SPACING * fs}
+            fill={st.fill} opacity={0.9} stroke="#fffbea" strokeWidth={0.12 * fs} strokeOpacity={0.75} paintOrder="stroke" style={{ pointerEvents: "none" }}>
+            {l.lines.map((line, i) => (
+              <tspan key={i} x={l.x} y={l.y + (i - (n - 1) / 2) * LINE_GAP * fs + 0.3 * fs}>{line}</tspan>
+            ))}
+            <title>{l.name}</title>
+          </text>
+        );
+      })}
       {map.regions.map((r) => {
         const st = LABEL[r.kind] ?? LABEL.heath;
         const lx = r.x + 0.5, ly = r.y * HEX_ROW + R;

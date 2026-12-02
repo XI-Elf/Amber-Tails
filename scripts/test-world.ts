@@ -4,7 +4,8 @@ import {
   removeRoad, roadCells, route, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
 } from "../api/_lib/world.js";
 import { politicsRequest } from "../api/_lib/politics.js";
-import { cellIndex, hexDist, hexNeighbors, MADE_TERRAINS, stepHex } from "../api/_lib/landscape.js";
+import { AREA_KINDS, placeLabels, regionCells } from "../src/mapLabels.js";
+import { baseTerrain, cellIndex, hexDist, hexNeighbors, MADE_TERRAINS, stepHex } from "../api/_lib/landscape.js";
 import { KNOWN0, MAP_H, MAP_W, RIVERS } from "../api/_lib/world_data.js";
 
 let failed = 0, passed = 0;
@@ -139,6 +140,17 @@ check("remove the new road", removeRoad(w4, 2, 4) && currentRoads().length === n
   check("expedition legend stays on the target", hexInfo(target % MAP_W, Math.floor(target / MAP_W)).record?.legend?.includes("шипы") === true);
   check("legend renames the hex", hexInfo(knownCell % MAP_W, Math.floor(knownCell / MAP_W)).name === "Поляна Первой Ссоры");
   check("chronicle tells about both", (w6.events ?? []).some((e) => e.text.includes("Экспедиция")) && (w6.events ?? []).some((e) => e.text.includes("Поляна Первой Ссоры")));
+}
+
+// region names are placed inside their regions
+{
+  const w7: WorldState = initialWorld(Date.UTC(2026, 0, 1));
+  setWorld(w7);
+  const regs = knownRegions(), owner = regionCells(regs, baseTerrain, (i) => isKnown(i, w7));
+  const labels = placeLabels(regs, owner, (t) => t.length * 0.56, () => 1.15);
+  check("every known area gets a label", labels.length === regs.filter((r) => AREA_KINDS.has(r.kind)).length, String(labels.length));
+  check("labels on the start map fit at a readable size", labels.every((l) => l.size >= 0.6), JSON.stringify(labels.map((l) => [l.name, l.size.toFixed(2)])));
+  check("a region's cells are known cells", [...owner].every((o, i) => o < 0 || isKnown(i, w7)));
 }
 
 console.log(`world: ${passed} passed, ${failed} failed`);
