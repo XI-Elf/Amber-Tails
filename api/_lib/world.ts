@@ -8,10 +8,11 @@ import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
 } from "./landscape.js";
+import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
 export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
-export interface WorldState {
+export interface WorldState extends PoliticsState {
   v: 1;
   /** political power of persons and places (The Tale: inner/outer power, here one number each) */
   personPower: Record<number, number>;
@@ -387,11 +388,10 @@ export function questDestination(from: number, rnd = Math.random): number {
 
 // ---------- actions that change the shared world (applied by the server, see api/game.ts) ----------
 export type WorldAction =
-  | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number }
+  | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number; clanId?: string | null }
   | { kind: "stability"; town?: string; placeId?: number; delta: number }
   | { kind: "production"; town?: string; placeId?: number; delta: number }
-  | { kind: "clan"; op: "create" | "points"; name?: string; abbr?: string; amount?: number }
-  | { kind: "emissary"; emissaryId: number; action: "help" | "harm" };
+  | PoliticsAction;
 
 /** Short public description of the world for the client (map page). */
 export function worldSummary() {
@@ -451,6 +451,7 @@ export function syncWorld(w: WorldState, now: number): boolean {
     for (const k of Object.keys(w.placePower)) w.placePower[+k] *= POWER_REDUCE_FRACTION;
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
+    politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
     if (w === current) invalidate();
     stepLand(w);
     if (w === current) invalidate();
@@ -466,6 +467,7 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
     // every quest or card for a city sends its people a little further into the unknown
     const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
     if (target !== undefined && PLACES[target] && amount) addExplore(w, target, explorePoints(amount), now);
+    emissaryShare(w, a.clanId, target, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       w.personPower[a.personId] = (w.personPower[a.personId] || 0) + amount;
       const place = PERSONS[a.personId].place;
@@ -479,7 +481,7 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
     // The Tale: KeepersGoods card adds goods to the city's stock
     w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
   }
-  // clans and emissaries: stage 3
+  else if (a.kind === "clan" || a.kind === "emissary" || a.kind === "bill") applyPolitics(w, a, now);
   if (w === current) invalidate();
 }
 

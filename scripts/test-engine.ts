@@ -63,8 +63,12 @@ for (let n = 0; n < 40; n++) {
   check("AddPoliticPower", useCard(h, give(h, cardId("AddPoliticPower")), T) === null && (h.quest!.powerBonus || 0) > 0);
   check("GiveStability", useCard(h, give(h, cardId("GiveStability")), T) === null && h.worldOutbox!.some((a) => a.kind === "stability"));
   check("QuestForPlace", useCard(h, give(h, cardId("QuestForPlace")), T, `help:${TOWN_B}`) === null && h.quest!.town === TOWN_B && h.quest!.placeId === 1);
-  check("CreateClan", useCard(h, give(h, cardId("CreateClan")), T, "ЯС:Янтарные Стражи") === null && h.worldOutbox!.some((a) => a.kind === "clan"));
   check("AddClansPoints needs a clan", useCard(h, give(h, cardId("AddClansPoints")), T) !== null);
+  check("CreateClan makes the hero its leader", useCard(h, give(h, cardId("CreateClan")), T, "ЯС:Янтарные Стражи") === null
+    && !!h.clanId && h.worldOutbox!.some((a: any) => a.kind === "clan" && a.op === "create" && a.id === h.clanId));
+  check("AddClansPoints goes to the hero's guild", useCard(h, give(h, cardId("AddClansPoints")), T) === null
+    && h.worldOutbox!.some((a: any) => a.kind === "clan" && a.op === "points" && a.clanId === h.clanId));
+  check("QuestForEmissary needs an emissary", useCard(h, give(h, cardId("QuestForEmissary")), T, "help:999") !== null);
   h.cards = []; h.cardMeta = [];
   h.companion = { idx: 0, name: "Тестовый", type: "животные", hp: 10, maxHp: 10, coherence: 50, abilities: [], dedication: 1 };
   check("FreezeCompanion gives a card back", useCard(h, give(h, cardId("FreezeCompanion")), T) === null && !h.companion && h.cards.length === 1 && h.cardMeta![0]?.companionIdx === 0);

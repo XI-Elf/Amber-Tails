@@ -1,8 +1,10 @@
 // Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "learn", ... }
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
+import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
+import { politicsRequest, syncHeroClan } from "./_lib/politics.js";
 import { advance, bless, learnAbility, migrate, newHero, TICK_SEC, useCard, vote, type Gender, type HeroState } from "./_lib/engine.js";
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
@@ -14,7 +16,7 @@ const SECRET = process.env.GAME_SERVER_SECRET!;
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const authDb = createClient(URL, ANON, opts);
 const serviceDb = SERVICE ? createClient(URL, SERVICE, opts) : null;
-const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "learn"]);
+const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "learn", "politics"]);
 const MAX_BODY = 4096;
 
 // Cheap per-instance IP limiter in front of the auth call: 120 requests/min per IP.
@@ -79,15 +81,25 @@ export default async function handler(req: any, res: any) {
       return res.json({ hero: state, lastTick: now, serverTime: now, tickSec: TICK_SEC });
     }
 
-    await loadWorld(db, SECRET, now); // world: shared cities state for the simulation
+    let { w: world } = await loadWorld(db, SECRET, now); // world: shared cities state for the simulation
     const state = migrate(row.state) as HeroState;
+    // a guild created a moment ago may be missing from this instance's cached copy: check the fresh row before dropping it
+    if (state.clanId && !world.clans?.[state.clanId]) world = (await loadWorld(db, SECRET, now, true)).w;
+    // stage 3: guild membership is keyed by a salted hash of the account, so the public world never shows account ids
+    const memberKey = createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16);
+    syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
     else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
+    else if (action === "politics") {
+      const r = politicsRequest(world, state, memberKey, body, now);
+      if (r.error) actionError = r.error; else (state.worldOutbox ??= []).push(...(r.actions as any[]));
+    }
     const outbox = state.worldOutbox; delete state.worldOutbox;
+    for (const a of outbox ?? []) if (a.kind === "clan" && a.op === "create") (a as any).leader = memberKey; // card «Братство»
     const { data: ok, error: e } = await db.rpc("game_save", {
       p_user: user.id, p_state: state, p_level: state.level,
       p_last_tick: new Date(lastTick).toISOString(), p_version: row.version, p_secret: SECRET,
@@ -95,7 +107,9 @@ export default async function handler(req: any, res: any) {
     if (e) { console.error("game_save", e); return res.status(500).json({ error: "Ошибка сервера" }); }
     if (!ok) continue; // concurrent update, retry
     await flushWorldActions(db, SECRET, outbox, now);
-    return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError });
+    // the politics page needs the world as it is right after the change (GET /api/world is cached for 30 s)
+    const fresh = action === "politics" ? (await loadWorld(db, SECRET, now)).w : undefined;
+    return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError, memberKey, world: fresh });
   }
   return res.status(409).json({ error: "Сервер занят, попробуй ещё раз" });
 }

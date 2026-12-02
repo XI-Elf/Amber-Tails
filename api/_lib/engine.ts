@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
@@ -101,7 +101,7 @@ export interface Monster {
 }
 export interface Companion { idx: number; name: string; type: string; hp: number; maxHp: number; coherence: number; abilities: string[]; dedication: number }
 export interface QuestChoice { habit: "honor" | "peace"; options: [string, string]; at: number; picked?: 0 | 1; vote?: 0 | 1 }
-export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm" }
+export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string }
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice; huntMob?: string; huntLeft?: number;
@@ -975,7 +975,7 @@ export function newQuest(h: HeroState, t: number, target?: QuestTarget) {
   const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
   const person = target?.personId !== undefined ? personById(target.personId) : undefined;
   let title = target
-    ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${person ? `жителю ${town} по имени ${person.name[0]}` : `городу ${town}`}`
+    ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${target.emissaryName ? `эмиссару ${target.emissaryName} в ${town}` : person ? `жителю ${town} по имени ${person.name[0]}` : `городу ${town}`}`
     : QUEST_TEXT[type]?.(h, mob, town) ?? QUEST_TYPES.find((x) => x[0] === type)![1];
   // world: a Master of the destination city gives the quest (The Tale: quests are for persons and places)
   let personId = target?.personId;
@@ -1018,11 +1018,15 @@ function completeQuest(h: HeroState, t: number) {
   companionCoherence(h, 0.1, t);
   // world: the quest brings political power (base_quest_power by level, city freedom, card bonus) to its Master and city;
   // a harm target or a dishonest choice takes power away instead
-  if (q.placeId !== undefined || q.target || q.powerBonus) {
+  if (q.target?.emissaryId !== undefined) {
+    // stage 3: a quest for a guild emissary brings power to the emissary (or harms it), not to the city
+    const amount = (q.target.placeId !== undefined ? questPower(h.level, q.target.placeId) : 0) + (q.powerBonus || 0);
+    worldAct(h, { kind: "emissary", op: "quest", emissaryId: q.target.emissaryId, action: q.target.action ?? "help", amount });
+  } else if (q.placeId !== undefined || q.target || q.powerBonus) {
     const sign = q.target?.action === "harm" || q.choice?.picked === 0 ? -1 : 1;
     const placeId = q.target?.placeId ?? q.placeId;
     const amount = sign * ((placeId !== undefined ? questPower(h.level, placeId) : 0) + (q.powerBonus || 0));
-    worldAct(h, { kind: "power", town: q.target?.town ?? q.town, placeId, personId: q.target?.personId ?? q.personId, amount });
+    worldAct(h, { kind: "power", town: q.target?.town ?? q.town, placeId, personId: q.target?.personId ?? q.personId, amount, clanId: h.clanId });
     if (h.worldOutbox!.length > 200) h.worldOutbox!.splice(0, h.worldOutbox!.length - 200);
   }
   if (rnd() < (BALANCE.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0) || q.type === "SEARCH_SMITH") {
@@ -1537,24 +1541,26 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       if (!vVal) return "Эмиссар не найден";
       if (h.mode === "dead") return "Герой мёртв";
       const harm = vKey === "harm";
+      const em = /^\d+$/.test(vVal) ? getWorld().emissaries?.find((e) => e.id === Number(vVal)) : undefined;
+      if (!em) return "Эмиссар не найден";
       killMonster();
       h.quest = null;
-      if (!/^\d+$/.test(vVal)) return "Эмиссар не найден";
-      newQuest(h, t, { town: h.town, placeId: heroPlace(h).id, action: harm ? "harm" : "help" });
-      worldAct(h, { kind: "emissary", emissaryId: Number(vVal), action: harm ? "harm" : "help" });
+      newQuest(h, t, { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name });
       say(`задание эмиссара гильдии: ${harm ? "навредить" : "помочь"}.`); break;
     }
     case "CreateClan": {
       if (h.clanId) return "Вы уже состоите в гильдии";
       const [abbr, name] = vKey && vVal ? [vKey, vVal] : [undefined, vVal];
       if (!name || name.length < 3 || name.length > 40 || !abbr || abbr.length < 2 || abbr.length > 5) return "Укажите название гильдии (3–40 символов) и аббревиатуру (2–5): «АББР:Название»";
-      worldAct(h, { kind: "clan", op: "create", name, abbr });
+      const id = "c" + t.toString(36) + Math.floor(rnd() * 1679616).toString(36);
+      h.clanId = id; // the server adds the player as the guild's leader (api/game.ts)
+      worldAct(h, { kind: "clan", op: "create", id, name, abbr, hero: h.name });
       say(`основана гильдия «${name}» [${abbr}].`); break;
     }
     case "AddClansPoints": {
       if (!h.clanId) return "Вы должны быть членом гильдии, чтобы использовать эту карту";
       const n = Math.ceil(cardInvMod(c.args, TOP_CARD_POINTS_BONUS));
-      worldAct(h, { kind: "clan", op: "points", amount: n });
+      worldAct(h, { kind: "clan", op: "points", amount: n, clanId: h.clanId });
       say(`гильдия получит ${n} очков действия.`); break;
     }
     default: return "Эта карта пока не работает";
