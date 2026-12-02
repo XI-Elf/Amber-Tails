@@ -346,3 +346,4 @@ input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity:
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chronicle { list-style: none; padding: 0; margin: 4px 0; } .chronicle li { padding: 3px 0; border-bottom: 1px solid var(--line); } .chronicle .muted { margin-right: 6px; }
