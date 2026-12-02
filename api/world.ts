@@ -4,8 +4,10 @@ import { loadWorld } from "./_lib/worlddb.js";
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const SECRET = process.env.GAME_SERVER_SECRET || "";
-const db = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+// With the service role key the world RPCs can be closed to anon/authenticated (migration 0006).
+const db = createClient(URL, SERVICE || ANON, { auth: { persistSession: false, autoRefreshToken: false } });
 
 export default async function handler(_req: any, res: any) {
   const { w } = await loadWorld(db, SECRET);
