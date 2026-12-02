@@ -326,7 +326,7 @@ button.danger { background: transparent; border-color: var(--err); color: var(--
 
 /* ---------- world map (framed like a poster) ---------- */
 .world-map { border: 1px solid var(--frame); outline: 1px solid var(--frame-soft); outline-offset: 3px; border-radius: 0; overflow: hidden; margin: 12px 4px; }
-.world-map svg { display: block; width: 100%; height: auto; filter: saturate(.78) sepia(.12) contrast(1.02); }
+.world-map svg { display: block; width: 100%; height: auto; }
 .city h3 { margin: 14px 0 4px; font: 1.6rem var(--f-display); color: var(--ink); letter-spacing: 0; }
 .attrs { border-collapse: collapse; font-size: .92rem; }
 .attrs td { padding: 2px 12px 2px 0; border-bottom: 1px dotted var(--line); }
@@ -352,3 +352,4 @@ input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity:
 .plain { list-style: none; padding: 0; margin: 6px 0 12px; }
 .plain > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .plain button { margin: 6px 6px 0 0; }
+.legend { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--frame); font-style: italic; }

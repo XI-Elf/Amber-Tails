@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 import Politics from "./Politics";
+import HexPanel from "./HexPanel";
+import { supabase } from "./supabase";
 
 const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
@@ -14,6 +16,9 @@ const fmt = (k: string, v: number) =>
 export default function World({ heroTown }: { heroTown?: string }) {
   const [ver, setVer] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
+  const [cell, setCell] = useState<[number, number] | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)).catch(() => {}); }, []);
   useEffect(() => {
     fetch("/api/world").then((r) => (r.ok ? r.json() : null)).then((d: { world?: WorldState } | null) => {
       if (d?.world) { setWorld(d.world); setVer((x) => x + 1); }
@@ -30,17 +35,19 @@ export default function World({ heroTown }: { heroTown?: string }) {
     <>
     <section className="card">
       <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
-      <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры.</p>
+      <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры, или на любую землю, чтобы узнать о ней всё.</p>
       <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">
-        <WorldMap heroTown={heroTown} sel={sel} onSelect={setSel} sizes={sizes} ver={ver} />
+        <WorldMap heroTown={heroTown} sel={sel} onSelect={(id) => { setSel(id); setCell(null); }} sizes={sizes} ver={ver}
+          selCell={cell} onSelectCell={(c) => { setCell(c); setSel(null); }} />
       </div>
       <ul className="map-legend small">
         {MAP_LEGEND.map(([c, n]) => <li key={n}><i style={{ background: c }} />{n}</li>)}
         <li><i className="road" />дорога</li><li><i className="lane" />воздушный путь</li>
       </ul>
       {heroTown && <p className="small muted">Янтарным отмечен город, где сейчас ваш герой: {heroTown}.</p>}
-      {p ? (
+      {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
+      {cell ? null : p ? (
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
@@ -64,7 +71,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
             </ul>
           </details>
         </div>
-      ) : <p className="muted small">Город не выбран.</p>}
+      ) : <p className="muted small">Ни город, ни земля не выбраны.</p>}
       {events.length > 0 && (
         <details open>
           <summary className="small">Летопись мира</summary>
