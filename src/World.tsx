@@ -2,6 +2,7 @@ import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
+import Politics from "./Politics";
 
 const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
@@ -26,6 +27,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
   const events = (w.events ?? []).slice(-12).reverse();
 
   return (
+    <>
     <section className="card">
       <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
       <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры.</p>
@@ -78,5 +80,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
         </dl>
       </details>
     </section>
+    <Politics world={w} onWorld={() => setVer((x) => x + 1)} />
+    </>
   );
 }
