@@ -25,6 +25,15 @@ export function hexNeighbors(x: number, y: number): [number, number, string][] {
   }
   return out;
 }
+
+// ---------- square-grid adjacency for the square-cell map presentation ----------
+// Order is stable (north, east, south, west); diagonal cells do not share an edge.
+export function squareNeighbors(x: number, y: number): [number, number, string][] {
+  const dirs: [number, number, string][] = [[0, -1, "n"], [1, 0, "e"], [0, 1, "s"], [-1, 0, "w"]];
+  return dirs
+    .map(([dx, dy, dir]) => [x + dx, y + dy, dir] as [number, number, string])
+    .filter(([nx, ny]) => nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H);
+}
 /** centre of a hex in map units (a hex is 1 wide) */
 export const hexCenter = (x: number, y: number): [number, number] => [x + 0.5 + (y & 1) * 0.5, y * HEX_ROW + 1 / Math.sqrt(3)];
 /** a cell nearest to a point given in cell coordinates (labels) */
