@@ -1,5 +1,5 @@
 import { memo, useMemo, type MouseEvent } from "react";
-import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
+import { hexNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
 // The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
@@ -27,14 +27,14 @@ const LABEL: Record<string, { fill: string; size: number }> = {
 /** city rank by size, for titles */
 export const cityRank = (size: number) => (size <= 2 ? "хутор" : size <= 4 ? "посёлок" : size <= 6 ? "город" : size <= 8 ? "большой город" : "столица края");
 
-const R = 1 / Math.sqrt(3); // hex circumradius when a hex is 1 wide
+const squareCenter = (x: number, y: number): [number, number] => [x + 0.5, y + 0.5];
 const hexPoints = (x: number, y: number, k = 1) => {
-  const [cx, cy] = hexCenter(x, y);
-  return [-90, -30, 30, 90, 150, 210].map((a) => `${(cx + Math.cos((a * Math.PI) / 180) * R * k).toFixed(3)},${(cy + Math.sin((a * Math.PI) / 180) * R * k).toFixed(3)}`).join(" ");
+  const [cx, cy] = squareCenter(x, y), h = 0.5 * k;
+  return [[cx-h,cy-h],[cx+h,cy-h],[cx+h,cy+h],[cx-h,cy+h]].map(([a,b]) => `${a.toFixed(3)},${b.toFixed(3)}`).join(" ");
 };
 /** the edge two neighbouring hexes share, as a path segment */
 function sharedEdge(x: number, y: number, a: number, b: number) {
-  const [cx, cy] = hexCenter(x, y), [nx, ny] = hexCenter(a, b), mx = (cx + nx) / 2, my = (cy + ny) / 2, dx = ny - cy, dy = -(nx - cx), h = R / 2;
+  const [cx, cy] = squareCenter(x, y), [nx, ny] = hexCenter(a, b), mx = (cx + nx) / 2, my = (cy + ny) / 2, dx = ny - cy, dy = -(nx - cx), h = R / 2;
   return `M${(mx + dx * h).toFixed(3)} ${(my + dy * h).toFixed(3)}L${(mx - dx * h).toFixed(3)} ${(my - dy * h).toFixed(3)}`;
 }
 // cheap deterministic jitter for glyphs
@@ -165,9 +165,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       }
       lanes.push({ pts: pts.join(" "), air });
     }
-    const pad = 1.2;
-    const box = { x: Math.max(-0.5, x0 - pad), y: Math.max(-0.5, y0 - pad), w: 0, h: 0 };
-    box.w = Math.min(MAP_W + 1, x1 + pad) - box.x; box.h = Math.min(MAP_H * HEX_ROW + 1, y1 + pad) - box.y;
+    const pad = 0.15;
+    const box = { x: Math.max(-0.5, x0 - 0.5 - pad), y: Math.max(-0.5, y0 - 0.5 - pad), w: 0, h: 0 };
+    box.w = Math.min(MAP_W + 0.5, x1 + 0.5 + pad) - box.x; box.h = Math.min(MAP_H + 0.5, y1 + 0.5 + pad) - box.y;
     // hexes with a players' legend get a small quill, and a name of their own if they were given one
     const legends: { x: number; y: number; name?: string; text: string }[] = [];
     for (const [k, rec] of Object.entries(w.cells ?? {})) {
@@ -182,7 +182,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
 
   const { box } = map;
   return (
-    <svg viewBox={`${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`} role="img" aria-label="Карта Янтарного Уступа"
+    <svg viewBox={`${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`} role="img" aria-label="Карта Янтарного Уступа, квадратная сетка тайлов"
       onClick={click} style={onSelectCell ? { cursor: "crosshair" } : undefined}>
       <defs>
         <pattern id="wm-unknown" width="0.6" height="0.6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
@@ -192,7 +192,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       <rect x={box.x - 1} y={box.y - 1} width={box.w + 2} height={box.h + 2} fill={FILL.UNKNOWN} />
       {/* one polygon list per terrain keeps the DOM small: fill + the hex grid line */}
       {Object.entries(map.fills).map(([t, polys]) => (
-        <g key={t} fill={FILL[t] ?? FILL.HEATH} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.035}>
+        <g key={t} fill={FILL[t] ?? FILL.HEATH} stroke="#9b865f" strokeOpacity={0.75} strokeWidth={0.045}>
           <title>{TERRAIN_NAMES[t]}</title>
           {polys.map((p, i) => <polygon key={i} points={p} />)}
         </g>
@@ -203,7 +203,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
           {k.stroke.length > 0 && <path d={k.stroke.join("")} fill="none" stroke={INK[t] ?? "#555"} strokeWidth={0.045} strokeLinecap="round" />}
         </g>
       ))}
-      <g fill="url(#wm-unknown)" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.035}><title>{TERRAIN_NAMES.UNKNOWN}</title>{map.fog.map((p, i) => <polygon key={i} points={p} />)}</g>
+      <g fill="url(#wm-unknown)" stroke="#9b865f" strokeOpacity={0.75} strokeWidth={0.045}><title>{TERRAIN_NAMES.UNKNOWN}</title>{map.fog.map((p, i) => <polygon key={i} points={p} />)}</g>
       <path d={map.cliff} fill="none" stroke="#3b2410" strokeWidth={0.14} strokeLinecap="round" style={{ pointerEvents: "none" }} />
       {map.rivers.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#2f7fd0" strokeWidth={0.2} strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: "none" }} />)}
       <path d={map.borders} fill="none" stroke="#c0281e" strokeWidth={0.09} strokeLinecap="round" opacity={0.85} style={{ pointerEvents: "none" }} />
@@ -219,7 +219,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       ))}
       {map.regions.map((r) => {
         const st = LABEL[r.kind] ?? LABEL.heath;
-        const lx = r.x + 0.5, ly = r.y * HEX_ROW + R;
+        const lx = r.x + 0.5, ly = r.y + 0.5;
         const big = r.kind !== "river" && r.kind !== "lake";
         return (
           <text key={r.name} x={lx} y={ly} transform={r.angle ? `rotate(${r.angle} ${lx} ${ly})` : undefined} textAnchor="middle"
