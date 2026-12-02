@@ -22,6 +22,8 @@ const ICONS: Record<string, ReactNode> = {
   collection: <path d="M2 5c3.4-.8 6.6-.4 9 1.4V20c-2.4-1.4-5.6-1.8-9-1.2Zm20 0v13.8c-3.4-.6-6.6-.2-9 1.2V6.4c2.4-1.8 5.6-2.2 9-1.4Z" />,
   // laurel crown
   top: <path d="M3 8l4.2 3.4L12 4l4.8 7.4L21 8l-1.8 10H4.8Zm1.8 11.4h14.4V21H4.8Z" />,
+  // diary scroll with a folded corner
+  diary: <path d="M6 3h12a3 3 0 0 1 3 3h-3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3h3V6a3 3 0 0 1 3-3Zm3 5v1.6h6V8Zm0 3.4V13h6v-1.6Zm0 3.4v1.6h4v-1.6Z" />,
   // key
   account: <path d="M8 3a5 5 0 0 1 4.8 6.4L22 18.6V22h-3.4v-2.2h-2.2v-2.2h-2.2l-2.6-2.6A5 5 0 1 1 8 3Zm-.6 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z" />,
   // scroll
