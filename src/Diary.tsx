@@ -72,7 +72,15 @@ function Entries({ list }: { list: DiaryEntry[] }) {
   let day = "";
   list.forEach((d, i) => {
     const k = dayKey(d.t);
-    if (k !== day) { day = k; out.push(<li key={`d-${k}`} className="day">{dayLabel(d.t)}</li>); }
+    if (k !== day) {
+      day = k;
+      out.push(
+        <li key={`d-${k}`} className="day">
+          <span className="day-num" aria-hidden>{String(new Date(d.t).getDate()).padStart(2, "0")}</span>
+          <span className="day-text">{dayLabel(d.t)}</span>
+        </li>,
+      );
+    }
     out.push(
       <li key={`${d.t}-${i}`} className={`k-${d.kind}`}>
         <time dateTime={new Date(d.t).toISOString()} title={fullText(d.t)}>{timeText(d.t)}</time>
