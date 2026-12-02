@@ -7,8 +7,10 @@
 // Simplifications are marked "adaptation" and listed in docs/THE_TALE_PORT.md.
 import { RACE_INFO } from "./setting.js";
 import {
-  baseQuestPower, buildRoad, MODIFIERS, placeInfo, PLACES, removeRoad, SPECIALIZATIONS, worldEvent, type WorldState,
+  baseQuestPower, buildRoad, expeditionError, isKnown, MODIFIERS, placeInfo, PLACES, removeRoad, sendExpedition, setHexLegend,
+  SPECIALIZATIONS, worldEvent, type WorldState,
 } from "./world.js";
+import { MAP_H, MAP_W } from "./world_data.js";
 import { WORLD_BALANCE as C } from "./world_data.js";
 
 const HOUR = 3600 * 1000;
@@ -104,6 +106,8 @@ export const BILL_TYPES: Record<string, string> = {
   ROAD_CREATE: "проложить дорогу",
   ROAD_DESTROY: "разрушить дорогу",
   PLACE_CHRONICLE: "запись в летописи о городе",
+  EXPEDITION: "снарядить экспедицию в неизведанное",
+  HEX_LEGEND: "дать земле имя и легенду",
 };
 
 // ---------- state ----------
@@ -122,7 +126,7 @@ export interface Emissary {
   health: number; maxHealth: number; power: number; abilities: Record<string, number>; events: EmissaryEvent[];
 }
 export interface Bill {
-  id: number; type: string; place: number; value?: string; text?: string;
+  id: number; type: string; place: number; value?: string; text?: string; name?: string;
   author: string; authorName: string; createdAt: number; endsAt: number;
   votes: Record<string, 1 | -1>; state: "voting" | "accepted" | "rejected"; resolvedAt?: number; result?: string;
 }
@@ -214,6 +218,8 @@ function resolveBill(w: W, b: Bill, t: number) {
   } else if (b.type === "ROAD_CREATE") ok = buildRoad(w, p.id, Number(b.value), t);
   else if (b.type === "ROAD_DESTROY") ok = removeRoad(w, p.id, Number(b.value), t);
   else if (b.type === "PLACE_CHRONICLE") worldEvent(w, t, `Летопись ${p.forms[1] || p.name}: ${b.text}`);
+  else if (b.type === "EXPEDITION") ok = sendExpedition(w, p.id, Number(b.value), b.id, b.text ?? "", b.authorName, t) > 0;
+  else if (b.type === "HEX_LEGEND") ok = setHexLegend(w, Number(b.value), b.name, b.text ?? "", b.authorName, t);
   if (!ok) { b.state = "rejected"; b.result = "принята, но потеряла смысл: мир изменился"; }
   else b.result = `«за» ${yes}, «против» ${no}`;
 }
@@ -306,7 +312,7 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
       const err = billError(w, a);
       if (err) return;
       bills.push({ id: nextId(w), type: a.type, place: Number(a.placeId), value: a.value === undefined ? undefined : String(a.value),
-        text: a.text ? cleanText(a.text, 500) : undefined, author: String(a.author), authorName: cleanText(a.hero, 24) || "?",
+        text: a.text ? cleanText(a.text, 500) : undefined, name: a.name ? cleanText(a.name, 40) || undefined : undefined, author: String(a.author), authorName: cleanText(a.hero, 24) || "?",
         createdAt: now, endsAt: now + BILL_LIVE_TIME, votes: { [String(a.author)]: 1 }, state: "voting" });
     } else if (a.op === "vote") {
       const b = bills.find((x) => x.id === Number(a.billId));
@@ -345,6 +351,18 @@ function billError(w: W, a: PoliticsAction): string | null {
   } else if (a.type === "PLACE_CHRONICLE") {
     const n = cleanText(a.text, 500).length;
     if (n < 20) return "Запись в летописи: от 20 до 500 символов";
+  } else if (a.type === "EXPEDITION" || a.type === "HEX_LEGEND") {
+    // tickets: players ask the world to grow (expedition) or tell the story of a hex (legend)
+    const cell = Number(a.value);
+    if (!Number.isInteger(cell) || cell < 0 || cell >= MAP_W * MAP_H) return "Выберите землю на карте";
+    if (active.some((b) => (b.type === "EXPEDITION" || b.type === "HEX_LEGEND") && Number(b.value) === cell)) return "Об этой земле уже есть заявка в Книге Судеб";
+    if (cleanText(a.text, 500).length < 20) return a.type === "EXPEDITION" ? "Опишите цель экспедиции: от 20 до 500 символов" : "Легенда: от 20 до 500 символов";
+    if (a.type === "EXPEDITION") { const e = expeditionError(cell, w); if (e) return e; }
+    else {
+      if (!isKnown(cell, w)) return "Легенду можно сложить только об открытой земле";
+      const name = cleanText(a.name, 40);
+      if (name && name.length < 3) return "Имя земли: от 3 до 40 символов";
+    }
   }
   return null;
 }
@@ -412,7 +430,7 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
     case "bill_create": {
       if (h.level < MIN_LEVEL_BILL) return { error: `Вносить законы в Книгу Судеб можно с ${MIN_LEVEL_BILL}-го уровня` };
       const a: PoliticsAction = { kind: "bill", op: "create", type: String(body.type), placeId: Number(body.placeId), value: body.value,
-        text: body.text, author: key, hero: h.name };
+        text: body.text, name: body.name, author: key, hero: h.name };
       const err = billError(w, a);
       return err ? { error: err } : { actions: [a] };
     }

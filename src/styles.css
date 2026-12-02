@@ -352,3 +352,4 @@ input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity:
 .plain { list-style: none; padding: 0; margin: 6px 0 12px; }
 .plain > li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .plain button { margin: 6px 6px 0 0; }
+.legend { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--frame); font-style: italic; }
