@@ -1,3 +1,4 @@
+import { RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
@@ -267,8 +268,7 @@ function blessHint(h: HeroState) {
 
 const RARITY = ["обычная", "необычная", "редкая", "эпическая", "легендарная"];
 function raceName(h: HeroState) {
-  const r = RACES.find((x) => x[0] === h.race)?.[1] ?? "человек";
-  return h.gender === "f" ? ({ человек: "человек", эльф: "эльфийка", орк: "орчиха", гоблин: "гоблинша", дварф: "дварфийка" } as Record<string, string>)[r] ?? r : r;
+  return raceTitle(h.race, h.gender);
 }
 
 function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: 0 | 1) => void }) {
@@ -346,11 +346,12 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
           <button type="button" className={gender === "f" ? "on" : ""} onClick={() => setGender("f")}>Героиня</button>
         </div>
         <div className="seg wrap">
-          {RACES.map(([id, n]) => <button type="button" key={id} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{n}</button>)}
+          {RACES.map(([id, n]) => <button type="button" key={id} title={RACE_INFO[id]?.desc} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{raceTitle(id, gender)}</button>)}
         </div>
         <div className="seg wrap">
           {ARCHETYPES.map(([id, n, d]) => <button type="button" key={id} title={d} className={archetype === id ? "on" : ""} onClick={() => setArchetype(id)}>{n}</button>)}
         </div>
+        <p className="muted small">{RACE_INFO[race]?.desc}</p>
         <p className="muted small">{ARCHETYPES.find((a) => a[0] === archetype)?.[2]}</p>
         {err && <p className="err">{err}</p>}
         <button className="primary">Отправить в мир</button>
@@ -410,9 +411,10 @@ function About() {
       <h3>Источники и лицензия</h3>
       <p>
         Механики вдохновлены игрой «Сказка» (<a href="https://the-tale.org" target="_blank" rel="noreferrer">the-tale.org</a>).
-        Данные о монстрах, артефактах и спутниках, включая тексты описаний, взяты из открытого репозитория{" "}
+        Числовые данные (уровни, параметры, эффекты карт и способностей, баланс) взяты из открытого репозитория{" "}
         <a href="https://github.com/the-tale/the-tale" target="_blank" rel="noreferrer">github.com/the-tale/the-tale</a> (каталог docs/lore)
-        и распространяются на условиях лицензии BSD-3-Clause.
+        и распространяются на условиях лицензии BSD-3-Clause. Названия и тексты артефактов, спутников, способностей,
+        карт и коллекции написаны для «Янтарных сказок» заново.
       </p>
       <pre className="license">{`Copyright (c) 2012, Yaletski Aliaksei
 All rights reserved.
