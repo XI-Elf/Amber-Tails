@@ -57,6 +57,10 @@ await shot("hero");
 await shot("hero-mobile", { mobile: true });
 await shot("auth", { signedIn: false });
 await shot("world", { tab: "Мир", act: (p) => p.locator(".world-map .city-pin").nth(0).click() });
+await shot("world-hex", { tab: "Мир", act: async (p) => {
+  const b = await p.locator('.world-map svg path[fill="#7a2f1c"]').first().boundingBox();
+  if (b) await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+} });
 await shot("bestiary", { tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
 await shot("artifacts", { tab: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
 await shot("companions", { tab: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });
