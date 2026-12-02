@@ -82,7 +82,14 @@ export default function App() {
   );
 }
 
-function DiaryPage() {\n  const [hero, setHero] = useState<HeroState | null | undefined>(undefined);\n  useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);\n  if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;\n  if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;\n  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;\n}\n\nfunction Auth() {
+function DiaryPage() {
+  const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
+  useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);
+  if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;
+  if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
+  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
+}
+\nfunction Auth() {
   const [mode, setMode] = useState<"in" | "up" | "reset">("up");
   const [info, setInfo] = useState("");
   const [email, setEmail] = useState("");
