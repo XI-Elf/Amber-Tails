@@ -31,13 +31,13 @@ button.link{color:#79501e}
 input{background:#f0e3c7;border:1px solid #9b7b4f;border-radius:3px;color:#302419}
 .card{position:relative;overflow:hidden;padding:34px 17px 17px;background-color:#eadbbd;background-image:var(--paper-grain),radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(101,67,31,.16));border:4px ridge #75532e;border-radius:7px;box-shadow:0 3px 8px rgba(33,22,11,.35),inset 0 0 0 1px #f9e8c2,inset 0 0 0 4px #34291d}
 .card::before{content:"";position:absolute;inset:5px;border:1px solid #a78650;border-radius:3px;pointer-events:none;z-index:0}
-.card::after{content:"✥";position:absolute;top:3px;right:5px;width:29px;height:29px;display:grid;place-items:center;border:3px ridge #9c7844;border-radius:50%;background:radial-gradient(circle,#e5cb8e 0 36%,#34443b 39% 62%,#1b2823 65%);color:#f2d58d;text-shadow:0 1px #2b1c0d;font-size:17px;box-shadow:0 1px 3px #2c1d10;pointer-events:none;z-index:2}
+.card::after{content:"✥";position:absolute;top:3px;right:5px;left:auto;bottom:auto;transform:none;margin:0;width:29px;height:29px;display:grid;place-items:center;border:3px ridge #9c7844;border-radius:50%;background:radial-gradient(circle,#e5cb8e 0 36%,#34443b 39% 62%,#1b2823 65%);color:#f2d58d;text-shadow:0 1px #2b1c0d;font-size:17px;box-shadow:0 1px 3px #2c1d10;pointer-events:none;z-index:2}
 .card>*{position:relative;z-index:1}
 .card>h3:first-child,.card>h2:first-child{display:block;margin:-34px -17px 15px;padding:7px 42px 6px;text-align:center;background:linear-gradient(180deg,#3d4b3e,#17241f 72%,#26372e);border-bottom:3px ridge #a27a40;color:#f4e5c4;font:700 1.08rem var(--f-label);letter-spacing:.06em;text-shadow:0 1px 2px #000}
 .chapter{display:grid;grid-template-columns:1fr;gap:4px;margin:-34px -17px 15px;padding:7px 42px 8px;text-align:center;background:linear-gradient(180deg,#3d4b3e,#17241f 72%,#26372e);border-bottom:3px ridge #a27a40}
 .chapter-num,.chapter-kicker{display:none}
 .chapter-title{margin:0;color:#f4e5c4;font:700 1.08rem var(--f-label);letter-spacing:.06em;text-shadow:0 1px 2px #000}
-.chapter-lead{margin:5px 0 0;color:#4c3b28;font:italic .9rem var(--f-body)}
+.chapter-lead{margin:5px 0 0;color:#dccba6;font:italic .9rem var(--f-body)}
 .chapter-side{position:static;margin-top:8px}
 .grid{gap:12px}
 .hero-head{display:grid;grid-template-columns:74px 1fr;justify-items:start;text-align:left;align-items:center;gap:4px 12px}
