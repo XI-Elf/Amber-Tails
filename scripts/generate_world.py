@@ -9,6 +9,8 @@ Ported from The Tale (https://github.com/the-tale, BSD-3-Clause, Copyright (c) 2
 - city/Master economics: tables of economic.xls are exported to data/the-tale/economic.json.
 City names and positions are ours: the real map of The Tale lived only in its database.
 
+NOTE: the map, city names and roads are now made by scripts/generate_landscape.py; run it after this script.
+
 Usage (offline, results are committed):
   pip install xlrd six
   python3 -I scripts/generate_world.py <folder with clones of deworld and pynames>
