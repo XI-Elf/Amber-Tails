@@ -13,8 +13,14 @@ import World from "./World";
 import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
+import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 
 type Tab = "hero" | "world" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "account" | "about";
+const TABS: [Tab, string][] = [
+  ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
+  ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"],
+  ["account", "Аккаунт"], ["about", "О проекте"],
+];
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -31,27 +37,34 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="gem" aria-hidden>◆</span>
+          <span className="gem" aria-hidden />
           <div>
             <h1>Янтарные сказки</h1>
             <p>игра, в которой герой живёт сам</p>
           </div>
         </div>
+        <div className="brand-rule" aria-hidden><span /></div>
         <nav className="tabs">
-          {([
-            ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
-            ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"],
-            ...(session ? [["account", "Аккаунт"]] : []), ["about", "О проекте"],
-          ] as [Tab, string][]).map(([k, l]) => (
-            <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+          {TABS.filter(([k]) => k !== "account" || session).map(([k, l]) => (
+            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
+              <Icon name={k} />{l}
+            </button>
           ))}
-          {session && <button className="ghost" onClick={() => supabase.auth.signOut()}>Выйти</button>}
+          {session && <button className="ghost" onClick={() => supabase.auth.signOut()}><Icon name="exit" />Выйти</button>}
         </nav>
       </header>
       <main>
         {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
-        {tab === "world" && <World />}
+        {tab === "world" && (
+          <div className="page-world">
+            <div className="poster-band">
+              <DuskScene palette="teal" seed={11} />
+              <Chapter num={2} kicker="Атлас" title="Мир" />
+            </div>
+            <World />
+          </div>
+        )}
         {tab === "mobs" && <Lore kind="mobs" />}
         {tab === "artifacts" && <Lore kind="artifacts" />}
         {tab === "companions" && <Lore kind="companions" />}
@@ -100,8 +113,11 @@ function Auth() {
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
   return (
-    <section className="card narrow">
-      <h2>{mode === "up" ? "Создать аккаунт" : mode === "in" ? "Войти" : "Восстановить пароль"}</h2>
+    <div className="spread">
+    <figure className="spread-art"><DuskScene palette="amber" seed={3} /></figure>
+    <section className="card">
+      <Chapter num={1} kicker="Пролог" title={mode === "up" ? "Начало" : mode === "in" ? "Возвращение" : "Забытое слово"} />
+      <h2 className="sr-only">{mode === "up" ? "Создать аккаунт" : mode === "in" ? "Войти" : "Восстановить пароль"}</h2>
       <p className="muted">Герой живёт на сервере: прогресс идёт, даже когда вкладка закрыта.</p>
       <form onSubmit={submit} className="form">
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
@@ -119,6 +135,7 @@ function Auth() {
         {mode === "in" && <button className="link" onClick={() => { setMode("reset"); setErr(""); }}>Забыли пароль?</button>}
       </div>
     </section>
+    </div>
   );
 }
 
@@ -155,26 +172,29 @@ function Game() {
       <AwayPanel h={h} />
       <section className="card hero">
         <div className="hero-head">
-          <div className="avatar">{h.name.slice(0, 1).toUpperCase()}</div>
-          <div>
-            <h2>{h.name}</h2>
-            <p className="muted">{h.level}-й уровень · {raceName(h)} · {ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]} · {modeLabel(h)}</p>
-            <p className="muted small">{habitText(h, "honor")} · {habitText(h, "peace")}</p>
+          <div className="avatar" aria-hidden>{h.name.slice(0, 1).toUpperCase()}</div>
+          <h2>{h.name}</h2>
+          <div className="hero-tags">
+            <span className="tag amber">{h.level}-й уровень</span>
+            <span className="tag">{raceName(h)}</span>
+            <span className="tag teal">{ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]}</span>
           </div>
+          <p className="muted">{modeLabel(h)}</p>
+          <p className="muted small"><i>{habitText(h, "honor")} · {habitText(h, "peace")}</i></p>
         </div>
-        <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" />
+        <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" big />
         <Bar label="Опыт" value={h.exp} max={expToNext(h.level)} kind="exp" />
         <Bar label="Янтарная сила" value={Math.floor(h.energy)} max={MAX_ENERGY} kind="energy" />
-        <dl className="stats">
-          <div><dt>Золото</dt><dd>{h.gold}</dd></div>
-          <div><dt>Зелья</dt><dd>{h.potions}</dd></div>
-          <div><dt>Атака</dt><dd>{heroAttack(h)}</dd></div>
-          <div><dt>Сила</dt><dd>{heroPower(h)}</dd></div>
-          <div><dt>Победы</dt><dd>{h.stats.kills}</dd></div>
-          <div><dt>Задания</dt><dd>{h.stats.quests}</dd></div>
-          <div><dt>Смерти</dt><dd>{h.stats.deaths}</dd></div>
-          <div><dt>Сила снаряжения</dt><dd>{gearPower(h)}</dd></div>
-        </dl>
+        <div className="stats">
+          <Badge label="Атака" value={heroAttack(h)} tone="dark" />
+          <Badge label="Сила" value={heroPower(h)} tone="dark" />
+          <Badge label="Вещи" value={gearPower(h)} title="Сила снаряжения" />
+          <Badge label="Золото" value={h.gold} tone="amber" />
+          <Badge label="Победы" value={h.stats.kills} shape="hex" />
+          <Badge label="Задания" value={h.stats.quests} shape="hex" />
+          <Badge label="Смерти" value={h.stats.deaths} shape="hex" tone="rust" />
+          <Badge label="Зелья" value={h.potions} shape="hex" tone="teal" />
+        </div>
         <button className="primary bless" disabled={h.energy < HELP_COST} onClick={() => call("bless")}>
           Благословить <small>−{HELP_COST} силы</small>
         </button>
@@ -301,10 +321,10 @@ function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: 0 | 1) => void 
   return <p className="activity">Отдых, торговля и сборы в городе {h.town}.</p>;
 }
 
-function Bar({ label, value, max, kind }: { label: string; value: number; max: number; kind: string }) {
+function Bar({ label, value, max, kind, big }: { label: string; value: number; max: number; kind: string; big?: boolean }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   return (
-    <div className="bar">
+    <div className={big ? "bar big" : "bar"} role="meter" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={max}>
       <div className="bar-top"><span>{label}</span><span>{Math.round(value)} / {max}</span></div>
       <div className="bar-track"><div className={`bar-fill ${kind}`} style={{ width: `${pct}%` }} /></div>
     </div>
@@ -379,7 +399,7 @@ function Top() {
   const n = (x?: number) => (x ?? 0).toLocaleString("ru-RU");
   return (
     <section className="card narrow wide">
-      <h2>Рейтинг героев</h2>
+      <Chapter num={9} kicker="Летопись" title="Рейтинг" lead="Самые живучие, самые занятые и самые запасливые герои мира." />
       {full && (
         <div className="seg wrap">
           {TOP_SORTS.map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
@@ -406,7 +426,7 @@ function Top() {
 function About() {
   return (
     <section className="card narrow prose">
-      <h2>О проекте</h2>
+      <Chapter num={11} kicker="Послесловие" title="О проекте" />
       <p>«Янтарные сказки» — браузерная ZPG (zero player game): герой действует сам, а игрок лишь изредка вмешивается.</p>
       <h3>Источники и лицензия</h3>
       <p>
