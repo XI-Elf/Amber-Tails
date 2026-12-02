@@ -18,8 +18,10 @@
 1. `0003_rate_limits.sql` — применена (только добавляет функции).
 2. Деплой этой ветки на Vercel.
 3. `0004_game_rpc_no_anon.sql` — применить после деплоя.
-4. По желанию: добавить `SUPABASE_SERVICE_ROLE_KEY` в Vercel, задеплоить и применить
-   `supabase/pending_0005_service_role_only.sql` — тогда RPC закрыты и для `authenticated`.
+4. `SUPABASE_SERVICE_ROLE_KEY` в Vercel (Production и Preview) → деплой →
+   `0006_service_role_only.sql`: RPC игры и мира доступны только серверу.
+   Публичными намеренно остаются `leaderboard`, `leaderboard_stats` (рейтинг)
+   и `delete_my_account` (только для вошедшего игрока, удаляет свой аккаунт).
 
 ## Что требует аккаунтов владельца
 - Подтверждение email: нужен свой SMTP (Resend, Brevo и т.п.) и домен-отправитель;
