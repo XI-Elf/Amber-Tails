@@ -89,7 +89,8 @@ function DiaryPage() {
   if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
   return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
 }
-\nfunction Auth() {
+
+function Auth() {
   const [mode, setMode] = useState<"in" | "up" | "reset">("up");
   const [info, setInfo] = useState("");
   const [email, setEmail] = useState("");
