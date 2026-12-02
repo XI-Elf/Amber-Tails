@@ -22,6 +22,9 @@ Extraction: `scripts/extract_the_tale.py` → `data/the-tale/`; conversion: `scr
 `scripts/convert_lore.py` → `api/_lib/tale.ts` and `public/lore/*.json`. What is ported is listed in
 `docs/THE_TALE_PORT.md`. The game engine itself (`api/_lib/engine.ts`) is new code.
 
+Not taken from The Tale: the bestiary (names, kinds, loot and descriptions of all monsters, `data/amber/mobs.json`)
+and hero texts (races, archetypes, habits, history, town pastimes, `data/amber/heroes.json`, `api/_lib/setting.ts`)
+are original Amber Tails content. Monster levels, abilities and drop tables still follow The Tale's data.
 Names and texts of artifacts, companions, companion traits, hero abilities, cards and collection items are
 original Amber Tails content (`data/amber/*.json`, applied by `scripts/amber_content.py`); from The Tale only
 their ids, order, levels, slots, effects and balance numbers are kept.
