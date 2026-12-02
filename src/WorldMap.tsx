@@ -1,4 +1,4 @@
-import { memo, useMemo, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
@@ -94,6 +94,8 @@ export function cellAtPoint(px: number, py: number): [number, number] | null {
   return best;
 }
 
+const MAX_ZOOM = 6;
+
 export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, selCell, onSelectCell }: {
   heroTown?: string; sel: number | null; onSelect: (id: number) => void; sizes: Record<number, number>; ver: number;
   selCell?: [number, number] | null; onSelectCell?: (cell: [number, number]) => void;
@@ -181,9 +183,84 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
   }, [ver]);
 
   const { box } = map;
+  // zoom and pan: the visible part of the map is a window into the whole box, same aspect ratio, never outside it
+  const [view, setView] = useState({ s: 1, x: box.x, y: box.y });
+  const svgRef = useRef<SVGSVGElement>(null);
+  const viewRef = useRef(view); viewRef.current = view;
+  const fit = (s: number, x: number, y: number) => {
+    s = Math.min(MAX_ZOOM, Math.max(1, s));
+    const w = box.w / s, h = box.h / s;
+    return { s, x: Math.min(box.x + box.w - w, Math.max(box.x, x)), y: Math.min(box.y + box.h - h, Math.max(box.y, y)) };
+  };
+  useEffect(() => setView((v) => fit(v.s, v.x, v.y)), [box.x, box.y, box.w, box.h]); // the known world grew
+  /** zoom by factor k keeping the map point under (clientX, clientY) in place (the centre when no point) */
+  const zoomAt = (k: number, cx?: number, cy?: number) => {
+    const svg = svgRef.current; if (!svg) return;
+    const r = svg.getBoundingClientRect(), v = viewRef.current;
+    const fx = cx === undefined ? 0.5 : (cx - r.left) / r.width, fy = cy === undefined ? 0.5 : (cy - r.top) / r.height;
+    const px = v.x + fx * box.w / v.s, py = v.y + fy * box.h / v.s, s = Math.min(MAX_ZOOM, Math.max(1, v.s * k));
+    const nv = fit(s, px - fx * box.w / s, py - fy * box.h / s);
+    viewRef.current = nv; setView(nv);
+  };
+  useEffect(() => {
+    const svg = svgRef.current; if (!svg) return;
+    const wheel = (e: WheelEvent) => {
+      // at the full map, scrolling down scrolls the page as usual
+      if (e.deltaY > 0 && viewRef.current.s <= 1) return;
+      e.preventDefault();
+      zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)), e.clientX, e.clientY);
+    };
+    svg.addEventListener("wheel", wheel, { passive: false });
+    return () => svg.removeEventListener("wheel", wheel);
+  });
+  // drag with one pointer, pinch with two; a drag is not a click
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{ d: number; mx: number; my: number; moved: number } | null>(null);
+  const dragged = useRef(false);
+  const startGesture = () => {
+    const p = [...pts.current.values()];
+    const mx = p.reduce((a, q) => a + q.x, 0) / p.length, my = p.reduce((a, q) => a + q.y, 0) / p.length;
+    const d = p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0;
+    gesture.current = { d, mx, my, moved: gesture.current?.moved ?? 0 };
+  };
+  const down = (e: RPointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 1) { gesture.current = null; dragged.current = false; }
+    startGesture();
+  };
+  const move = (e: RPointerEvent<SVGSVGElement>) => {
+    if (!pts.current.has(e.pointerId) || !gesture.current) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current, p = [...pts.current.values()];
+    const mx = p.reduce((a, q) => a + q.x, 0) / p.length, my = p.reduce((a, q) => a + q.y, 0) / p.length;
+    g.moved += Math.hypot(mx - g.mx, my - g.my);
+    if (g.moved > 6 || p.length > 1) {
+      if (!dragged.current) { dragged.current = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
+      const r = e.currentTarget.getBoundingClientRect(), v = viewRef.current;
+      let next = fit(v.s, v.x - (mx - g.mx) / r.width * box.w / v.s, v.y - (my - g.my) / r.height * box.h / v.s);
+      viewRef.current = next;
+      if (p.length > 1 && g.d > 0) {
+        const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        zoomAt(d / g.d, mx, my); g.d = d;
+        next = viewRef.current;
+      } else setView(next);
+    }
+    g.mx = mx; g.my = my;
+  };
+  const up = (e: RPointerEvent<SVGSVGElement>) => {
+    pts.current.delete(e.pointerId);
+    if (pts.current.size) startGesture(); else gesture.current = null;
+  };
+  const vw = box.w / view.s, vh = box.h / view.s;
+  // labels grow slower than the land when zooming in, so a close-up stays readable
+  const ts = 1 / Math.sqrt(view.s);
   return (
-    <svg viewBox={`${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`} role="img" aria-label="Карта Янтарного Уступа"
-      onClick={click} style={onSelectCell ? { cursor: "crosshair" } : undefined}>
+    <div className="map-zoom">
+    <svg ref={svgRef} viewBox={`${view.x.toFixed(3)} ${view.y.toFixed(3)} ${vw.toFixed(3)} ${vh.toFixed(3)}`} role="img" aria-label="Карта Янтарного Уступа"
+      onClick={click} onClickCapture={(e) => { if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false; } }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      style={{ cursor: dragged.current ? "grabbing" : onSelectCell ? "crosshair" : undefined, touchAction: view.s > 1 ? "none" : "pan-y" }}>
       <defs>
         <pattern id="wm-unknown" width="0.6" height="0.6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
           <rect width="0.6" height="0.6" fill={FILL.UNKNOWN} /><path d="M0 0.3h0.6" stroke="#c9b98f" strokeWidth="0.05" />
@@ -214,7 +291,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       {map.legends.map((l, i) => (
         <g key={`l${i}`} style={{ pointerEvents: "none" }}>
           <path d={`M${l.x - 0.12} ${l.y + 0.2}l0.3-0.42l0.06 0.05l-0.3 0.42z`} fill="#7a1f1c" />
-          {l.name && <text x={l.x} y={l.y + 0.5} textAnchor="middle" fontSize={0.42} fontStyle="italic" fill="#5b1a14" stroke="#fffaf2" strokeWidth={0.12} paintOrder="stroke">{l.name}</text>}
+          {l.name && <text x={l.x} y={l.y + 0.5} textAnchor="middle" fontSize={0.42 * ts} fontStyle="italic" fill="#5b1a14" stroke="#fffaf2" strokeWidth={0.12 * ts} paintOrder="stroke">{l.name}</text>}
         </g>
       ))}
       {map.regions.map((r) => {
@@ -223,9 +300,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         const big = r.kind !== "river" && r.kind !== "lake";
         return (
           <text key={r.name} x={lx} y={ly} transform={r.angle ? `rotate(${r.angle} ${lx} ${ly})` : undefined} textAnchor="middle"
-            fontSize={big ? st.size * 1.25 : st.size} fontFamily="Lora, Georgia, serif" fontStyle="italic" fontWeight={big ? 700 : 600}
-            letterSpacing={big ? 0.18 : 0.05} fill={st.fill} opacity={0.88}
-            stroke="#fffbea" strokeWidth={big ? 0.16 : 0.14} strokeOpacity={0.75} paintOrder="stroke"
+            fontSize={(big ? st.size * 1.25 : st.size) * ts} fontFamily="Lora, Georgia, serif" fontStyle="italic" fontWeight={big ? 700 : 600}
+            letterSpacing={(big ? 0.18 : 0.05) * ts} fill={st.fill} opacity={0.88}
+            stroke="#fffbea" strokeWidth={(big ? 0.16 : 0.14) * ts} strokeOpacity={0.75} paintOrder="stroke"
             style={{ pointerEvents: "none" }}>{r.name}</text>
         );
       })}
@@ -240,13 +317,19 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
             <title>{`${c.name}: ${cityRank(size)}, размер ${size}${flying ? ", летучий город" : ""}`}</title>
             <polygon points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#f6c25a" : "#fff7e0"} stroke={chosen ? "#d9581c" : "#1d1208"} strokeWidth={chosen ? 0.12 : 0.06} />
             <path d={cityIcon(cx, cy, size)} fill="#1d1208" />
-            <text x={cx + (right ? 0.5 : left ? -0.5 : 0)} y={cy - 0.68} textAnchor={right ? "end" : left ? "start" : "middle"} fontSize={0.72 + Math.min(size, 10) * 0.025}
-              fontWeight={700} fill="#1d1208" stroke="#fffbea" strokeWidth={0.24} paintOrder="stroke">{c.name}</text>
+            <text x={cx + (right ? 0.5 : left ? -0.5 : 0)} y={cy - 0.68} textAnchor={right ? "end" : left ? "start" : "middle"} fontSize={(0.72 + Math.min(size, 10) * 0.025) * ts}
+              fontWeight={700} fill="#1d1208" stroke="#fffbea" strokeWidth={0.24 * ts} paintOrder="stroke">{c.name}</text>
           </g>
         );
       })}
       {selCell && <polygon points={hexPoints(selCell[0], selCell[1], 0.94)} fill="none" stroke="#d9581c" strokeWidth={0.12} style={{ pointerEvents: "none" }} />}
     </svg>
+    <div className="map-zoom-ctl">
+      <button type="button" aria-label="Приблизить" title="Приблизить" disabled={view.s >= MAX_ZOOM} onClick={() => zoomAt(1.5)}>+</button>
+      <button type="button" aria-label="Отдалить" title="Отдалить" disabled={view.s <= 1} onClick={() => zoomAt(1 / 1.5)}>−</button>
+      <button type="button" aria-label="Вся карта" title="Вся карта" disabled={view.s <= 1} onClick={() => setView(fit(1, box.x, box.y))}>⤢</button>
+    </div>
+    </div>
   );
 });
 

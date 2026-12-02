@@ -408,3 +408,9 @@ main { min-width:0; }
 @media(max-width:900px) { .top { grid-template-columns:1fr; gap:10px; } .brand { justify-content:center; text-align:center; } .tabs { grid-column:1; margin:0 -4px; } }
 @media(max-width:720px) { .app { padding:10px 12px 20px; } .top { padding:10px 10px 8px; margin-bottom:18px; } .tabs { margin:0 -10px; padding:8px 10px 3px; } .tabs button { min-width:max-content; padding:7px 9px; } }
 @media(max-width:680px) { .card { padding:18px 14px 16px; } .chapter { gap:4px 12px; } .chapter-num { font-size:3.1rem; } .chapter-title { font-size:clamp(1.7rem,8vw,2.35rem); } .poster-band { height:76px; } .lore { grid-template-columns:1fr; } .statcard { padding:14px 10px; } }
+.map-zoom { position: relative; user-select: none; -webkit-user-select: none; }
+.map-zoom svg { display: block; width: 100%; height: auto; }
+.map-zoom-ctl { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom-ctl button { width: 34px; height: 34px; padding: 0; font-size: 20px; line-height: 1; border: 1px solid var(--frame); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink, #2b1d10); cursor: pointer; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.map-zoom-ctl button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 600px) { .map-zoom-ctl { top: 6px; right: 6px; } .map-zoom-ctl button { width: 30px; height: 30px; font-size: 18px; } }
