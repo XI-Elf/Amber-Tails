@@ -19,7 +19,7 @@ import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 type Tab = "hero" | "world" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
   ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Знания"], ["collection", "Коллекция"],
-  ["diary", "Летопись"], ["top", "Рейтинг"], ["account", "Настройки"],
+  ["diary", "Летопись"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 export default function App() {
