@@ -61,6 +61,28 @@ await shot("world-hex", { tab: "Мир", act: async (p) => {
   const b = await p.locator('.world-map svg path[fill="#7a1f1c"]').first().boundingBox();
   if (b) await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
 } });
+await shot("world-zoom", { tab: "Мир", full: false, act: async (p) => {
+  const svg = p.locator(".world-map svg");
+  await svg.scrollIntoViewIfNeeded();
+  const b = await svg.boundingBox();
+  await p.mouse.move(b.x + b.width * 0.35, b.y + b.height * 0.45);
+  for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -250); await p.waitForTimeout(50); }
+  // a drag pans and must not select anything
+  await p.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5); await p.mouse.down();
+  await p.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.45, { steps: 8 }); await p.mouse.up();
+  console.log("after drag, hex panel:", await p.locator(".city.hex").count());
+  await p.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.5);
+  console.log("after click, hex panel:", await p.locator(".city.hex h3").first().textContent().catch(() => "none"));
+  await svg.scrollIntoViewIfNeeded();
+} });
+await shot("world-zoom-mobile", { tab: "Мир", mobile: true, full: false, act: async (p) => {
+  await p.locator(".world-map svg").scrollIntoViewIfNeeded();
+  await p.getByRole("button", { name: "Приблизить" }).tap(); await p.getByRole("button", { name: "Приблизить" }).tap();
+  const b = await p.locator(".world-map svg").boundingBox();
+  await p.touchscreen.tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
+  console.log("mobile tap, hex panel:", await p.locator(".city.hex h3, .city h3").first().textContent().catch(() => "none"));
+  await p.locator(".world-map svg").scrollIntoViewIfNeeded();
+} });
 await shot("bestiary", { tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
 await shot("artifacts", { tab: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
 await shot("companions", { tab: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });
