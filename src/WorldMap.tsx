@@ -1,5 +1,5 @@
 import { memo, useMemo, type MouseEvent } from "react";
-import { hexNeighbors, squareNeighbors, stepHex } from "../api/_lib/landscape";
+import { squareNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
 // The Amber Ledge as a square-cell map: every cell is a square with a flat terrain colour, a grid line and a small glyph;
