@@ -1,7 +1,7 @@
 // UI screenshots with a mocked backend: `npm run shots` -> .tmp/shots/*.png
 // Supabase is mocked (fake session in localStorage, stubbed REST), /api/game returns .tmp/hero.json.
 import { createRequire } from "node:module";
-import { readFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import { spawn } from "node:child_process";
 // playwright may be installed globally (cloud containers) rather than in node_modules
 const req = createRequire(import.meta.url);
@@ -37,7 +37,9 @@ async function shot(name, { path = "/", tab, signedIn = true, mobile = false, da
   });
   await ctx.route(/challenges\.cloudflare\.com/, (r) => r.abort());
   await ctx.route(`${base}/api/game`, (r) => r.fulfill({ body: fixture, contentType: "application/json" }));
-  await ctx.route(`${base}/api/world`, (r) => r.fulfill({ status: 404, body: "" }));
+  // .tmp/world.json (npm run world-fixture) shows an aged shared world; without it the map shows the starting one
+  const world = existsSync(".tmp/world.json") ? readFileSync(".tmp/world.json", "utf8") : null;
+  await ctx.route(`${base}/api/world`, (r) => (world ? r.fulfill({ body: world, contentType: "application/json" }) : r.fulfill({ status: 404, body: "" })));
   const page = await ctx.newPage();
   if (dark) await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(base + path);
@@ -54,7 +56,7 @@ async function shot(name, { path = "/", tab, signedIn = true, mobile = false, da
 await shot("hero");
 await shot("hero-mobile", { mobile: true });
 await shot("auth", { signedIn: false });
-await shot("world", { tab: "Мир", act: (p) => p.locator(".world-map svg g").nth(3).click() });
+await shot("world", { tab: "Мир", act: (p) => p.locator(".world-map .city-pin").nth(0).click() });
 await shot("bestiary", { tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
 await shot("artifacts", { tab: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
 await shot("companions", { tab: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });
