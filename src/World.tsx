@@ -1,12 +1,12 @@
+import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
 import {
   ATTRIBUTE_NAMES, MAP_H, MAP_W, MODIFIERS, PLACES, ROADS, SPECIALIZATIONS, TERRAIN, TERRAIN_NAMES, TERRAINS,
   setWorld, worldSummary, type WorldState,
 } from "../api/_lib/world";
 
-const RACE_NAMES: Record<string, string> = { HUMAN: "люди", ELF: "эльфы", ORC: "орки", GOBLIN: "гоблины", DWARF: "дварфы" };
-// game.relations.RACE male_text / female_text
-const RACE_ONE: Record<string, [string, string]> = { HUMAN: ["мужчина", "женщина"], ELF: ["эльф", "эльфийка"], ORC: ["орк", "оркесса"], GOBLIN: ["гоблин", "гоблинша"], DWARF: ["дварф", "дварфийка"] };
+const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
+const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
 // terrain colours: one hue per meta terrain, darker for forests and mountains
 function color(t: string) {
   if (t === "WATER_DEEP") return "#3d6f9e";
