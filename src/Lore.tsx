@@ -37,8 +37,7 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
                 <div className="lore-body">
                   {extra(kind, e)}
                   {e.text && <p className="lore-text">{e.text.replace(/^>\s?/gm, "")}</p>}
-                  {kind === "mobs" ? <p className="muted small">Оригинальный текст «Янтарных сказок»</p>
-                    : <p className="muted small">{e.author && <>Автор: {e.author} · </>}источник: <a href={e.url || "https://github.com/the-tale/the-tale"} target="_blank" rel="noreferrer">«Сказка»</a></p>}
+                  {(e.author || e.url) && <p className="muted small">{e.author && <>Автор: {e.author} · </>}источник: <a href={e.url} target="_blank" rel="noreferrer">«Сказка»</a></p>}
                 </div>
               )}
             </li>
