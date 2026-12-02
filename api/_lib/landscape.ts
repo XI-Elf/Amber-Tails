@@ -147,3 +147,79 @@ export function planPath(from: [number, number], to: [number, number], terrainAt
   while (cur !== cellIndex(sx, sy)) { const [p, ch] = prev.get(cur)!; s = ch + s; cur = p; }
   return s;
 }
+
+// ---------- every hex has its own name and a line about it ----------
+const PLACE_NOUNS: Record<string, string[]> = {
+  HEATH: ["Пустошь", "Луговина", "Вересковая плешь", "Ложбина", "Пригорок", "Выгон", "Межа"],
+  HILLS: ["Холм", "Увал", "Горбыль", "Каменная гряда", "Седловина", "Курган"],
+  MOUNTAINS: ["Пик", "Перевал", "Зубец", "Утёс", "Ледник", "Круча"],
+  PUMICE: ["Пемзовое поле", "Лёгкая россыпь", "Плешь", "Карьерная яма", "Пемзовый бугор"],
+  FOREST: ["Бор", "Роща", "Смоляная чаща", "Подлесок", "Опушка", "Перелесок"],
+  DARK_FOREST: ["Чащоба", "Буреломь", "Глушь", "Дебри", "Тёмный ельник"],
+  SWAMP: ["Топь", "Зыбун", "Трясина", "Ржавая мочажина", "Кочкарник"],
+  MIST: ["Туманная низина", "Марь", "Лощина", "Молочная падь"],
+  RIVER: ["Плёс", "Перекат", "Брод", "Излучина", "Затон"],
+  FALLS: ["Водопад"],
+  LAKE: ["Заводь", "Омут", "Плёс", "Тихая вода"],
+  WRECKS: ["Обломки", "Корабельный остов", "Свалка килей", "Ржавый борт"],
+  CLIFF: ["Кромка", "Уступ", "Обрыв", "Карниз"],
+  FLOATING_ROCK: ["Летучая скала", "Парящий камень", "Островок", "Небесная глыба"],
+  SKY: ["Воздушный простор", "Ветряной коридор", "Облачная отмель", "Пустой небосклон"],
+  STORM: ["Грозовой клубок", "Громовая пасть", "Бурелом туч"],
+};
+const NAME_TAILS = [
+  "Кривого Пня", "Старого Котла", "Хромого Ветра", "Трёх Должников", "Пьяного Флюгера", "Забытой Пошлины", "Сломанного Киля",
+  "Ворчливой Совы", "Сухой Ложки", "Медного Гвоздя", "Тихого Писаря", "Бородатого Камня", "Последней Заплатки", "Сорванной Шляпы",
+  "Кислого Мёда", "Глухого Колокола", "Дырявого Паруса", "Сонного Громовика", "Рыжей Ржавчины", "Чужого Сапога", "Ленивой Пемзы",
+  "Пустого Кошеля", "Бегущей Смолы", "Шептуньи", "Косого Причала", "Одноглазой Козы", "Мокрой Справки", "Летучей Подковы",
+  "Вечного Ремонта", "Свистящей Трубы", "Седого Туманника", "Беглого Котла", "Солёной Кочки", "Каменного Деда", "Жестяного Сверчка",
+  "Невозвратного Займа", "Кислой Капусты", "Тёплого Пепла", "Звонкой Цепи", "Сердитого Ежа",
+];
+const hash2 = (x: number, y: number, k: number) => (((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0);
+/** A name of its own for every hex, stable for its wild terrain (players may rename it through the Book of Fates). */
+export function hexName(x: number, y: number): string {
+  const nouns = PLACE_NOUNS[baseTerrain(x, y)] ?? PLACE_NOUNS.HEATH;
+  return `${nouns[hash2(x, y, 1) % nouns.length]} ${NAME_TAILS[hash2(x, y, 2) % NAME_TAILS.length]}`;
+}
+/** One line about what a hex is like. */
+export const TERRAIN_DESC: Record<string, string> = {
+  HEATH: "Открытая пустошь: идти легко, прятаться негде.", HILLS: "Каменистые холмы немного замедляют путь.",
+  MOUNTAINS: "Грозовые горы: дорога тяжёлая, зато сюда редко забредают чужие.", PUMICE: "Пемза под ногами норовит улететь вместе с путником.",
+  FOREST: "Смоляной лес: путь медленнее, воздух липкий.", DARK_FOREST: "Чёрная чаща: тропы путаются, и из темноты нападают чаще.",
+  SWAMP: "Ржавая трясина сильно замедляет путь.", MIST: "В тумане легко заблудиться и наткнуться на засаду.",
+  RIVER: "Через реку переходят вброд, и это медленно.", FALLS: "Водопад в Пучину: дальше пути нет.", LAKE: "Озеро: дороги его обходят.",
+  WRECKS: "Обломки упавших кораблей. Среди них живёт всякое.", CLIFF: "Кромка Великого Срыва.",
+  FLOATING_ROCK: "Летучая скала, до неё добираются по воздушным путям.", SKY: "Открытое небо Пучины: путь только по воздуху.",
+  STORM: "Грозовая стена: воздушные пути здесь опасны.",
+  SUBURB: "Слободы: людно, безопасно и быстро.", FIELDS: "Огороды и выпасы: хорошие тропы и редкие разбойники.",
+  CLEARING: "Вырубки на месте леса.", QUARRY: "Карьеры и каменоломни.", JUNKYARD: "Утильные пустыри: под ногами железо, в железе кто-то шевелится.",
+  MOORING: "Причальные скалы, к которым швартуют корабли.", UNKNOWN: "Неизведанная земля. Её откроют задания героев или экспедиция из Книги Судеб.",
+};
+/** Expeditions: how far beyond the known world a target may lie, and how many cells one may open at most. */
+export const EXPEDITION_REACH = 6, EXPEDITION_MAX_CELLS = 8;
+/** Cells on a straight hex line from a to b (inclusive). */
+export function hexLine(a: [number, number], b: [number, number]): [number, number][] {
+  const [q1, r1] = toAxial(...a), [q2, r2] = toAxial(...b);
+  const n = Math.max(1, hexDist(a[0], a[1], b[0], b[1]));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const q = q1 + (q2 - q1) * t + 1e-6, r = r1 + (r2 - r1) * t + 1e-6, s = -q - r;
+    let rq = Math.round(q), rr = Math.round(r);
+    const rs = Math.round(s), dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+    if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
+    const c = fromAxial(rq, rr);
+    if (!out.length || out[out.length - 1][0] !== c[0] || out[out.length - 1][1] !== c[1]) out.push(c);
+  }
+  return out;
+}
+/** The known cell nearest to a cell (for expeditions), and its distance. */
+export function nearestKnown(x: number, y: number, isKnown: (i: number) => boolean): { cell: [number, number]; dist: number } | null {
+  let best: [number, number] | null = null, bd = Infinity;
+  for (let yy = 0; yy < MAP_H; yy++) for (let xx = 0; xx < MAP_W; xx++) {
+    if (!isKnown(cellIndex(xx, yy))) continue;
+    const d = hexDist(x, y, xx, yy);
+    if (d < bd) { bd = d; best = [xx, yy]; }
+  }
+  return best ? { cell: best, dist: bd } : null;
+}

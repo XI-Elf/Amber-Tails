@@ -1,96 +1,140 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type MouseEvent } from "react";
 import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
-import { currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
+import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
-// The Amber Ledge on hexes: land to the west, the Great Drop (cliff) and the open sky with floating rocks to the east,
-// land that cities have made their own, and terra incognita at the edges that heroes open up over time.
+// The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
+// sky and lakes are hexes too, mountains form chains of brown hexes, rivers and roads are lines over the grid,
+// red lines on hex edges mark the borders of cities' lands, and each city has an icon by its rank.
 const FILL: Record<string, string> = {
-  CLIFF: "#6b5440", MOUNTAINS: "#8d8379", HILLS: "#b4a57a", PUMICE: "#d8cdb4", HEATH: "#c9b98a",
-  FOREST: "#6f8a55", DARK_FOREST: "#3f5a3c", SWAMP: "#8a7a4e", MIST: "#c9cbc0", RIVER: "#c9b98a", FALLS: "#6b5440",
-  FLOATING_ROCK: "#a08b70", LAKE: "#7fa9c9", WRECKS: "#9c8466",
-  SUBURB: "#c98f5e", FIELDS: "#d7c46a", CLEARING: "#a9a26a", QUARRY: "#b9ab92", JUNKYARD: "#8f8172", MOORING: "#b59a74",
-  UNKNOWN: "#e6dcc4",
+  HEATH: "#d6dd84", HILLS: "#c9a35e", MOUNTAINS: "#9a6a36", PUMICE: "#ecdfae", FOREST: "#69ad4c", DARK_FOREST: "#3e8a3a",
+  SWAMP: "#86bfa2", MIST: "#cfdad2", RIVER: "#d6dd84", FALLS: "#7a5a3a", LAKE: "#4f93d6", WRECKS: "#b89c78", CLIFF: "#7a5534",
+  FLOATING_ROCK: "#cdb47e", SKY: "#a8d4f2", STORM: "#5d6684",
+  SUBURB: "#e9a66e", FIELDS: "#f2e27a", CLEARING: "#b2cc6c", QUARRY: "#cbb79a", JUNKYARD: "#ab9d8c", MOORING: "#d8b87c",
+  UNKNOWN: "#efe6cf",
+};
+const INK: Record<string, string> = {
+  HEATH: "#8e9a3c", HILLS: "#7c5a26", MOUNTAINS: "#4f3214", PUMICE: "#b3a274", FOREST: "#2f6a24", DARK_FOREST: "#1c4a1c",
+  SWAMP: "#3d7a5c", MIST: "#8a978e", WRECKS: "#5e4a36", FLOATING_ROCK: "#7d6a52", STORM: "#f4e27a", SKY: "#7ab6df",
+  SUBURB: "#7a3d1c", FIELDS: "#b49a2e", CLEARING: "#5b6a2c", QUARRY: "#6b5f4c", JUNKYARD: "#4a4038", MOORING: "#6b4a2a", LAKE: "#2f6fb0",
 };
 const SKY_KINDS = new Set(["SKY", "STORM"]);
 const LABEL: Record<string, { fill: string; size: number }> = {
-  sky: { fill: "#1f4f78", size: 0.95 }, storm: { fill: "#2b2f45", size: 0.8 }, cliff: { fill: "#3b2a1c", size: 0.75 },
-  mountains: { fill: "#2b2118", size: 0.85 }, pumice: { fill: "#5b4a36", size: 0.8 }, forest: { fill: "#e9f1d8", size: 1.0 },
-  swamp: { fill: "#3d3520", size: 0.9 }, mist: { fill: "#4b5058", size: 0.8 }, river: { fill: "#1f4f78", size: 0.6 }, heath: { fill: "#5b4a36", size: 0.8 },
-  lake: { fill: "#163e60", size: 0.6 }, wrecks: { fill: "#2b2118", size: 0.85 },
+  sky: { fill: "#174a7a", size: 1.05 }, storm: { fill: "#232842", size: 0.85 }, cliff: { fill: "#3b2a1c", size: 0.8 },
+  mountains: { fill: "#3a2410", size: 0.95 }, pumice: { fill: "#4b3a26", size: 0.85 }, forest: { fill: "#10300f", size: 1.05 },
+  swamp: { fill: "#143d2c", size: 0.95 }, mist: { fill: "#3b4448", size: 0.85 }, river: { fill: "#174a7a", size: 0.6 }, heath: { fill: "#3d3a12", size: 0.9 },
+  lake: { fill: "#0e3560", size: 0.6 }, wrecks: { fill: "#2b2118", size: 0.9 },
 };
 /** city rank by size, for titles */
 export const cityRank = (size: number) => (size <= 2 ? "хутор" : size <= 4 ? "посёлок" : size <= 6 ? "город" : size <= 8 ? "большой город" : "столица края");
 
 const R = 1 / Math.sqrt(3); // hex circumradius when a hex is 1 wide
-const hexPoints = (x: number, y: number, k = 1.02) => {
+const hexPoints = (x: number, y: number, k = 1) => {
   const [cx, cy] = hexCenter(x, y);
   return [-90, -30, 30, 90, 150, 210].map((a) => `${(cx + Math.cos((a * Math.PI) / 180) * R * k).toFixed(3)},${(cy + Math.sin((a * Math.PI) / 180) * R * k).toFixed(3)}`).join(" ");
 };
+/** the edge two neighbouring hexes share, as a path segment */
+function sharedEdge(x: number, y: number, a: number, b: number) {
+  const [cx, cy] = hexCenter(x, y), [nx, ny] = hexCenter(a, b), mx = (cx + nx) / 2, my = (cy + ny) / 2, dx = ny - cy, dy = -(nx - cx), h = R / 2;
+  return `M${(mx + dx * h).toFixed(3)} ${(my + dy * h).toFixed(3)}L${(mx - dx * h).toFixed(3)} ${(my - dy * h).toFixed(3)}`;
+}
 // cheap deterministic jitter for glyphs
 const jit = (x: number, y: number, k: number) => (((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0) % 1000 / 1000;
 
-function Glyph({ t, x, y }: { t: string; x: number; y: number }) {
+/** The small mark of a terrain in the middle of its hex (path data, drawn in the terrain's ink colour). */
+function glyph(t: string, x: number, y: number): { d: string; fill?: boolean } | null {
   const [hx, hy] = hexCenter(x, y);
-  const cx = hx + (jit(x, y, 1) - 0.5) * 0.25, cy = hy + 0.05 + (jit(x, y, 2) - 0.5) * 0.2;
+  const cx = hx + (jit(x, y, 1) - 0.5) * 0.12, cy = hy + 0.04 + (jit(x, y, 2) - 0.5) * 0.1;
+  const tree = (px: number, py: number, s: number) => `M${px} ${py - 0.3 * s}l${0.17 * s} ${0.3 * s}h${-0.34 * s}zM${px} ${py}v${0.08 * s}`;
   switch (t) {
-    case "FOREST": return <path d={`M${cx} ${cy - 0.34}l0.22 0.46h-0.44z`} fill="#4b6a3a" />;
-    case "DARK_FOREST": return <path d={`M${cx - 0.18} ${cy - 0.28}l0.17 0.5h-0.34zM${cx + 0.16} ${cy - 0.38}l0.19 0.56h-0.38z`} fill="#22361f" />;
-    case "MOUNTAINS": return <path d={`M${cx - 0.36} ${cy + 0.22}l0.36-0.55l0.36 0.55z`} fill="#6b625a" stroke="#4d453f" strokeWidth={0.05} />;
-    case "HILLS": return <path d={`M${cx - 0.3} ${cy + 0.12}q0.3-0.4 0.6 0`} fill="none" stroke="#8a7a52" strokeWidth={0.07} />;
-    case "SWAMP": return <path d={`M${cx - 0.18} ${cy + 0.13}v-0.22M${cx} ${cy + 0.13}v-0.32M${cx + 0.18} ${cy + 0.13}v-0.2M${cx - 0.27} ${cy + 0.15}h0.54`} stroke="#5a4b28" strokeWidth={0.05} />;
-    case "PUMICE": return <circle cx={cx} cy={cy} r={0.07 + jit(x, y, 3) * 0.07} fill="#b0a184" />;
-    case "WRECKS": return <path d={`M${cx - 0.3} ${cy}q0.3 0.3 0.6 0zM${cx + 0.05} ${cy}v-0.35l0.18 0.12`} fill="#5e4a36" stroke="#5e4a36" strokeWidth={0.05} />;
-    case "SUBURB": return <path d={`M${cx - 0.26} ${cy + 0.16}v-0.2l0.13-0.12l0.13 0.12v0.2zM${cx + 0.02} ${cy + 0.16}v-0.26l0.12-0.11l0.12 0.11v0.26z`} fill="#8a4f2a" />;
-    case "FIELDS": return <path d={`M${hx - 0.3} ${hy - 0.12}h0.6M${hx - 0.32} ${hy + 0.02}h0.64M${hx - 0.3} ${hy + 0.16}h0.6`} stroke="#a88f3a" strokeWidth={0.05} />;
-    case "CLEARING": return <path d={`M${cx - 0.15} ${cy + 0.1}h0.1v-0.08h-0.1zM${cx + 0.08} ${cy}h0.1v-0.08h-0.1z`} fill="#5b4a2c" />;
-    case "QUARRY": return <path d={`M${cx - 0.25} ${cy - 0.05}l0.1 0.18h0.3l0.1-0.18`} fill="none" stroke="#6b5f4c" strokeWidth={0.06} />;
-    case "JUNKYARD": return <g stroke="#4a4038" strokeWidth={0.05} fill="none"><circle cx={cx - 0.08} cy={cy} r={0.1} /><path d={`M${cx + 0.05} ${cy + 0.12}l0.2-0.24`} /></g>;
-    case "MOORING": return <path d={`M${cx} ${cy + 0.15}v-0.4M${cx - 0.15} ${cy - 0.15}q0.15 0.12 0.3 0`} stroke="#5e4a36" strokeWidth={0.05} fill="none" />;
+    case "FOREST": return { d: tree(cx - 0.12, cy + 0.02, 0.8) + tree(cx + 0.13, cy - 0.04, 0.9), fill: true };
+    case "DARK_FOREST": return { d: tree(cx - 0.18, cy + 0.05, 0.85) + tree(cx + 0.02, cy - 0.08, 1) + tree(cx + 0.2, cy + 0.06, 0.8), fill: true };
+    case "MOUNTAINS": return { d: `M${cx - 0.3} ${cy + 0.16}l0.18-0.34l0.08 0.1l0.12-0.2l0.22 0.44zM${cx - 0.03} ${cy - 0.24}l0.04 0.1`, fill: true };
+    case "HILLS": return { d: `M${cx - 0.28} ${cy + 0.1}q0.14-0.24 0.28 0M${cx} ${cy + 0.02}q0.14-0.24 0.28 0` };
+    case "HEATH": return { d: `M${cx - 0.1} ${cy + 0.08}l-0.05-0.12M${cx - 0.1} ${cy + 0.08}v-0.14M${cx - 0.1} ${cy + 0.08}l0.05-0.12M${cx + 0.12} ${cy + 0.1}l-0.04-0.1M${cx + 0.12} ${cy + 0.1}v-0.12M${cx + 0.12} ${cy + 0.1}l0.04-0.1` };
+    case "SWAMP": return { d: `M${cx - 0.24} ${cy + 0.1}h0.48M${cx - 0.16} ${cy}h0.32M${cx - 0.08} ${cy + 0.1}v-0.16M${cx + 0.06} ${cy + 0.1}v-0.12` };
+    case "MIST": return { d: `M${cx - 0.26} ${cy - 0.04}q0.13-0.08 0.26 0t0.26 0M${cx - 0.2} ${cy + 0.1}q0.1-0.08 0.2 0t0.2 0` };
+    case "PUMICE": return { d: `M${cx - 0.12} ${cy}a0.06 0.06 0 1 0 0.001 0M${cx + 0.1} ${cy + 0.06}a0.05 0.05 0 1 0 0.001 0M${cx} ${cy - 0.12}a0.04 0.04 0 1 0 0.001 0`, fill: true };
+    case "WRECKS": return { d: `M${cx - 0.26} ${cy + 0.02}q0.26 0.24 0.52 0zM${cx + 0.02} ${cy + 0.02}v-0.3l0.16 0.12z`, fill: true };
+    case "SUBURB": return { d: `M${cx - 0.24} ${cy + 0.14}v-0.16l0.11-0.1l0.11 0.1v0.16zM${cx + 0.02} ${cy + 0.14}v-0.22l0.11-0.1l0.11 0.1v0.22z`, fill: true };
+    case "FIELDS": return { d: `M${hx - 0.26} ${hy - 0.1}h0.52M${hx - 0.3} ${hy + 0.02}h0.6M${hx - 0.26} ${hy + 0.14}h0.52` };
+    case "CLEARING": return { d: `M${cx - 0.16} ${cy + 0.08}h0.09v-0.07h-0.09zM${cx + 0.06} ${cy}h0.09v-0.07h-0.09z`, fill: true };
+    case "QUARRY": return { d: `M${cx - 0.22} ${cy - 0.04}l0.08 0.16h0.28l0.08-0.16` };
+    case "JUNKYARD": return { d: `M${cx - 0.08} ${cy}m-0.09 0a0.09 0.09 0 1 0 0.18 0a0.09 0.09 0 1 0 -0.18 0M${cx + 0.05} ${cy + 0.12}l0.18-0.22` };
+    case "MOORING": return { d: `M${cx} ${cy + 0.14}v-0.34M${cx - 0.13} ${cy - 0.12}q0.13 0.1 0.26 0` };
+    case "FLOATING_ROCK": return { d: `M${cx - 0.24} ${cy - 0.02}q0.24-0.18 0.48 0l-0.16 0.24l-0.08 0.14l-0.1-0.12z`, fill: true };
+    case "STORM": return { d: `M${cx + 0.04} ${cy - 0.24}l-0.14 0.22h0.1l-0.08 0.2l0.2-0.26h-0.1l0.08-0.16z`, fill: true };
+    case "SKY": return jit(x, y, 5) < 0.22 ? { d: `M${cx - 0.18} ${cy}q0.06-0.1 0.14-0.04q0.08-0.1 0.16 0q0.08-0.02 0.08 0.06h-0.38z`, fill: true } : null;
+    case "LAKE": return { d: `M${cx - 0.18} ${cy - 0.02}q0.09-0.06 0.18 0t0.18 0` };
     default: return null;
   }
 }
 
+/** City icon by rank: a hut, houses, a town with a tower, a walled city, the capital's castle. */
+function cityIcon(cx: number, cy: number, size: number): string {
+  if (size <= 2) return `M${cx - 0.16} ${cy + 0.14}v-0.16l0.16-0.14l0.16 0.14v0.16z`;
+  if (size <= 4) return `M${cx - 0.3} ${cy + 0.16}v-0.16l0.14-0.12l0.14 0.12v0.16zM${cx + 0.02} ${cy + 0.16}v-0.22l0.14-0.12l0.14 0.12v0.22z`;
+  if (size <= 6) return `M${cx - 0.3} ${cy + 0.18}v-0.18l0.12-0.1l0.12 0.1v0.18zM${cx - 0.04} ${cy + 0.18}v-0.42h0.06v-0.06h0.06v0.06h0.06v0.42zM${cx + 0.16} ${cy + 0.18}v-0.16l0.1-0.08l0.1 0.08v0.16z`;
+  const w = size >= 9 ? 0.36 : 0.3, h = size >= 9 ? 0.26 : 0.2;
+  // battlements: a wall with towers at both ends, the capital gets a keep in the middle
+  return `M${cx - w} ${cy + 0.18}v${-h - 0.1}h0.08v0.05h0.06v-0.05h0.06v${h + 0.1}zM${cx + w - 0.2} ${cy + 0.18}v${-h - 0.1}h0.06v0.05h0.06v-0.05h0.08v${h + 0.1}z`
+    + `M${cx - w + 0.2} ${cy + 0.18}v${-h + 0.04}h${2 * w - 0.4}v${h - 0.04}z`
+    + (size >= 9 ? `M${cx - 0.07} ${cy - 0.06}v-0.26h0.04v-0.05h0.06v0.05h0.04v0.26z` : "");
+}
+
 /** The world map: hexes of terrain, rivers and lakes, roads and air lanes, region names and cities. */
-export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver }: {
+/** The hex under a point of the map (map units). */
+export function cellAtPoint(px: number, py: number): [number, number] | null {
+  const y0 = Math.round((py - R) / HEX_ROW);
+  let best: [number, number] | null = null, bd = Infinity;
+  for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = Math.floor(px) - 2; x <= Math.floor(px) + 1; x++) {
+    if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue;
+    const [cx, cy] = hexCenter(x, y), d = (cx - px) ** 2 + (cy - py) ** 2;
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  return best;
+}
+
+export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, selCell, onSelectCell }: {
   heroTown?: string; sel: number | null; onSelect: (id: number) => void; sizes: Record<number, number>; ver: number;
+  selCell?: [number, number] | null; onSelectCell?: (cell: [number, number]) => void;
 }) {
+  function click(e: MouseEvent<SVGSVGElement>) {
+    if (!onSelectCell) return;
+    const svg = e.currentTarget, m = svg.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const c = cellAtPoint(pt.x, pt.y);
+    if (c) onSelectCell(c);
+  }
   const map = useMemo(() => {
-    const grid = landGrid(getWorld());
+    const w = getWorld();
+    const grid = landGrid(w);
+    const owners = cellOwners(w);
     const at = (x: number, y: number) => grid[y]?.[x] ?? "SKY";
-    const land: JSX.Element[] = [], glyphs: JSX.Element[] = [], rocks: JSX.Element[] = [], storm: JSX.Element[] = [], mist: JSX.Element[] = [], fog: JSX.Element[] = [];
+    const fills: Record<string, string[]> = {}, inks: Record<string, { stroke: string[]; fill: string[] }> = {};
+    const fog: string[] = [];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    const edges: string[] = [];
+    const cliff: string[] = [], borders: string[] = [];
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
       const t = at(x, y);
       const [cx, cy] = hexCenter(x, y);
       if (t === "UNKNOWN") {
-        if (hexNeighbors(x, y).some(([a, b]) => at(a, b) !== "UNKNOWN"))
-          fog.push(<polygon key={`f${x}-${y}`} points={hexPoints(x, y)} fill="url(#wm-unknown)"><title>{TERRAIN_NAMES.UNKNOWN}</title></polygon>);
+        if (hexNeighbors(x, y).some(([a, b]) => at(a, b) !== "UNKNOWN")) fog.push(hexPoints(x, y));
         continue;
       }
       x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
-      const title = <title>{TERRAIN_NAMES[t]}</title>;
-      if (t === "SKY") continue;
-      if (t === "STORM") {
-        storm.push(<g key={`s${x}-${y}`}><circle cx={cx} cy={cy} r={0.7 + jit(x, y, 4) * 0.3} fill="#4a4f66" opacity={0.75} />{title}</g>);
-        continue;
-      }
-      if (t === "FLOATING_ROCK" || t === "MOORING") {
-        rocks.push(<g key={`r${x}-${y}`}>
-          <path d={`M${cx - 0.45} ${cy - 0.05}q0.45-0.35 0.9 0l-0.3 0.5l-0.15 0.3l-0.2-0.25z`} fill="#7d6a52" />
-          <path d={`M${cx - 0.45} ${cy - 0.05}q0.45-0.35 0.9 0q-0.45 0.15-0.9 0z`} fill={t === "MOORING" ? "#c9a46a" : "#9bb07a"} />
-          {t === "MOORING" && <Glyph t={t} x={x} y={y} />}
-          {title}</g>);
-        continue;
-      }
-      land.push(<polygon key={`c${x}-${y}`} points={hexPoints(x, y)} fill={FILL[t] ?? FILL.HEATH}>{title}</polygon>);
-      if (t === "MIST") mist.push(<ellipse key={`m${x}-${y}`} cx={cx} cy={cy} rx={1.0} ry={0.5} fill="#f4f4ee" opacity={0.5} filter="url(#wm-mist)" />);
-      else glyphs.push(<Glyph key={`g${x}-${y}`} t={t} x={x} y={y} />);
-      // the Great Drop: a dark edge wherever land meets the open sky
+      (fills[t] ??= []).push(hexPoints(x, y));
+      const g = glyph(t, x, y);
+      if (g) { const k = (inks[t] ??= { stroke: [], fill: [] }); (g.fill ? k.fill : k.stroke).push(g.d); }
+      const land = !SKY_KINDS.has(t);
       for (const [a, b] of hexNeighbors(x, y)) {
-        if (!SKY_KINDS.has(at(a, b)) && at(a, b) !== "MOORING") continue;
-        const [nx, ny] = hexCenter(a, b), mx = (cx + nx) / 2, my = (cy + ny) / 2, dx = ny - cy, dy = -(nx - cx), h = R / 2;
-        edges.push(`M${(mx + dx * h).toFixed(3)} ${(my + dy * h).toFixed(3)}L${(mx - dx * h).toFixed(3)} ${(my - dy * h).toFixed(3)}`);
+        // the Great Drop: a dark edge wherever land meets the open sky
+        if (land && t !== "MOORING" && t !== "FLOATING_ROCK" && (SKY_KINDS.has(at(a, b)) || at(a, b) === "MOORING")) cliff.push(sharedEdge(x, y, a, b));
+        // borders of cities' lands (each shared edge once)
+        if ((b > y || (b === y && a > x)) && at(a, b) !== "UNKNOWN") {
+          const o1 = owners[y]?.[x] ?? -1, o2 = owners[b]?.[a] ?? -1;
+          if (o1 !== o2 && (o1 >= 0 || o2 >= 0)) borders.push(sharedEdge(x, y, a, b));
+        }
       }
     }
     // rivers: polylines through the known part of each river
@@ -124,41 +168,64 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver }: {
     const pad = 1.2;
     const box = { x: Math.max(-0.5, x0 - pad), y: Math.max(-0.5, y0 - pad), w: 0, h: 0 };
     box.w = Math.min(MAP_W + 1, x1 + pad) - box.x; box.h = Math.min(MAP_H * HEX_ROW + 1, y1 + pad) - box.y;
-    return { land, glyphs, rocks, storm, mist, fog, edges: edges.join(""), rivers, lanes, fords, box, regions: knownRegions() };
+    // hexes with a players' legend get a small quill, and a name of their own if they were given one
+    const legends: { x: number; y: number; name?: string; text: string }[] = [];
+    for (const [k, rec] of Object.entries(w.cells ?? {})) {
+      if (!rec.legend && !rec.name) continue;
+      const i = Number(k), x = i % MAP_W, y = Math.floor(i / MAP_W);
+      if (at(x, y) === "UNKNOWN") continue;
+      const [cx, cy] = hexCenter(x, y);
+      legends.push({ x: cx, y: cy, name: rec.name, text: rec.legend ?? "" });
+    }
+    return { fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions(), legends };
   }, [ver]);
 
   const { box } = map;
   return (
-    <svg viewBox={`${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`} role="img" aria-label="Карта Янтарного Уступа">
+    <svg viewBox={`${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.w.toFixed(2)} ${box.h.toFixed(2)}`} role="img" aria-label="Карта Янтарного Уступа"
+      onClick={click} style={onSelectCell ? { cursor: "crosshair" } : undefined}>
       <defs>
-        <linearGradient id="wm-sky" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0.55" stopColor="#b9d6ea" /><stop offset="1" stopColor="#7ea6c8" />
-        </linearGradient>
-        <filter id="wm-mist" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.35" /></filter>
         <pattern id="wm-unknown" width="0.6" height="0.6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-          <rect width="0.6" height="0.6" fill="#e6dcc4" /><path d="M0 0.3h0.6" stroke="#b9a98a" strokeWidth="0.06" />
+          <rect width="0.6" height="0.6" fill={FILL.UNKNOWN} /><path d="M0 0.3h0.6" stroke="#c9b98f" strokeWidth="0.05" />
         </pattern>
       </defs>
-      <rect x={-1} y={-1} width={MAP_W + 2} height={MAP_H + 2} fill="url(#wm-sky)" />
-      {map.land}
-      <path d={map.edges} fill="none" stroke="#3b2a1c" strokeWidth={0.16} strokeLinecap="round" />
-      {map.glyphs}
-      {map.mist}
-      {map.rivers.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#4f86b5" strokeWidth={0.26} strokeLinejoin="round" strokeLinecap="round" />)}
-      {map.rocks}
-      {map.storm}
-      {map.fog}
+      <rect x={box.x - 1} y={box.y - 1} width={box.w + 2} height={box.h + 2} fill={FILL.UNKNOWN} />
+      {/* one polygon list per terrain keeps the DOM small: fill + the hex grid line */}
+      {Object.entries(map.fills).map(([t, polys]) => (
+        <g key={t} fill={FILL[t] ?? FILL.HEATH} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.035}>
+          <title>{TERRAIN_NAMES[t]}</title>
+          {polys.map((p, i) => <polygon key={i} points={p} />)}
+        </g>
+      ))}
+      {Object.entries(map.inks).map(([t, k]) => (
+        <g key={t} style={{ pointerEvents: "none" }}>
+          {k.fill.length > 0 && <path d={k.fill.join("")} fill={INK[t] ?? "#555"} />}
+          {k.stroke.length > 0 && <path d={k.stroke.join("")} fill="none" stroke={INK[t] ?? "#555"} strokeWidth={0.045} strokeLinecap="round" />}
+        </g>
+      ))}
+      <g fill="url(#wm-unknown)" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.035}><title>{TERRAIN_NAMES.UNKNOWN}</title>{map.fog.map((p, i) => <polygon key={i} points={p} />)}</g>
+      <path d={map.cliff} fill="none" stroke="#3b2410" strokeWidth={0.14} strokeLinecap="round" style={{ pointerEvents: "none" }} />
+      {map.rivers.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#2f7fd0" strokeWidth={0.2} strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: "none" }} />)}
+      <path d={map.borders} fill="none" stroke="#c0281e" strokeWidth={0.09} strokeLinecap="round" opacity={0.85} style={{ pointerEvents: "none" }} />
       {map.lanes.map((l, i) => l.air
-        ? <polyline key={i} points={l.pts} fill="none" stroke="#f5fbff" strokeWidth={0.14} strokeDasharray="0.25 0.25" opacity={0.95} />
-        : <polyline key={i} points={l.pts} fill="none" stroke="#6a4a26" strokeWidth={0.15} strokeDasharray="0.45 0.2" />)}
-      {map.fords.map(([x, y], i) => <rect key={i} x={x - 0.18} y={y - 0.07} width={0.36} height={0.14} rx={0.03} fill="#7a5a32"><title>брод</title></rect>)}
+        ? <polyline key={i} points={l.pts} fill="none" stroke="#ffffff" strokeWidth={0.12} strokeDasharray="0.22 0.2" style={{ pointerEvents: "none" }} />
+        : <polyline key={i} points={l.pts} fill="none" stroke="#4a2c10" strokeWidth={0.12} strokeDasharray="0.4 0.16" style={{ pointerEvents: "none" }} />)}
+      {map.fords.map(([x, y], i) => <rect key={i} x={x - 0.16} y={y - 0.06} width={0.32} height={0.12} rx={0.03} fill="#5a3a1a"><title>брод</title></rect>)}
+      {map.legends.map((l, i) => (
+        <g key={`l${i}`} style={{ pointerEvents: "none" }}>
+          <path d={`M${l.x - 0.12} ${l.y + 0.2}l0.3-0.42l0.06 0.05l-0.3 0.42z`} fill="#7a1f1c" />
+          {l.name && <text x={l.x} y={l.y + 0.5} textAnchor="middle" fontSize={0.42} fontStyle="italic" fill="#5b1a14" stroke="#fffaf2" strokeWidth={0.12} paintOrder="stroke">{l.name}</text>}
+        </g>
+      ))}
       {map.regions.map((r) => {
         const st = LABEL[r.kind] ?? LABEL.heath;
         const lx = r.x + 0.5, ly = r.y * HEX_ROW + R;
+        const big = r.kind !== "river" && r.kind !== "lake";
         return (
           <text key={r.name} x={lx} y={ly} transform={r.angle ? `rotate(${r.angle} ${lx} ${ly})` : undefined} textAnchor="middle"
-            fontSize={st.size} fontFamily="Lora, Georgia, serif" fontStyle="italic" letterSpacing={0.08} fill={st.fill} opacity={0.9}
-            stroke={r.kind === "river" || r.kind === "lake" ? "#f3ead6" : "none"} strokeWidth={0.18} strokeOpacity={0.7} paintOrder="stroke"
+            fontSize={big ? st.size * 1.25 : st.size} fontFamily="Lora, Georgia, serif" fontStyle="italic" fontWeight={big ? 700 : 600}
+            letterSpacing={big ? 0.18 : 0.05} fill={st.fill} opacity={0.88}
+            stroke="#fffbea" strokeWidth={big ? 0.16 : 0.14} strokeOpacity={0.75} paintOrder="stroke"
             style={{ pointerEvents: "none" }}>{r.name}</text>
         );
       })}
@@ -167,24 +234,26 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver }: {
         const [cx, cy] = hexCenter(c.x, c.y);
         const flying = landGrid()[c.y]?.[c.x] === "FLOATING_ROCK";
         const right = cx > box.x + box.w - 5, left = cx < box.x + 4;
+        const mine = c.name === heroTown, chosen = sel === c.id;
         return (
-          <g key={c.id} className="city-pin" onClick={() => onSelect(c.id)} style={{ cursor: "pointer" }}>
+          <g key={c.id} className="city-pin" onClick={(e) => { e.stopPropagation(); onSelect(c.id); }} style={{ cursor: "pointer" }}>
             <title>{`${c.name}: ${cityRank(size)}, размер ${size}${flying ? ", летучий город" : ""}`}</title>
-            <circle cx={cx} cy={cy} r={0.3 + size * 0.055} fill={c.name === heroTown ? "#f0a43a" : "#fffaf2"}
-              stroke={sel === c.id ? "#d98a1c" : "#2b2118"} strokeWidth={sel === c.id ? 0.22 : 0.1} strokeDasharray={flying ? "0.18 0.1" : undefined} />
-            {size >= 7 && <circle cx={cx} cy={cy} r={0.12} fill="#2b2118" />}
-            <text x={cx + (right ? 0.5 : left ? -0.5 : 0)} y={cy - 0.75} textAnchor={right ? "end" : left ? "start" : "middle"} fontSize={0.82}
-              fontWeight={600} fill="#2b2118" stroke="#fffaf2" strokeWidth={0.28} paintOrder="stroke">{c.name}</text>
+            <polygon points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#f6c25a" : "#fff7e0"} stroke={chosen ? "#d9581c" : "#1d1208"} strokeWidth={chosen ? 0.12 : 0.06} />
+            <path d={cityIcon(cx, cy, size)} fill="#1d1208" />
+            <text x={cx + (right ? 0.5 : left ? -0.5 : 0)} y={cy - 0.68} textAnchor={right ? "end" : left ? "start" : "middle"} fontSize={0.72 + Math.min(size, 10) * 0.025}
+              fontWeight={700} fill="#1d1208" stroke="#fffbea" strokeWidth={0.24} paintOrder="stroke">{c.name}</text>
           </g>
         );
       })}
+      {selCell && <polygon points={hexPoints(selCell[0], selCell[1], 0.94)} fill="none" stroke="#d9581c" strokeWidth={0.12} style={{ pointerEvents: "none" }} />}
     </svg>
   );
 });
 
 export const MAP_LEGEND: [string, string][] = [
-  ["#3f5a3c", "чёрная чаща"], ["#6f8a55", "смоляной лес"], ["#c9b98a", "вересковая пустошь"], ["#d8cdb4", "пемзовая пустошь"],
-  ["#8d8379", "горы"], ["#8a7a4e", "ржавая трясина"], ["#c9cbc0", "туманная низина"], ["#7fa9c9", "озеро"], ["#9c8466", "обломки кораблей"],
-  ["#c98f5e", "слободы"], ["#d7c46a", "огороды и выпасы"], ["#a9a26a", "вырубки"], ["#8f8172", "утильные пустыри"], ["#b9ab92", "карьеры"],
-  ["#a08b70", "парящие скалы"], ["#b9d6ea", "небо Пучины"], ["#4a4f66", "грозовая стена"], ["#e6dcc4", "неизведанные земли"],
+  [FILL.HEATH, "вересковая пустошь"], [FILL.FOREST, "смоляной лес"], [FILL.DARK_FOREST, "чёрная чаща"], [FILL.HILLS, "холмы"],
+  [FILL.MOUNTAINS, "горы"], [FILL.PUMICE, "пемзовая пустошь"], [FILL.SWAMP, "ржавая трясина"], [FILL.MIST, "туманная низина"],
+  [FILL.LAKE, "озеро"], [FILL.WRECKS, "обломки кораблей"], [FILL.SUBURB, "слободы"], [FILL.FIELDS, "огороды и выпасы"],
+  [FILL.CLEARING, "вырубки"], [FILL.JUNKYARD, "утильные пустыри"], [FILL.QUARRY, "карьеры"], [FILL.FLOATING_ROCK, "парящие скалы"],
+  [FILL.SKY, "небо Пучины"], [FILL.STORM, "грозовая стена"], [FILL.UNKNOWN, "неизведанные земли"],
 ];

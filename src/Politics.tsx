@@ -4,7 +4,8 @@ import {
   ABILITIES, BILL_TYPES, EVENTS, INITIAL_EMISSARY_MAXIMUM, INITIAL_FIGHTERS_MAXIMUM, MAX_EVENT_LENGTH, PRICE_CREATE_EMISSARY,
   PRICE_DISMISS_EMISSARY, PRICE_MOVE_EMISSARY, clanLabel, eventPointsCost, eventPowerCost, isPlaceLeader, type Bill, type Emissary,
 } from "../api/_lib/politics";
-import { MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
+import { hexInfo, MAP_W, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
+import { hexName } from "../api/_lib/landscape";
 import { gameCall, supabase } from "./supabase";
 
 type Hero = { name: string; level: number; clanId?: string | null };
@@ -16,6 +17,8 @@ function billText(b: Bill) {
   if (b.type === "PLACE_CHANGE_MODIFIER") return `${placeName(b.place)}: специализация «${b.value === "NONE" ? "без специализации" : MODIFIERS[b.value!]?.name}»`;
   if (b.type === "ROAD_CREATE") return `Проложить дорогу ${placeName(b.place)} — ${placeName(Number(b.value))}`;
   if (b.type === "ROAD_DESTROY") return `Забросить дорогу ${placeName(b.place)} — ${placeName(Number(b.value))}`;
+  if (b.type === "EXPEDITION") { const c = Number(b.value); return `Экспедиция из ${PLACES[b.place]?.forms[1] ?? "?"} к земле «${hexName(c % MAP_W, Math.floor(c / MAP_W))}»: «${b.text}»`; }
+  if (b.type === "HEX_LEGEND") { const c = Number(b.value); return `Легенда земли «${hexInfo(c % MAP_W, Math.floor(c / MAP_W)).name}»${b.name ? `, новое имя «${b.name}»` : ""}: «${b.text}»`; }
   return `Летопись ${placeName(b.place)}: «${b.text}»`;
 }
 
@@ -51,7 +54,7 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
     <section className="card politics">
       <h2>Гильдии и Книга Судеб</h2>
       <p className="muted small">
-        Как в «Сказке»: игроки объединяются в гильдии, гильдии отправляют в города эмиссаров, а законы для городов принимаются
+        Игроки объединяются в гильдии, гильдии отправляют в города эмиссаров, а законы для городов принимаются
         голосованием в Книге Судеб. Задания героев-участников в городе с эмиссаром их гильдии приносят эмиссару половину влияния.
         Эмиссар без влияния каждый день теряет здоровье и в конце концов гибнет.
       </p>
@@ -188,7 +191,7 @@ function BillForm({ busy, onCreate }: { busy: boolean; onCreate: (o: Record<stri
     <details>
       <summary className="small">Предложить закон</summary>
       <form className="form" onSubmit={(e) => { e.preventDefault(); onCreate({ type, placeId: place, value, text: type === "PLACE_CHRONICLE" ? text : undefined }); }}>
-        <label>Закон<select value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(BILL_TYPES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+        <label>Закон<select value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(BILL_TYPES).filter(([k]) => k !== "EXPEDITION" && k !== "HEX_LEGEND").map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
         <label>Город<select value={place} onChange={(e) => setPlace(Number(e.target.value))}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         {type === "PLACE_CHANGE_MODIFIER" && (
           <label>Специализация<select value={mod} onChange={(e) => setMod(e.target.value)}>

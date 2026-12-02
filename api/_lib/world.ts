@@ -7,6 +7,7 @@ import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS,
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
+  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexName, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
 export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
@@ -35,6 +36,8 @@ export interface WorldState extends PoliticsState {
   roads?: { a: number; b: number; path: string }[];
   /** largest size each city has ever reached (for the chronicle) */
   peak?: Record<number, number>;
+  /** what the world remembers about single hexes: who discovered them and when, names and legends from the Book of Fates */
+  cells?: Record<number, CellRecord>;
   /** chronicle of the world: discoveries, new roads, cities growing (newest last) */
   events?: { t: number; text: string }[];
 }
@@ -577,6 +580,7 @@ export function addExplore(w: WorldState, placeId: number, points: number, now =
     if (cell === null) { w.explore![placeId] = cost; break; } // the whole map is known
     w.explore![placeId] -= cost;
     w.known!.push(cell);
+    ((w.cells ??= {})[cell] ??= {}).by = placeId; w.cells[cell].at = now;
     if (w === current) invalidate();
     const found = REGIONS.find((r) => regionCell(r) === cell);
     if (found) worldEvent(w, now, `Герои ${p.forms[1]} открыли новые земли: ${found.name}. ${found.desc}`);
@@ -617,5 +621,83 @@ export function removeRoad(w: WorldState, a: number, b: number, now = w.updatedA
   w.roads = rest;
   worldEvent(w, now, `Дорогу от ${PLACES[a].forms[1]} до ${PLACES[b].forms[1]} забросили, она зарастает.`);
   if (w === current) invalidate();
+  return true;
+}
+
+// ---------- single hexes: their own information, names and legends, expeditions ----------
+export interface CellRecord {
+  /** city whose heroes discovered the hex, and when */
+  by?: number; at?: number;
+  /** discovered by an expedition from the Book of Fates (bill id) */
+  bill?: number;
+  /** name and legend given by players through the Book of Fates */
+  name?: string; legend?: string; author?: string; legendAt?: number;
+}
+export interface HexInfo {
+  x: number; y: number; index: number; known: boolean; name: string; terrain: string; terrainName: string; desc: string;
+  wild: string; wildName: string; development: number; developer?: number; owner?: number; region?: string; river?: string;
+  roads: string[]; safety: number; transport: number; city?: number; frontier: boolean; reach?: number; record?: CellRecord;
+}
+/** Everything the world knows about one hex. */
+export function hexInfo(x: number, y: number, w = current): HexInfo {
+  const index = cellIndex(x, y), known = isKnown(index, w), t = terrainAt(x, y, w), base = baseTerrain(x, y);
+  const record = w.cells?.[index];
+  const city = PLACES.find((p) => p.x === x && p.y === y)?.id;
+  const near = known ? null : nearestKnown(x, y, (i) => isKnown(i, w));
+  const info: HexInfo = {
+    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : hexName(x, y)), terrain: t,
+    terrainName: TERRAIN_NAMES[t] ?? t, desc: TERRAIN_DESC[t] ?? "", wild: base, wildName: TERRAIN_NAMES[base] ?? base,
+    development: known ? (w.land?.[index] ?? 0) : 0, roads: [], safety: 0, transport: 0, city, frontier: !!near && near.dist === 1,
+    reach: near?.dist, record,
+  };
+  if (!known) return info;
+  if (info.development) {
+    const by = (landCache && landCache.w === w ? landCache.by : null)?.get(index);
+    info.developer = by ?? PLACES.reduce((a, b) => (hexDist(a.x, a.y, x, y) <= hexDist(b.x, b.y, x, y) ? a : b)).id;
+  }
+  const owner = cellOwners(w)[y]?.[x];
+  if (owner !== undefined && owner >= 0) info.owner = owner;
+  const region = REGIONS.filter((r) => isKnown(regionCell(r), w)).map((r) => ({ r, d: hexDist(x, y, ...cellAt(r.x, r.y)) })).sort((a, b) => a.d - b.d)[0];
+  if (region && region.d <= 4) info.region = region.r.name;
+  info.river = RIVERS.find((r) => r.cells.some(([rx, ry]) => rx === x && ry === y))?.name;
+  for (const r of currentRoads(w)) if (roadCells(r, true).some(([rx, ry]) => rx === x && ry === y)) info.roads.push(`${PLACES[r.a].name} — ${PLACES[r.b].name}`);
+  info.safety = cellSafety(x, y); info.transport = cellTransport(x, y);
+  return info;
+}
+/** Why an expedition to this hex is impossible right now (null if it is possible). */
+export function expeditionError(cell: number, w = current): string | null {
+  if (!Number.isInteger(cell) || cell < 0 || cell >= MAP_W * MAP_H) return "Такой земли нет на карте";
+  if (isKnown(cell, w)) return "Эта земля уже открыта";
+  const near = nearestKnown(cell % MAP_W, Math.floor(cell / MAP_W), (i) => isKnown(i, w));
+  if (!near || near.dist > EXPEDITION_REACH) return `Экспедиция дойдёт не дальше ${EXPEDITION_REACH} земель от края известного мира`;
+  return null;
+}
+/** An accepted expedition: open the way from the edge of the known world to the target hex (at most EXPEDITION_MAX_CELLS). */
+export function sendExpedition(w: WorldState, from: number, cell: number, billId: number, legend: string, author: string, now = w.updatedAt): number {
+  if (expeditionError(cell, w)) return 0;
+  const x = cell % MAP_W, y = Math.floor(cell / MAP_W);
+  const near = nearestKnown(x, y, (i) => isKnown(i, w))!;
+  let opened = 0;
+  for (const [cx, cy] of hexLine(near.cell, [x, y])) {
+    const i = cellIndex(cx, cy);
+    if (isKnown(i, w) || opened >= EXPEDITION_MAX_CELLS) continue;
+    w.known!.push(i); opened++;
+    ((w.cells ??= {})[i] ??= {}).by = from; w.cells[i].at = now; w.cells[i].bill = billId;
+  }
+  const target = ((w.cells ??= {})[cell] ??= {});
+  target.legend = legend; target.author = author; target.legendAt = now;
+  if (w === current) invalidate();
+  const found = REGIONS.find((r) => isKnown(regionCell(r), w) && hexDist(x, y, ...cellAt(r.x, r.y)) <= 2);
+  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли «${hexName(x, y)}»${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
+  return opened;
+}
+/** An accepted legend: the hex gets a players' name and story. */
+export function setHexLegend(w: WorldState, cell: number, name: string | undefined, legend: string, author: string, now = w.updatedAt): boolean {
+  if (!isKnown(cell, w)) return false;
+  const rec = ((w.cells ??= {})[cell] ??= {});
+  const old = rec.name ?? hexName(cell % MAP_W, Math.floor(cell / MAP_W));
+  if (name) rec.name = name;
+  rec.legend = legend; rec.author = author; rec.legendAt = now;
+  worldEvent(w, now, name && name !== old ? `Книга Судеб: земля «${old}» отныне зовётся «${name}». ${legend}` : `Книга Судеб: легенда о земле «${old}». ${legend}`);
   return true;
 }
