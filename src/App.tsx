@@ -8,18 +8,18 @@ import {
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
-import Lore from "./Lore";
+import Knowledge from "./Knowledge";
+import Collection from "./Collection";
 import World from "./World";
 import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 
-type Tab = "hero" | "world" | "mobs" | "artifacts" | "companions" | "abilities" | "cards" | "collection" | "top" | "account" | "about";
+type Tab = "hero" | "world" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
-  ["hero", "Герой"], ["world", "Мир"], ["mobs", "Бестиарий"], ["artifacts", "Артефакты"],
-  ["companions", "Спутники"], ["abilities", "Способности"], ["cards", "Карты"], ["collection", "Коллекция"], ["top", "Рейтинг"],
-  ["account", "Аккаунт"], ["about", "О проекте"],
+  ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Знания"], ["collection", "Коллекция"],
+  ["diary", "Летопись"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 export default function App() {
@@ -65,15 +65,14 @@ export default function App() {
             <World />
           </div>
         )}
-        {tab === "mobs" && <Lore kind="mobs" />}
-        {tab === "artifacts" && <Lore kind="artifacts" />}
-        {tab === "companions" && <Lore kind="companions" />}
-        {tab === "abilities" && <Lore kind="abilities" />}
-        {tab === "cards" && <Lore kind="cards" />}
-        {tab === "collection" && <Lore kind="collection" />}
+        {tab === "knowledge" && <Knowledge />}
+        {tab === "collection" && <Collection />}
+        {tab === "diary" && <DiaryPage />}
+
         {tab === "top" && <Top />}
         {tab === "account" && session && <Account session={session} />}
         {tab === "about" && <About />}
+        {tab === "account" && !session && <Auth />}
       </main>
       <footer className="foot">
         Мир, монстры и артефакты основаны на открытых данных игры «Сказка» (the-tale.org), BSD-3-Clause.{" "}
@@ -81,6 +80,14 @@ export default function App() {
       </footer>
     </div>
   );
+}
+
+function DiaryPage() {
+  const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
+  useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);
+  if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;
+  if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
+  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
 }
 
 function Auth() {
