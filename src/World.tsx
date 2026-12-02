@@ -1,10 +1,10 @@
+import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, MODIFIERS, PLACES, REGIONS, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { MAP_LEGEND } from "./WorldMap";
 
-const RACE_NAMES: Record<string, string> = { HUMAN: "люди", ELF: "эльфы", ORC: "орки", GOBLIN: "гоблины", DWARF: "дварфы" };
-// game.relations.RACE male_text / female_text
-const RACE_ONE: Record<string, [string, string]> = { HUMAN: ["мужчина", "женщина"], ELF: ["эльф", "эльфийка"], ORC: ["орк", "оркесса"], GOBLIN: ["гоблин", "гоблинша"], DWARF: ["дварф", "дварфийка"] };
+const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
+const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
