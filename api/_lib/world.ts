@@ -3,8 +3,12 @@
 //   game/places/objects.py (city effects), game/places/modifiers.py (specializations), game/persons/objects.py and
 //   economic.xls (Masters' effects), game/map/storage (cell safety/transport), game/politic_power (power fractions).
 // The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
-import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
-export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, ROADS, TERRAIN, TERRAINS, type PersonDef, type PlaceDef, type RegionDef };
+import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
+import {
+  baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
+  madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
+} from "./landscape.js";
+export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
 export interface WorldState {
@@ -19,6 +23,19 @@ export interface WorldState {
   /** chosen specialization of a city (The Tale: chosen by a law); null = automatic */
   modifier: Record<number, string | null>;
   updatedAt: number;
+  // ---- living landscape (added later: rows saved before it get these filled in by upgradeWorld) ----
+  /** development of land cells by cities, cell index -> 1..100 (absent = wild) */
+  land?: Record<number, number>;
+  /** cells opened by heroes beyond the starting Ledge (cell indices, in order of discovery) */
+  known?: number[];
+  /** exploration points each city's heroes have gathered towards the next new cell */
+  explore?: Record<number, number>;
+  /** roads between cities as hex paths (letters, see landscape.ts); can be re-planned and rebuilt */
+  roads?: { a: number; b: number; path: string }[];
+  /** largest size each city has ever reached (for the chronicle) */
+  peak?: Record<number, number>;
+  /** chronicle of the world: discoveries, new roads, cities growing (newest last) */
+  events?: { t: number; text: string }[];
 }
 
 export function initialWorld(now = 0): WorldState {
@@ -29,7 +46,8 @@ export function initialWorld(now = 0): WorldState {
 }
 let current: WorldState = initialWorld();
 /** The server sets the loaded shared state before simulating heroes. */
-export function setWorld(w: WorldState) { current = w; cache.clear(); baseCache.clear(); ownersCache = null; }
+export function setWorld(w: WorldState) { current = w; invalidate(); upgradeWorld(w); }
+function invalidate() { cache.clear(); baseCache.clear(); ownersCache = null; landCache = null; roadCache = null; routeCache.clear(); }
 export function getWorld() { return current; }
 
 // ---------- lookups ----------
@@ -206,11 +224,12 @@ export function cellOwners(w = current): number[][] {
     const row: number[] = [];
     for (let x = 0; x < MAP_W; x++) {
       let best = -1, bd = Infinity;
+      if (!isKnown(cellIndex(x, y), w)) { row.push(-1); continue; }
       for (const p of PLACES) {
-        const d = Math.hypot(p.x - x, p.y - y);
+        const d = hexDist(p.x, p.y, x, y);
         if (d <= Math.max(1, radius[p.id]) && d - radius[p.id] * 0.1 < bd) { bd = d - radius[p.id] * 0.1; best = p.id; }
       }
-      row.push(TERRAINS[TERRAIN[y][x]] === "STORM" ? -1 : best); // nobody holds the storm wall
+      row.push(baseTerrain(x, y) === "STORM" ? -1 : best); // nobody holds the storm wall
     }
     owners.push(row);
   }
@@ -271,10 +290,13 @@ function dominantPlace(x: number, y: number): PlaceDef | undefined {
   const o = cellOwners()[y]?.[x];
   return o === undefined || o < 0 ? undefined : PLACES[o];
 }
-const ROAD_CELLS = new Set<string>();
-for (const r of ROADS) {
-  let x = PLACES[r.a].x, y = PLACES[r.a].y;
-  for (const ch of r.path) { if (ch === "r") x++; else if (ch === "l") x--; else if (ch === "d") y++; else y--; ROAD_CELLS.add(`${x},${y}`); }
+let roadCache: { w: WorldState; cells: Set<number> } | null = null;
+function roadCellSet(w = current): Set<number> {
+  if (roadCache && roadCache.w === w) return roadCache.cells;
+  const cells = new Set<number>();
+  for (const r of currentRoads(w)) for (const [x, y] of roadCells(r, true)) cells.add(cellIndex(x, y));
+  roadCache = { w, cells };
+  return cells;
 }
 /** probability that nothing attacks the hero in a cell per turn */
 export function cellSafety(x: number, y: number) {
@@ -286,6 +308,7 @@ export function cellSafety(x: number, y: number) {
     s += safety;
     if (!(dom.x === x && dom.y === y)) s += C.CELL_SAFETY_NO_PATRULES * Math.abs(safety);
   }
+  s += TERRAIN_FX[terrainAt(x, y)]?.[1] ?? 0;
   return Math.max(C.CELL_SAFETY_MIN, Math.min(C.CELL_SAFETY_MAX, s));
 }
 export function cellTransport(x: number, y: number) {
@@ -296,23 +319,25 @@ export function cellTransport(x: number, y: number) {
   if (!dom) t -= C.WHILD_TRANSPORT_PENALTY;
   else {
     t += placeAttr(dom.id, "TRANSPORT");
-    t += isCity || ROAD_CELLS.has(`${x},${y}`) ? C.CELL_TRANSPORT_HAS_MAIN_ROAD : C.CELL_TRANSPORT_HAS_OFF_ROAD;
+    t += isCity || roadCellSet().has(cellIndex(x, y)) ? C.CELL_TRANSPORT_HAS_MAIN_ROAD : C.CELL_TRANSPORT_HAS_OFF_ROAD;
   }
+  t += TERRAIN_FX[terrainAt(x, y)]?.[0] ?? 0;
   return Math.max(C.CELL_TRANSPORT_MIN, t);
 }
-export const terrainAt = (x: number, y: number) => TERRAINS[TERRAIN[y]?.[x] ?? TERRAINS.indexOf("HEATH")];
-export const TERRAIN_NAMES: Record<string, string> = {
-  SKY: "открытое небо Пучины", STORM: "грозовая стена", FLOATING_ROCK: "парящие скалы", CLIFF: "кромка Срыва", MOUNTAINS: "грозовые горы",
-  HILLS: "каменистые холмы", PUMICE: "пемзовая пустошь", HEATH: "вересковая пустошь", FOREST: "смоляной лес", DARK_FOREST: "чёрная чаща",
-  SWAMP: "ржавая трясина", MIST: "туманная низина", RIVER: "река", FALLS: "водопад в Пучину",
-};
+/** What a cell looks like now (wild terrain changed by cities, or terra incognita). */
+export const terrainAt = (x: number, y: number, w = current) => landGrid(w)[y]?.[x] ?? "SKY";
 
 // ---------- routes over roads ----------
 export interface Route { from: number; to: number; cells: [number, number][]; places: number[] }
-function roadCells(r: (typeof ROADS)[number], fromA: boolean): [number, number][] {
+export interface Road { id: number; a: number; b: number; path: string; length: number }
+/** Roads of the current world (rebuilt roads included), with ids = positions. */
+export function currentRoads(w = current): Road[] {
+  return (w.roads ?? ROADS).map((r, id) => ({ id, a: r.a, b: r.b, path: r.path, length: r.path.length }));
+}
+export function roadCells(r: { a: number; path: string }, fromA: boolean): [number, number][] {
   let x = PLACES[r.a].x, y = PLACES[r.a].y;
   const cells: [number, number][] = [[x, y]];
-  for (const ch of r.path) { if (ch === "r") x++; else if (ch === "l") x--; else if (ch === "d") y++; else y--; cells.push([x, y]); }
+  for (const ch of r.path) { [x, y] = stepHex(x, y, ch); cells.push([x, y]); }
   return fromA ? cells : cells.reverse();
 }
 const routeCache = new Map<string, Route>();
@@ -320,6 +345,7 @@ const routeCache = new Map<string, Route>();
 export function route(from: number, to: number): Route {
   const key = `${from}-${to}`;
   if (routeCache.has(key)) return routeCache.get(key)!;
+  const roads = currentRoads();
   const dist: number[] = PLACES.map(() => Infinity), prev: (number | null)[] = PLACES.map(() => null), via: number[] = PLACES.map(() => -1);
   dist[from] = 0;
   const done = new Set<number>();
@@ -328,7 +354,7 @@ export function route(from: number, to: number): Route {
     for (let i = 0; i < PLACES.length; i++) if (!done.has(i) && (u < 0 || dist[i] < dist[u])) u = i;
     if (u < 0 || dist[u] === Infinity) break;
     done.add(u);
-    for (const r of ROADS) {
+    for (const r of roads) {
       const v = r.a === u ? r.b : r.b === u ? r.a : -1;
       if (v >= 0 && dist[u] + r.length < dist[v]) { dist[v] = dist[u] + r.length; prev[v] = u; via[v] = r.id; }
     }
@@ -337,7 +363,7 @@ export function route(from: number, to: number): Route {
   for (let c: number | null = to; c !== null && c !== from; c = prev[c]) chain.unshift(c);
   const cells: [number, number][] = [[PLACES[from].x, PLACES[from].y]];
   let at = from;
-  for (const p of chain) { const r = ROADS[via[p]]; cells.push(...roadCells(r, r.a === at).slice(1)); at = p; }
+  for (const p of chain) { const r = roads[via[p]]; cells.push(...roadCells(r, r.a === at).slice(1)); at = p; }
   const res = { from, to, cells, places: [from, ...chain] };
   routeCache.set(key, res);
   return res;
@@ -403,6 +429,15 @@ export function syncWorld(w: WorldState, now: number): boolean {
       let size = w.size[p.id] ?? p.size, goods = (w.goods[p.id] ?? 0) + prod[p.id];
       if (goods >= C.PLACE_GOODS_TO_LEVEL) {
         size += 1;
+        if (size <= C.PLACE_MAX_SIZE) {
+          addExplore(w, p.id, 10);
+          // the chronicle notes a city's new record size, not every swing of its economy
+          const peak = (w.peak ??= {})[p.id] ?? p.size;
+          if (size > peak) {
+            w.peak[p.id] = size;
+            worldEvent(w, w.updatedAt + HOUR, `${p.name} впервые разрастается до размера ${size}: вокруг появляются новые слободы и огороды.`);
+          }
+        }
         if (size <= C.PLACE_MAX_SIZE) goods = Math.floor(C.PLACE_GOODS_TO_LEVEL * C.PLACE_GOODS_AFTER_LEVEL_UP);
         else { size = C.PLACE_MAX_SIZE; goods = C.PLACE_GOODS_TO_LEVEL; }
       } else if (goods <= 0) {
@@ -416,7 +451,9 @@ export function syncWorld(w: WorldState, now: number): boolean {
     for (const k of Object.keys(w.placePower)) w.placePower[+k] *= POWER_REDUCE_FRACTION;
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
-    if (w === current) { cache.clear(); baseCache.clear(); ownersCache = null; }
+    if (w === current) invalidate();
+    stepLand(w);
+    if (w === current) invalidate();
   }
   return true;
 }
@@ -426,6 +463,9 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
   const pid = a.kind === "power" || a.kind === "stability" || a.kind === "production" ? (a.placeId ?? (a.town ? placeByName(a.town)?.id : undefined)) : undefined;
   if (a.kind === "power") {
     const amount = Number(a.amount) || 0;
+    // every quest or card for a city sends its people a little further into the unknown
+    const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
+    if (target !== undefined && PLACES[target] && amount) addExplore(w, target, explorePoints(amount), now);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       w.personPower[a.personId] = (w.personPower[a.personId] || 0) + amount;
       const place = PERSONS[a.personId].place;
@@ -440,7 +480,7 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
     w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
   }
   // clans and emissaries: stage 3
-  if (w === current) { cache.clear(); baseCache.clear(); ownersCache = null; }
+  if (w === current) invalidate();
 }
 
 /** Power a hero brings by finishing a quest for a city/person (quests/prototypes.py: base_quest_power × bonuses). */
@@ -451,4 +491,129 @@ export function questPower(level: number, placeId: number) {
 export function questPerson(placeId: number, rnd = Math.random): number {
   const ps = PLACES[placeId].persons;
   return ps[Math.floor(rnd() * ps.length)];
+}
+
+// ---------- living landscape: known cells, development of land by cities, exploration, roads ----------
+// See landscape.ts for the rules. The Tale changed the map around cities by their TERRAIN_RADIUS (deworld);
+// here cities develop the land gradually, heroes open terra incognita, and roads are data that can be rebuilt.
+let knownCache: { w: WorldState; set: Set<number> } | null = null;
+export function isKnown(i: number, w = current): boolean {
+  if (knownAtStart(i)) return true;
+  if (!knownCache || knownCache.w !== w || knownCache.set.size !== (w.known?.length ?? 0)) knownCache = { w, set: new Set(w.known ?? []) };
+  return knownCache.set.has(i);
+}
+const JUNK_RACES = new Set(["GOBLIN", "ORC"]);
+function developers(w: WorldState): Developer[] {
+  return PLACES.map((p) => {
+    const b = baseInfo(p.id, w);
+    const radius = b.eff.filter((e) => e.attr === "TERRAIN_RADIUS").reduce((s, e) => s + e.value, 0);
+    return { id: p.id, x: p.x, y: p.y, size: b.size, radius, junk: b.modifier === "CRAFT_CENTER" || JUNK_RACES.has(p.race) };
+  });
+}
+/** Fill the landscape fields of a world saved before they existed: land starts settled around today's cities. */
+export function upgradeWorld(w: WorldState) {
+  w.known ??= [];
+  w.explore ??= {};
+  w.events ??= [];
+  w.roads ??= ROADS.map((r) => ({ a: r.a, b: r.b, path: r.path }));
+  if (!w.land) {
+    const { target } = devTargets(developers(w), (i) => isKnown(i, w));
+    w.land = Object.fromEntries(target);
+  }
+}
+/** One hour of land development: every cell moves towards what its city pulls it to (fast to build, slow to grow wild). */
+function stepLand(w: WorldState) {
+  upgradeWorld(w);
+  const { target } = devTargets(developers(w), (i) => isKnown(i, w));
+  const land = w.land!;
+  for (const k of new Set([...Object.keys(land).map(Number), ...target.keys()])) {
+    const cur = land[k] ?? 0, t = target.get(k) ?? 0;
+    const next = cur < t ? Math.min(t, cur + DEV_GROW_PER_HOUR) : Math.max(t, cur - DEV_DECAY_PER_HOUR);
+    if (next > 0) land[k] = next; else delete land[k];
+  }
+}
+let landCache: { w: WorldState; grid: string[][]; by: Map<number, number> } | null = null;
+/** Current terrain of every cell (UNKNOWN for terra incognita). */
+export function landGrid(w = current): string[][] {
+  if (landCache && landCache.w === w) return landCache.grid;
+  upgradeWorld(w);
+  const devs = developers(w);
+  const { by } = devTargets(devs, (i) => isKnown(i, w));
+  // a cell that is still developed but no longer pulled by anyone keeps the look of its nearest city
+  const nearest = (x: number, y: number) => devs.reduce((a, b) => (hexDist(a.x, a.y, x, y) <= hexDist(b.x, b.y, x, y) ? a : b));
+  const grid: string[][] = [];
+  for (let y = 0; y < MAP_H; y++) {
+    const row: string[] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      const i = cellIndex(x, y);
+      if (!isKnown(i, w)) { row.push("UNKNOWN"); continue; }
+      const dev = w.land![i] ?? 0, base = baseTerrain(x, y);
+      if (!dev) { row.push(base); continue; }
+      const d = by.has(i) ? devs[by.get(i)!] : nearest(x, y);
+      row.push(madeTerrain(base, dev, d, x, y));
+    }
+    grid.push(row);
+  }
+  landCache = { w, grid, by };
+  return grid;
+}
+/** Add a line to the chronicle of the world (keeps the last 40). */
+export function worldEvent(w: WorldState, t: number, text: string) {
+  (w.events ??= []).push({ t, text });
+  if (w.events.length > 40) w.events.splice(0, w.events.length - 40);
+}
+const regionCell = (r: RegionDef) => cellIndex(...cellAt(r.x, r.y));
+/** Exploration points for a city; when they reach the cost, its people open the nearest unknown cell. */
+export function addExplore(w: WorldState, placeId: number, points: number, now = w.updatedAt) {
+  upgradeWorld(w);
+  w.explore![placeId] = (w.explore![placeId] || 0) + points;
+  for (let guard = 0; guard < 5; guard++) {
+    const cost = exploreCost(w.known!.length);
+    if (w.explore![placeId] < cost) break;
+    const p = PLACES[placeId];
+    const cell = nextFrontier(p.x, p.y, (i) => isKnown(i, w));
+    if (cell === null) { w.explore![placeId] = cost; break; } // the whole map is known
+    w.explore![placeId] -= cost;
+    w.known!.push(cell);
+    if (w === current) invalidate();
+    const found = REGIONS.find((r) => regionCell(r) === cell);
+    if (found) worldEvent(w, now, `Герои ${p.forms[1]} открыли новые земли: ${found.name}. ${found.desc}`);
+    else if (w.known!.length % 25 === 0)
+      worldEvent(w, now, `Границы известного мира раздвинулись: за краем Уступа нанесено на карту уже ${w.known!.length} земель. Последнюю открыли герои ${p.forms[1]}.`);
+  }
+}
+/** Region labels the world already knows about. */
+export const knownRegions = (w = current) => REGIONS.filter((r) => isKnown(regionCell(r), w));
+/** Plan a road between two cities over the current known land; null if they can't be joined. */
+export function planRoad(a: number, b: number, w = current): string | null {
+  const cityAt = new Set(PLACES.map((p) => cellIndex(p.x, p.y)));
+  const grid = landGrid(w);
+  return planPath([PLACES[a].x, PLACES[a].y], [PLACES[b].x, PLACES[b].y], (x, y) => grid[y][x],
+    (x, y) => grid[y][x] === "UNKNOWN" || cityAt.has(cellIndex(x, y)));
+}
+/** Build (or re-plan) the road between two cities. Returns false if no way exists. For world decisions (Book of Fates). */
+export function buildRoad(w: WorldState, a: number, b: number, now = w.updatedAt): boolean {
+  if (a === b || !PLACES[a] || !PLACES[b]) return false;
+  const path = planRoad(a, b, w);
+  if (path === null) return false;
+  upgradeWorld(w);
+  const old = w.roads!.findIndex((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+  if (old >= 0) w.roads![old] = { a, b, path }; else w.roads!.push({ a, b, path });
+  worldEvent(w, now, old >= 0 ? `Дорогу от ${PLACES[a].forms[1]} до ${PLACES[b].forms[1]} проложили заново.`
+    : `Проложена новая дорога от ${PLACES[a].forms[1]} до ${PLACES[b].forms[1]}.`);
+  if (w === current) invalidate();
+  return true;
+}
+/** Remove a road unless that cuts a city off from the rest. Returns false if it would. */
+export function removeRoad(w: WorldState, a: number, b: number, now = w.updatedAt): boolean {
+  upgradeWorld(w);
+  const rest = w.roads!.filter((r) => !((r.a === a && r.b === b) || (r.a === b && r.b === a)));
+  if (rest.length === w.roads!.length) return false;
+  const seen = new Set([0]), queue = [0];
+  while (queue.length) { const u = queue.pop()!; for (const r of rest) { const v = r.a === u ? r.b : r.b === u ? r.a : -1; if (v >= 0 && !seen.has(v)) { seen.add(v); queue.push(v); } } }
+  if (seen.size < PLACES.length) return false;
+  w.roads = rest;
+  worldEvent(w, now, `Дорогу от ${PLACES[a].forms[1]} до ${PLACES[b].forms[1]} забросили, она зарастает.`);
+  if (w === current) invalidate();
+  return true;
 }

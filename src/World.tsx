@@ -1,7 +1,7 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import { ATTRIBUTE_NAMES, MODIFIERS, PLACES, REGIONS, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
-import WorldMap, { MAP_LEGEND } from "./WorldMap";
+import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 
 const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
@@ -21,13 +21,17 @@ export default function World({ heroTown }: { heroTown?: string }) {
   const places = useMemo(() => worldSummary(), [ver]);
   const sizes = useMemo(() => Object.fromEntries(places.map((c) => [c.id, c.size])), [places]);
   const p = sel === null ? null : places[sel];
+  const w = useMemo(() => getWorld(), [ver]);
+  const regions = useMemo(() => knownRegions(), [ver]);
+  const events = (w.events ?? []).slice(-12).reverse();
 
   return (
     <section className="card">
       <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
       <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры.</p>
+      <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">
-        <WorldMap heroTown={heroTown} sel={sel} onSelect={setSel} sizes={sizes} />
+        <WorldMap heroTown={heroTown} sel={sel} onSelect={setSel} sizes={sizes} ver={ver} />
       </div>
       <ul className="map-legend small">
         {MAP_LEGEND.map(([c, n]) => <li key={n}><i style={{ background: c }} />{n}</li>)}
@@ -36,7 +40,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {heroTown && <p className="small muted">Янтарным отмечен город, где сейчас ваш герой: {heroTown}.</p>}
       {p ? (
         <div className="city">
-          <h3>{p.name} <span className="muted small">размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -59,10 +63,18 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </details>
         </div>
       ) : <p className="muted small">Город не выбран.</p>}
+      {events.length > 0 && (
+        <details open>
+          <summary className="small">Летопись мира</summary>
+          <ul className="small chronicle">
+            {events.map((e, i) => <li key={i}><span className="muted">{new Date(e.t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span> {e.text}</li>)}
+          </ul>
+        </details>
+      )}
       <details>
         <summary className="small">Края и земли</summary>
         <dl className="regions small">
-          {REGIONS.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.desc}</dd></div>)}
+          {regions.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.desc}</dd></div>)}
         </dl>
       </details>
     </section>
