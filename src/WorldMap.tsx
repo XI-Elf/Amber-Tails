@@ -1,8 +1,8 @@
 import { memo, useMemo, type MouseEvent } from "react";
-import { hexNeighbors, stepHex } from "../api/_lib/landscape";
+import { hexNeighbors, squareNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
-// The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
+// The Amber Ledge as a square-cell map: every cell is a square with a flat terrain colour, a grid line and a small glyph;
 // sky and lakes are hexes too, mountains form chains of brown hexes, rivers and roads are lines over the grid,
 // red lines on hex edges mark the borders of cities' lands, and each city has an icon by its rank.
 const FILL: Record<string, string> = {
@@ -81,8 +81,8 @@ function cityIcon(cx: number, cy: number, size: number): string {
     + (size >= 9 ? `M${cx - 0.07} ${cy - 0.06}v-0.26h0.04v-0.05h0.06v0.05h0.04v0.26z` : "");
 }
 
-/** The world map: hexes of terrain, rivers and lakes, roads and air lanes, region names and cities. */
-/** The hex under a point of the map (map units). */
+/** The world map: square cells of terrain, rivers and lakes, roads and air lanes, region names and cities. */
+/** The cell under a point of the map (map units). */
 export function cellAtPoint(px: number, py: number): [number, number] | null {
   const x = Math.floor(px), y = Math.floor(py);
   return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? [x, y] : null;
@@ -113,7 +113,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       const t = at(x, y);
       const [cx, cy] = squareCenter(x, y);
       if (t === "UNKNOWN") {
-        if (hexNeighbors(x, y).some(([a, b]) => at(a, b) !== "UNKNOWN")) fog.push(hexPoints(x, y));
+        if (squareNeighbors(x, y).some(([a, b]) => at(a, b) !== "UNKNOWN")) fog.push(hexPoints(x, y));
         continue;
       }
       x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
@@ -121,7 +121,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       const g = glyph(t, x, y);
       if (g) { const k = (inks[t] ??= { stroke: [], fill: [] }); (g.fill ? k.fill : k.stroke).push(g.d); }
       const land = !SKY_KINDS.has(t);
-      for (const [a, b] of hexNeighbors(x, y)) {
+      for (const [a, b] of squareNeighbors(x, y)) {
         // the Great Drop: a dark edge wherever land meets the open sky
         if (land && t !== "MOORING" && t !== "FLOATING_ROCK" && (SKY_KINDS.has(at(a, b)) || at(a, b) === "MOORING")) cliff.push(sharedEdge(x, y, a, b));
         // borders of cities' lands (each shared edge once)
