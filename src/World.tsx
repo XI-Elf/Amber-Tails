@@ -1,13 +1,15 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import { supabase } from "./supabase";
 
-const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
-const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
+const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
+const peoples = (races: Record<string, number>) =>
+  Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
+const RACE_ONE: Record<string, [string, string]> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
@@ -34,7 +36,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
   return (
     <>
     <section className="card">
-      <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
+      <h2>Карта мира</h2>
       <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры, или на любую землю, чтобы узнать о ней всё.</p>
       <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">
@@ -49,7 +51,8 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
-          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_NAMES[p.race] ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -62,8 +65,12 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </tbody></table>
           <h4>Мастера</h4>
           <ul className="persons">
-            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%</li>)}
+            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race]?.[q.gender === "f" ? 1 : 0] ?? q.race} · влияние {q.power}%
+              {q.building && <> · постройка «{q.building.name}»</>}
+              {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
+            </li>)}
           </ul>
+          {p.exchanges.length > 0 && <><h4>Законы о ресурсах</h4><ul className="small">{p.exchanges.map((e) => <li key={e.bill}>№{e.bill}: {e.text}</li>)}</ul></>}
           <details>
             <summary className="small">Соответствие специализациям</summary>
             <ul className="small">

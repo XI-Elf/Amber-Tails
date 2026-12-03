@@ -1,7 +1,8 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
-import { CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact } from "../api/_lib/engine.js";
-import { SLOTS } from "../api/_lib/tale.js";
-import { PLACES } from "../api/_lib/world.js";
+import { CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
+  contentLevel, CONTENT_LEVEL_ABOVE, artifactEffect, bagSize, MOD, heroBattleAbilities } from "../api/_lib/engine.js";
+import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
+import { PERSONS, PLACES } from "../api/_lib/world.js";
 const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
 
 let failed = 0, passed = 0;
@@ -78,8 +79,7 @@ for (let n = 0; n < 40; n++) {
   h.companion = { idx: 0, name: "Тестовый", type: "животные", hp: 10, maxHp: 10, coherence: 50, abilities: [], dedication: 1 };
   check("FreezeCompanion gives a card back", useCard(h, give(h, cardId("FreezeCompanion")), T) === null && !h.companion && h.cards.length === 1 && h.cardMeta![0]?.companionIdx === 0);
   check("…and the card brings it back", useCard(h, 0, T) === null && h.companion?.idx === 0);
-  // the hero may already be saving for the goal (chosen at random): the card refuses that, so start from another goal
-  h.nextSpending = "INSTANT_HEAL";
+  h.nextSpending = "INSTANT_HEAL"; // the starting spending is random and may already be EXPERIENCE
   check("ChangeItemOfExpenditure", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") === null && h.nextSpending === "EXPERIENCE");
   check("ChangeItemOfExpenditure refuses the current goal", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") !== null);
   check("ChangePreference", useCard(h, give(h, cardId("ChangePreference")), T, "risk:VERY_HIGH") === null && h.prefs.risk === "VERY_HIGH");
@@ -113,6 +113,13 @@ for (let n = 0; n < 40; n++) {
   for (let i = 0; i < 5000; i++) step(h, T + i * 15000);
   check("old gold gets spent", h.gold < 15000, String(h.gold));
 }
+{
+  const a = newHero("Крылан", "m", T, "HUMAN"); (a as any).race = "WINGED"; a.prefs.religion = "MEDITATION";
+  const b = newHero("Чердачница", "f", T, "HUMAN"); (b as any).race = "ATTIC"; b.prefs.religion = "PRAY";
+  migrate(a); migrate(b);
+  check("retired races move to standard ones", a.race === "ELF" && a.prefs.religion === "INCENSE" && b.race === "HALFLING" && b.prefs.religion === "PRAY");
+  check("halfling hero can be created", newHero("Пип", "m", T, "HALFLING").race === "HALFLING");
+}
 
 // 6. Balance over 3 days: heroes sometimes die, gold does not pile up
 {
@@ -125,6 +132,143 @@ for (let n = 0; n < 40; n++) {
   }
   check("some deaths in 18 hero-days", deaths >= 3 && deaths <= 80, String(deaths));
   check("gold stays within a few spendings", maxGold < 8, maxGold.toFixed(1));
+}
+
+// 7. Content level: any level from 1 to hero level + CONTENT_LEVEL_ABOVE, slightly more often near the hero's
+{
+  const h = grown(1, 0); h.level = 20;
+  const n = 20000; let near = 0, lo = 99, hi = 0;
+  for (let i = 0; i < n; i++) { const l = contentLevel(h); lo = Math.min(lo, l); hi = Math.max(hi, l); if (Math.abs(l - 20) <= 3) near++; }
+  check("content level covers low levels", lo === 1, String(lo));
+  check("content level reaches above the hero", hi === 20 + CONTENT_LEVEL_ABOVE, String(hi));
+  const share = near / n; // 7 of 30 levels would be 23% without the bias
+  check("content level leans to the hero's level, but not much", share > 0.35 && share < 0.7, share.toFixed(2));
+}
+
+// 8. Artifact effects: data and modifiers
+{
+  check("every artifact has a rare and an epic effect", ARTIFACTS.every((a) => !!ARTIFACT_EFFECTS[a[4]] && !!ARTIFACT_EFFECTS[a[5]]));
+  const h = grown(1, 0); h.level = 10;
+  const find = (eff: string, rarity: number) => ARTIFACTS.findIndex((a) => a[rarity === 2 ? 5 : 4] === eff);
+  const put = (eff: string, rarity: number): Artifact => {
+    const id = find(eff, rarity); const [name, , slot, phys] = ARTIFACTS[id];
+    const a: Artifact = { id, name, slot, phys, rarity, power: 10 }; h.equipment[slot] = a; return a;
+  };
+  const bag = bagSize(h);
+  const a = put("GREAT_BAG", 2);
+  check("epic artifact has its epic effect", artifactEffect(a) === "GREAT_BAG");
+  check("GREAT_BAG adds 3 places", bagSize(h) === bag + 3, `${bag} → ${bagSize(h)}`);
+  check("normal artifact has no effect", artifactEffect({ ...a, rarity: 0 }) === null);
+  h.equipment = SLOTS.map(() => null);
+  const atk = heroAttack(h);
+  put(h.archetype === "MAGICAL" ? "GREAT_MAGICAL_DAMAGE" : "GREAT_PHYSICAL_DAMAGE", 2);
+  check("damage effect raises attack", heroAttack(h) > atk, `${atk} → ${heroAttack(h)}`);
+  h.equipment = SLOTS.map(() => null);
+  const abilityEff = Object.keys(ARTIFACT_EFFECTS).find((k) => ARTIFACT_EFFECTS[k].ability && find(k, 1) >= 0 || ARTIFACT_EFFECTS[k].ability && find(k, 2) >= 0)!;
+  put(abilityEff, find(abilityEff, 1) >= 0 ? 1 : 2);
+  check("ability effect gives the ability in battle", !!heroBattleAbilities(h)[ARTIFACT_EFFECTS[abilityEff].ability!], abilityEff);
+  h.equipment = SLOTS.map(() => null);
+  put("ASTRAL_BARRIER", find("ASTRAL_BARRIER", 1) >= 0 ? 1 : 2);
+  check("astral barrier lowers incoming damage", MOD.incomingDamage(h) < 1);
+}
+
+// 9. Companion traits scale with the hero's companion abilities, not coherence
+{
+  const h = grown(1, 0);
+  const trait = Object.keys(COMPANION_ABILITIES).find((k) => COMPANION_ABILITIES[k].id === "PACK")!;
+  h.companion = { idx: 0, name: "Тест", type: "животные", hp: 300, maxHp: 300, coherence: 0, abilities: [trait], dedication: 2 };
+  const base = grown(1, 0);
+  check("PACK adds 2 bag places", bagSize(h) === bagSize(base) + 2, `${bagSize(base)} → ${bagSize(h)}`);
+  const fast = Object.keys(COMPANION_ABILITIES).find((k) => COMPANION_ABILITIES[k].id === "FLEET_FOOTED")!;
+  h.companion.abilities = [fast];
+  const s0 = MOD.speed(h); h.abilities.WALKER = 5; const s5 = MOD.speed(h);
+  check("WALKER strengthens travel traits", Math.abs(s0 - 1.1) < 1e-9 && Math.abs(s5 - 1.2) < 1e-9, `${s0} ${s5}`);
+  h.companion.hp = 0;
+  check("a dead companion gives nothing", MOD.speed(h) === 1);
+}
+
+// 10. Friend / enemy and companion preferences (friend quests are checked in test-quests.ts)
+{
+  const h = grown(1, 0);
+  const friend = PERSONS.find((p) => p.place !== h.placeId)!;
+  check("set friend", useCard(h, give(h, cardId("ChangePreference")), T, `friend:${friend.id}`) === null && h.prefs.friend === friend.id);
+  check("friend cannot be the enemy", useCard(h, give(h, cardId("ChangePreference")), T, `enemy:${friend.id}`) !== null);
+  check("set dedication", useCard(h, give(h, cardId("ChangePreference")), T, "dedication:EGOISM") === null && h.prefs.dedication === "EGOISM");
+}
+
+// 11. Strong habits: events happen and pay out; neutral heroes have none
+{
+  const run = (honor: number) => {
+    const h = grown(1, 0); h.level = 10; h.habits = { honor, peace: 0 };
+    h.mode = "town"; h.modeTicks = 5; h.hp = h.maxHp;
+    let n = 0;
+    const seen = new Set(h.diary);
+    for (let i = 0; i < 20000; i++) {
+      step(h, T + i * 15000);
+      for (const d of h.diary) if (!seen.has(d)) { seen.add(d); if (d.kind === "habit" && !/ решил/.test(d.text)) n++; }
+    }
+    return n;
+  };
+  const noble = run(800), neutral = run(0);
+  check("noble hero has habit events", noble > 5, String(noble));
+  check("neutral hero has none", neutral === 0, String(neutral));
+}
+
+// 12. Archetype at level 3, class at level 13
+{
+  const h = newHero("Новичок", "f", 0);
+  check("new hero has no archetype", h.archetype === "" && !h.heroClass && pendingPick(h) === null);
+  check("archetype not before level 3", !!pickArchetype(h, "MAGICAL", T, true));
+  h.level = 3;
+  check("level 3 asks for archetype", pendingPick(h) === "archetype");
+  check("class not before level 13", !!pickClass(h, "BATTLEMAGE", T, true));
+  check("unknown archetype refused", !!pickArchetype(h, "NOPE", T, true));
+  check("archetype picked", pickArchetype(h, "MAGICAL", T, true) === null && h.archetype === "MAGICAL" && pendingPick(h) === null);
+  h.level = 13; h.abilities = { HIT: 1, FIREBALL: 3, POISON_CLOUD: 1, REGENERATION: 1 };
+  const opts = heroClassOptions(h).map((c) => c.id);
+  check("class options follow abilities", opts[0] === "BATTLEMAGE" && opts.includes("HEALER") && !opts.includes("SAGE"), opts.join());
+  check("class of another archetype refused", !!pickClass(h, "BERSERKER", T, true));
+  const atk = heroAttack(h);
+  check("class picked", pickClass(h, "BATTLEMAGE", T, true) === null && h.heroClass === "BATTLEMAGE" && pendingPick(h) === null);
+  check("battle mage hits harder", heroAttack(h) > atk, `${atk} -> ${heroAttack(h)}`);
+  // ability offers lean to the class
+  h.abilities = { HIT: 1 }; h.abilityPoints = 1;
+  const share = (x: HeroState) => {
+    let keys = 0, total = 0;
+    for (let i = 0; i < 1000; i++) for (const id of abilityChoices(x)) { total++; if (["FIREBALL", "POISON_CLOUD", "FREEZING", "CRITICAL_HIT"].includes(id)) keys++; }
+    return keys / total;
+  };
+  const withClass = share(h), plain = share({ ...h, archetype: "", heroClass: null });
+  check("class abilities offered more often", withClass > plain * 1.7, `${plain.toFixed(2)} -> ${withClass.toFixed(2)}`);
+}
+{
+  // the hero decides himself after a day
+  const h = newHero("Сам", "m", 0);
+  h.level = 3; h.pickDue = h.stats.ticks + 10; h.abilities = { HIT: 1, SIDESTEP: 2, NINJA: 1 };
+  for (let i = 0; i < 20; i++) step(h, T + i * 15000);
+  check("auto archetype by abilities", h.archetype === "NEUTRAL", h.archetype);
+  h.level = 13; h.pickDue = h.stats.ticks + 5;
+  for (let i = 0; i < 10; i++) step(h, T + i * 15000);
+  check("auto class by abilities", h.heroClass === "JESTER", String(h.heroClass));
+  // the preference card changes the archetype and drops the class
+  const err = useCard(h, give(h, cardId("ChangePreference")), T, "archetype:PHYSICAL");
+  check("archetype card resets class", !err && h.archetype === "PHYSICAL" && !h.heroClass && pendingPick(h) === "class", String(err));
+  const chosen = newHero("Выбравший", "f", 0, "HUMAN", "MAGICAL");
+  chosen.level = 5;
+  check("archetype chosen at creation skips level 3", chosen.archetype === "MAGICAL" && pendingPick(chosen) === null);
+  check("bad archetype at creation ignored", newHero("X", "m", 0, "HUMAN", "NOPE").archetype === "");
+  const low = newHero("Юный", "m", 0);
+  check("archetype card refused before level 3", !!useCard(low, give(low, cardId("ChangePreference")), T, "archetype:PHYSICAL"));
+}
+{
+  // old heroes: archetype from registration dropped below level 3, kept above; class offered from level 13
+  const base = () => { const h: any = newHero("Старый", "m", 0); delete h.classV; delete h.heroClass; h.archetype = "PHYSICAL"; return h; };
+  const a = base(); a.level = 2; a.archetype = "BOGUS"; migrate(a);
+  const b = base(); b.level = 8; migrate(b);
+  const c = base(); c.level = 20; migrate(c);
+  check("migrate: unknown archetype dropped", a.archetype === "" && pendingPick(a) === null);
+  check("migrate: level 8 keeps archetype", b.archetype === "PHYSICAL" && pendingPick(b) === null);
+  check("migrate: level 20 is offered a class", c.archetype === "PHYSICAL" && pendingPick(c) === "class" && c.pickDue > c.stats.ticks);
 }
 
 console.log(`${passed} passed, ${failed} failed`);

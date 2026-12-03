@@ -1,9 +1,12 @@
 """Landscape of Amber Tails: the Amber Ledge, a land that ends at a cliff over the open sky.
 
 Replaces the map part of api/_lib/world_data.ts (terrain, rivers, city names and positions, roads, region labels)
-and keeps what the world rules depend on: the same 16 cities with the same ids, races and sizes,
-the same Masters (PERSONS), balance constants and economic tables. So the shared world row in the
-database (arrays indexed by city id) stays valid after the switch.
+and keeps balance constants and economic tables.
+
+Cities v2: the old 16 cities (frozen in data/amber/cities_v1.json, with their Masters) are merged into one city
+per region (see MERGE). Each city is home to several peoples that get along (shares in `races`, see RACE_RELATIONS);
+its Masters come from the merged cities and follow that mix. OLD_PLACE_TO_NEW / OLD_PERSON_TO_NEW let the server
+move saved heroes and the shared world row to the new ids (api/_lib/world.ts upgradeWorld, engine.ts migrate).
 
 The map is a grid of pointy-top hexes in "odd-r" offset coordinates: odd rows are shifted half a cell right.
 The canvas is bigger than the known Ledge: the cells around it are terra incognita that heroes open up
@@ -19,9 +22,9 @@ src = open(OUT, encoding='utf-8').read()
 def const(name):
     m = re.search(r'^export const %s[^=]*= (.*);$' % name, src, re.M)
     return m.group(1)
-OLD_PLACES = json.loads(const('PLACES'))
-OLD_LEGACY = json.loads(const('LEGACY_NAMES')) if 'LEGACY_NAMES' in src else {}
-PERSONS_SRC, BALANCE_SRC, ECONOMIC_SRC = const('PERSONS'), const('WORLD_BALANCE'), const('ECONOMIC')
+V1 = json.load(open(os.path.join(root, 'data', 'amber', 'cities_v1.json'), encoding='utf-8'))
+OLD_PLACES, OLD_PERSONS, OLD_LEGACY = V1['places'], V1['persons'], V1['legacy']
+BALANCE_SRC, ECONOMIC_SRC = const('WORLD_BALANCE'), const('ECONOMIC')
 
 # the known Ledge is DW x DH design cells; the canvas adds OX columns west, OY rows north and more to the east/south
 DW, DH = 40, 30
@@ -193,14 +196,100 @@ DESC = {
     15: 'Деревня у края водопада, который падает в Пучину и никогда не долетает до дна.',
 }
 def cell(dx, dy): return dx + OX, dy + OY
-places = []
-legacy = dict(OLD_LEGACY)
+old_places = []  # the 16 cities of v1 at their landscape positions (terrain below is fixed by them)
 for old in OLD_PLACES:
     name, gen, prep, x, y = NEW[old['id']]
-    if old['name'] != name: legacy[old['name']] = old['id']
     cx, cy = cell(x, y)
-    places.append({'id': old['id'], 'name': name, 'forms': [name, gen, prep], 'x': cx, 'y': cy,
-                   'race': old['race'], 'size': old['size'], 'persons': old['persons'], 'desc': DESC[old['id']]})
+    old_places.append({'id': old['id'], 'name': name, 'forms': [name, gen, prep], 'x': cx, 'y': cy,
+                       'race': old['race'], 'size': old['size'], 'persons': old['persons']})
+
+# ---------- cities v2: one city per region, several peoples in each ----------
+# Relations of peoples, symmetric: 1 friends, 0 neutral, -1 don't get along. A city only mixes peoples with >= 0.
+RACE_IDS = ['HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'HALFLING']  # человек, эльф, орк, гоблин, гном, полурослик
+REL = {
+    ('ELF', 'ORC'): -1, ('ELF', 'GOBLIN'): -1, ('DWARF', 'GOBLIN'): -1,
+    ('ORC', 'GOBLIN'): 1, ('DWARF', 'ORC'): 1,
+    ('HUMAN', 'ELF'): 1, ('HUMAN', 'DWARF'): 1,
+    ('HALFLING', 'HUMAN'): 1, ('HALFLING', 'DWARF'): 1,
+}  # other pairs are neutral
+def rel(a, b):
+    if a == b: return 1
+    return REL.get((a, b), REL.get((b, a), 0))
+RACE_RELATIONS = {a: {b: rel(a, b) for b in RACE_IDS if b != a} for a in RACE_IDS}
+
+# kept v1 city -> (merged v1 cities, new size, peoples, description)
+MERGE = [
+    (0, [7, 15], 6, {'HUMAN': .45, 'DWARF': .25, 'HALFLING': .15, 'ORC': .15},
+     'Столица Уступа и главная верфь Пемзовых Пустошей. Корабли здесь не строят, а выращивают из китового хряща, жести и долгов. '
+     'Люди ведут бумаги, гномы держат пемзовую шахту, орки чинят громовые котлы, а полурослики кормят всех и записывают, кто сколько должен. '
+     'Дым считается гражданской добродетелью, а водопад бывшей Последней Капли — городским фонтаном.'),
+    (1, [], 5, {'HUMAN': .40, 'ELF': .30, 'HALFLING': .20, 'DWARF': .10},
+     'Летучий город над Небесной Пучиной, привязанный к небу честным словом. Квартплата зависит от высоты и ветра. '
+     'Эльфы живут на верхних ярусах, люди посередине, полурослики держат трактиры у причалов, а гномы следят, чтобы скала не передумала лететь.'),
+    (2, [4, 8], 5, {'ELF': .45, 'HUMAN': .30, 'HALFLING': .15, 'DWARF': .10},
+     'Город Смоляной Чащи: смолокурни, кроны, которые сами решают, когда ночь, и омут, в котором отражается то, что о нём думают. '
+     'Эльфы и люди гонят смолу для корабельных пузырей, полурослики растят огороды на опушках, гномы ставят котлы, а деревья подают на всех жалобы, и их иногда рассматривают.'),
+    (3, [13], 5, {'DWARF': .55, 'ORC': .20, 'HUMAN': .15, 'HALFLING': .10},
+     'Кузня под Хребтом Старого Грома. Гномы куют громовые котлы и продают грозы оптом, орки испытывают котлы на себе, '
+     'полурослики варят кузнецам обед. Мелкие молнии отпускаются только по рецепту, а светлячков с бывшей Поляны доят на фонарное масло.'),
+    (5, [], 4, {'HUMAN': .45, 'HALFLING': .25, 'GOBLIN': .15, 'ORC': .15},
+     'Брод через Медвянку по канатам посреди Верескового Простора. Пошлину берут и за переход, и за раздумья перед ним. '
+     'Здесь встречаются все обозы, поэтому в городе живут все, кто на обозах зарабатывает: люди и полурослики держат постоялые дворы, гоблины и орки — всё остальное.'),
+    (9, [12], 4, {'GOBLIN': .45, 'ORC': .30, 'HUMAN': .15, 'HALFLING': .10},
+     'Город на сваях из упавших кораблей посреди Ржавых Трясин, с рынком живых запчастей: моторы мурлычут, котлы кусаются. '
+     'Гоблины торгуют, орки примеряют, люди и полурослики приезжают за дешёвым и уезжают без кошелька.'),
+    (11, [10], 4, {'ORC': .45, 'GOBLIN': .30, 'HUMAN': .25},
+     'Пиратский насест в Грозовом Вале, куда перебралось Почётное общество вольных воздухоплавателей с Клыкастого Утёса. '
+     'Орки ходят в рейды, гоблины делят добычу, люди ведут бухгалтерию благотворительности.'),
+    (14, [6], 3, {'HUMAN': .50, 'ELF': .25, 'HALFLING': .15, 'DWARF': .10},
+     'Застава Молочного Дола, где туман оформляют по всем правилам, а флюгера с бывшей Флюгерни спорят о ветре и подают апелляции. '
+     'Без справки о существовании через неё не пройти. Люди и эльфы пишут справки, полурослики их подшивают, гномы хранят архив в камне.'),
+]
+for _, _, _, mix, _ in MERGE:
+    assert abs(sum(mix.values()) - 1) < 1e-9 and all(r in RACE_IDS for r in mix), mix
+    for a in mix:
+        for b in mix: assert rel(a, b) >= 0, (a, b)
+MASTER_RACES = {'HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'HALFLING'}
+NAME_SOURCE = {'HALFLING': 'HUMAN'}  # halfling Masters are taken from the human ones (same names)
+PLACE_MAX_PERSONS = json.loads(BALANCE_SRC)['PLACE_MAX_PERSONS']
+
+old_to_new = [0] * len(OLD_PLACES)
+for nid, (keep, merged, *_ ) in enumerate(MERGE):
+    for o in [keep, *merged]: old_to_new[o] = nid
+assert sorted(set(old_to_new)) == list(range(len(MERGE)))
+by_old = {p['id']: p for p in old_places}
+used, persons, person_to_new, places = set(), [], [-1] * len(OLD_PERSONS), []
+for nid, (keep, merged, size, mix, desc) in enumerate(MERGE):
+    k = by_old[keep]
+    n = PLACE_MAX_PERSONS[size]
+    master_mix = {r: v for r, v in mix.items() if r in MASTER_RACES}
+    tot = sum(master_mix.values())
+    want = {r: v / tot * n for r, v in master_mix.items()}
+    cnt = {r: int(v) for r, v in want.items()}
+    for r in sorted(want, key=lambda r: -(want[r] - cnt[r]))[: n - sum(cnt.values())]: cnt[r] += 1
+    home = [i for o in [keep, *merged] for i in by_old[o]['persons']]
+    chosen, race_of = [], {}
+    for r in sorted(cnt, key=lambda r: -master_mix[r]):
+        src_r = NAME_SOURCE.get(r, r)
+        local = [i for i in home if i not in used and OLD_PERSONS[i]['race'] == src_r]
+        far = sorted((hex_dist((k['x'], k['y']), (by_old[OLD_PERSONS[i]['place']]['x'], by_old[OLD_PERSONS[i]['place']]['y'])), i)
+                     for i in range(len(OLD_PERSONS)) if i not in used and i not in home and OLD_PERSONS[i]['race'] == src_r)
+        for i in (local + [i for _, i in far])[: cnt[r]]: used.add(i); chosen.append(i); race_of[i] = r
+    for i in home:  # not enough Masters of some people: fill up with the city's own
+        if len(chosen) >= n: break
+        if i not in used: used.add(i); chosen.append(i)
+    ids = []
+    for i in chosen:
+        q = dict(OLD_PERSONS[i]); q['id'] = len(persons); q['place'] = nid; q['race'] = race_of.get(i, q['race'])
+        person_to_new[i] = q['id']; persons.append(q); ids.append(q['id'])
+    race = max(mix, key=lambda r: mix[r])
+    places.append({'id': nid, 'name': k['name'], 'forms': k['forms'], 'x': k['x'], 'y': k['y'], 'race': race,
+                   'races': {r: round(v, 4) for r, v in sorted(mix.items(), key=lambda kv: -kv[1])},
+                   'size': size, 'persons': ids, 'desc': desc})
+# every old name (v0 names and removed v1 cities) -> new id
+legacy = {name: old_to_new[oid] for name, oid in OLD_LEGACY.items()}
+for o in old_places:
+    if o['name'] not in {p['name'] for p in places}: legacy[o['name']] = old_to_new[o['id']]
 city_at = {(p['x'], p['y']): p['id'] for p in places}
 
 # ---------- rivers: chains of neighbouring hexes from the source to a lake, a swamp or the Great Drop ----------
@@ -227,7 +316,7 @@ for name, pts in RIVERS:
         terrain[y][x] = 'RIVER'
     rivers.append({'name': name, 'cells': out})
 
-for p in places:  # a city stands on solid ground: no city in open sky, lake or storm
+for p in old_places:  # a city stands on solid ground: no city in open sky, lake or storm (v1 cells kept: terrain stays the same)
     t = terrain[p['y']][p['x']]
     assert t not in ('SKY', 'STORM', 'LAKE'), (p['name'], t)
     if t in ('RIVER', 'FALLS', 'CLIFF') and p['id'] not in (5, 15): terrain[p['y']][p['x']] = 'HEATH'
@@ -308,7 +397,8 @@ ts = ("// AUTO-GENERATED by scripts/generate_landscape.py (map) on top of script
       "// Source: The Tale (https://github.com/the-tale), BSD-3-Clause, Copyright (c) 2012 Yaletski Aliaksei. See NOTICE.md.\n"
       "// Map: pointy-top hexes in odd-r offset coordinates (odd rows shifted half a cell east).\n"
       "/* eslint-disable */\n"
-      "export interface PlaceDef { id: number; name: string; forms: string[]; x: number; y: number; race: string; size: number; persons: number[]; desc?: string }\n"
+      "/** race = the largest people of the city; races = shares of all its peoples (sum 1) */\n"
+      "export interface PlaceDef { id: number; name: string; forms: string[]; x: number; y: number; race: string; races: Record<string, number>; size: number; persons: number[]; desc?: string }\n"
       "export interface PersonDef { id: number; place: number; name: string[]; gender: 'm' | 'f'; race: string; type: string }\n"
       "export interface RoadDef { id: number; a: number; b: number; path: string; length: number }\n"
       "export interface RegionDef { name: string; x: number; y: number; kind: string; angle: number; desc: string }\n"
@@ -320,11 +410,18 @@ ts = ("// AUTO-GENERATED by scripts/generate_landscape.py (map) on top of script
       f"export const TERRAIN: number[][] = {json.dumps([[TI[t] for t in row] for row in terrain], separators=(',', ':'))};\n"
       f"export const RIVERS: RiverDef[] = {json.dumps(rivers, ensure_ascii=False, separators=(',', ':'))};\n"
       f"export const PLACES: PlaceDef[] = {json.dumps(places, ensure_ascii=False)};\n"
-      f"export const PERSONS: PersonDef[] = {PERSONS_SRC};\n"
+      f"export const PERSONS: PersonDef[] = {json.dumps(persons, ensure_ascii=False)};\n"
       f"export const ROADS: RoadDef[] = {json.dumps(roads, ensure_ascii=False)};\n"
       f"export const REGIONS: RegionDef[] = {json.dumps(regions, ensure_ascii=False)};\n"
       "/** old city names (saved heroes, diaries) -> city id */\n"
       f"export const LEGACY_NAMES: Record<string, number> = {json.dumps(legacy, ensure_ascii=False)};\n"
+      "/** cities v2: version of the city layout, v1 city id -> city id, v1 Master id -> Master id (-1: left the stage) */\n"
+      f"export const CITY_LAYOUT = 2;\n"
+      f"export const OLD_PLACE_TO_NEW: number[] = {json.dumps(old_to_new)};\n"
+      f"export const CITY_KEPT_FROM: number[] = {json.dumps([m[0] for m in MERGE])};\n"
+      f"export const OLD_PERSON_TO_NEW: number[] = {json.dumps(person_to_new)};\n"
+      "/** how peoples get along: 1 friends, 0 neutral, -1 not (cities only mix peoples with >= 0) */\n"
+      f"export const RACE_RELATIONS: Record<string, Record<string, number>> = {json.dumps(RACE_RELATIONS)};\n"
       f"export const WORLD_BALANCE: Record<string, any> = {BALANCE_SRC};\n"
       f"export const ECONOMIC: Record<string, Record<string, Record<string, number>>> = {ECONOMIC_SRC};\n")
 open(OUT, 'w', encoding='utf-8').write(ts)

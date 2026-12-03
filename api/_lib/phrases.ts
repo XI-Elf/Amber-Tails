@@ -22,6 +22,18 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "[level]-й уровень! [Hero] чувствует, как [в|hero] [hero|пр] прибавилось и сил, и самомнения. Получено очко способностей.",
     "Янтарный дух ставит [hero|дт] отметку в книге судеб: [level]-й уровень. Раны затянулись, есть очко способностей.",
   ],
+  PICK_ARCHETYPE: [
+    "[Hero] [задумался|hero], кем быть дальше: рубакой, кудесником или словоблудом.",
+    "Пора выбирать путь: [hero] [присматривается|hero] к рубакам, кудесникам и словоблудам.",
+  ],
+  PICK_CLASS: [
+    "[Hero] [почувствовал|hero], что [готовый|hero|крприл] выбрать класс.",
+    "Опыта накопилось достаточно: [hero] [решает|hero], каким мастером стать.",
+  ],
+  ARCHETYPE_CHOSEN: ["[Hero] [выбрал|hero] архетип «[title]».", "Отныне [hero] — «[title]». Так [решил|hero] [сам|hero]."],
+  ARCHETYPE_CHOSEN_SPIRIT: ["[Hero] [выбрал|hero] архетип «[title]» по совету Янтарного духа.", "Янтарный дух подсказал [hero|дт] путь: «[title]»."],
+  CLASS_CHOSEN: ["[Hero] [выбрал|hero] класс «[title]».", "[Hero] [стал|hero] мастером: класс «[title]»."],
+  CLASS_CHOSEN_SPIRIT: ["[Hero] [выбрал|hero] класс «[title]» по совету Янтарного духа.", "По совету Янтарного духа [hero] [выбрал|hero] класс «[title]»."],
   ABILITY_LEARNED: [
     "[Hero] [освоил|hero] способность «[ability]».",
     "После долгих тренировок на пнях и прохожих [hero] [освоил|hero] способность «[ability]».",
@@ -100,6 +112,11 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "[Companion] [перенёс|companion] [hero|вн] вперёд по дороге.",
     "[Hero] [проехался|hero] на [companion|пр] добрую версту.",
   ],
+  COMPANION_TELEPORTS: [
+    "[Companion] [отправил|companion] [hero|вн] пневмопочтой прямо к цели.",
+    "Миг — и [companion] [перенёс|companion] [hero|вн] к концу пути.",
+  ],
+  GUILD_COMPANION_HEAL: ["Лекари гильдии подлатали [companion|вн]: +[hp] здоровья."],
 
   // ---------- loot and gear ----------
   EQUIP_LOOT: ["[Hero] [добыл|hero] артефакт: [artifact] ([slot], сила [power])."],
@@ -117,6 +134,8 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
   EQUIP_SMITH_REPLACE: ["[Hero] [получил|hero] у кузнеца [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
   EQUIP_KEEPER: ["[Hero] [получил|hero] от Янтарного духа [artifact|вн] ([slot], сила [power])."],
   EQUIP_KEEPER_REPLACE: ["[Hero] [получил|hero] от Янтарного духа [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
+  EQUIP_COMPANION: ["[Companion] [притащил|companion] [hero|дт] [artifact|вн] ([slot], сила [power])."],
+  EQUIP_COMPANION_REPLACE: ["[Companion] [притащил|companion] [hero|дт] [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
   LOOT_WORSE: [
     "[Hero] [добыл|hero] артефакт «[artifact]», но свой лучше. Пойдёт на продажу.",
     "Трофей — [artifact]. Хуже того, что уже есть, так что [hero] [убрал|hero] его в сумку на продажу.",
@@ -161,6 +180,19 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "[Hero] и [mob] мирно расходятся: [habit] не ищет драки.",
     "[Hero] [кивнул|hero] [mob|дт], и они разошлись, не обнажая оружия.",
   ],
+  BATTLE_FEAR: [
+    "[Mob] [увидел|mob] [hero|вн] и в ужасе [удрал|mob], не дожидаясь боя.",
+    "Завидев [hero|вн], [mob] [пустился|mob] наутёк.",
+  ],
+  BATTLE_AVOID: [
+    "[Hero] [заметил|hero] издали [mob|вн] (ур. [level]) и благоразумно [обошёл|hero] стороной.",
+    "[Mob] (ур. [level]) [hero|дт] не по зубам. [Hero] [свернул|hero] с тропы и [переждал|hero] в кустах.",
+  ],
+  BATTLE_FLEE: [
+    "[Hero] [понял|hero], что [mob] не по зубам, и [сбежал|hero] с поля боя.",
+    "[Hero] [отступил|hero]: [mob] [оказался|mob] слишком [сильный|mob|крприл].",
+  ],
+  BATTLE_CRIT_HABIT: ["[Actor] знает, куда бить: критический удар!", "[Actor] [ударил|actor] туда, где больнее всего!"],
   BATTLE_CRIT: ["[Actor] наносит критический удар!", "[Actor] [попал|actor] точно в уязвимое место!"],
   BATTLE_LAST_CHANCE: ["[Actor] чудом остаётся на ногах!", "[Actor] [устоял|actor] на последнем издыхании!"],
   BATTLE_ABILITY: ["[Actor] применяет «[ability]»: [value] урона."],
@@ -267,15 +299,18 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "Старьёвщик [town|рд] забрал у [hero|рд] [count] шт. добра за [coins] [монета|coins|вн].",
   ],
   TOWN_IDLE: ["[Hero] в городе: [what]."],
+  GUILD_ESCORT: ["Люди гильдии проводили [hero|вн] до [town|рд] безопасной дорогой.", "С провожатыми из гильдии [hero] быстро и без приключений [добрался|hero] до [town|рд]."],
+  GUILD_TASK_BOARD: ["На доске заданий гильдии для [hero|рд] уже висит поручение.", "Гильдия не даёт [hero|дт] скучать: на доске новое поручение."],
 
   // ---------- habits: HABIT_<HONOR|PEACE>_<GOOD|BAD> is a deed (no subject), HABIT_EVENT* wrap it ----------
-  HABIT_HONOR_GOOD: ["[помог|hero] путнику и [получил|hero] благодарность", "[вернул|hero] хозяину потерянный кошелёк", "[донёс|hero] старушке сундук до самого причала"],
-  HABIT_HONOR_BAD: ["[обманул|hero] простака", "[продал|hero] доверчивому шнырю дырявое ведро", "[выиграл|hero] в кости краплёными костями"],
-  HABIT_PEACE_GOOD: ["[помирил|hero] поссорившихся крестьян", "[уговорил|hero] двух громовщиков не драться", "[разнял|hero] сцепившихся торговок"],
-  HABIT_PEACE_BAD: ["[задирал|hero] прохожих и [отбирал|hero] у них мелочь", "[устроил|hero] драку у колодца", "[наподдал|hero] сборщику податей"],
+  HABIT_HONOR_GOOD: ["[помог|hero] путнику и [получил|hero] благодарность", "[вернул|hero] хозяину потерянный кошелёк", "[донёс|hero] старушке сундук до самого причала", "[заступился|hero] за юнгу, которого обижали матросы", "[помог|hero] старухе поднять корзину на верхний ярус"],
+  HABIT_HONOR_BAD: ["[обманул|hero] простака", "[продал|hero] доверчивому шнырю дырявое ведро", "[выиграл|hero] в кости краплёными костями", "[стащил|hero] с лотка всё, что плохо лежало", "[продал|hero] фермеру «карту облачных кладов»"],
+  HABIT_PEACE_GOOD: ["[помирил|hero] поссорившихся крестьян", "[уговорил|hero] двух громовщиков не драться", "[разнял|hero] сцепившихся торговок", "[помирил|hero] двух соседей, деливших межу", "[накормил|hero] голодного зверька и [отпустил|hero] восвояси"],
+  HABIT_PEACE_BAD: ["[задирал|hero] прохожих и [отбирал|hero] у них мелочь", "[устроил|hero] драку у колодца", "[наподдал|hero] сборщику податей", "[затеял|hero] драку в портовом кабаке", "[распугал|hero] мирных путников, размахивая оружием"],
   HABIT_EVENT: ["[Hero] [what]."],
   HABIT_EVENT_COINS: ["[Hero] [what]: +[coins] [монета|coins|вн].", "[Hero] [what] и [заработал|hero] на этом [coins] [монета|coins|вн]."],
-  HABIT_EVENT_EXP: ["[Hero] [what] и [набрался|hero] опыта.", "[Hero] [what]. Жизненный опыт не пропьёшь."],
+  HABIT_EVENT_EXP: ["[Hero] [what] и [набрался|hero] опыта (+[exp]).", "[Hero] [what]. Жизненный опыт не пропьёшь: +[exp] опыта."],
+  HABIT_EVENT_ITEM: ["[Hero] [what] и [получил|hero] [artifact|вн]. Пойдёт на продажу.", "[Hero] [what], а в награду [получил|hero] [artifact|вн] — в сумку, на продажу."],
 
   // ---------- road flavor (a random one from time to time) ----------
   FLAVOR: [

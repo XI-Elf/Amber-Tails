@@ -2,7 +2,7 @@
 import { formsCount, integer, Properties, Word, WordForm } from "../api/_lib/utg/words.js";
 import { Template } from "../api/_lib/utg/templates.js";
 import { nameWord } from "../api/_lib/utg/names.js";
-import { casesForm, EXTERNALS, heroForm, knownName, nameForm, phrase, render as renderText, speechInternals, titled, withSuffix } from "../api/_lib/speech.js";
+import { casesForm, EXTERNALS, heroForm, knownName, nameForm, phrase, registerPlaceName, render as renderText, speechInternals, titled, withSuffix } from "../api/_lib/speech.js";
 import { QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "../api/_lib/quest_texts.js";
 import { PERSONS } from "../api/_lib/world.js";
 import { PHRASES } from "../api/_lib/phrases.js";
@@ -40,7 +40,10 @@ eq(render("[count] [карта|count]", { count: integer(3) }), "3 карты", 
 eq(render("[Hero] [одолел|hero] [mob|вн].", { hero: ivan, mob }), "Иван одолел Посмертного должника.", "animate accusative");
 eq(render("[с|mob] [mob|тв]", { mob: nameForm("смоляной пузырь") }), "со смоляным пузырём", "со");
 eq(render("[с|mob] [mob|тв]", { mob }), "с Посмертным должником", "с");
-eq(render("[о|t] [t|пр]", { t: nameForm("Утильный Торжок") }), "об Утильном Торжке", "об");
+eq(render("[о|t] [t|пр]", { t: nameForm("обглоданная гайка") }), "об обглоданной гайке", "об");
+// a city renamed by a law: the given genitive and prepositional, the rest by rules
+registerPlaceName("Новоград", ["Новоград", "Новограда", "Новограде"]);
+eq(render("из [t|рд], к [t|дт], [в|t] [t|пр]", { t: nameForm("Новоград") }), "из Новограда, к Новограду, в Новограде", "renamed city");
 eq(render("[в|town] [town|пр]", { town: nameForm("Висячий Причал") }), "в Висячем Причале", "в");
 // names typed by players
 const nm = (n: string, g: "m" | "f", c: number) => nameWord(n, g).forms[c];

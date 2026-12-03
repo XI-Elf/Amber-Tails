@@ -3,18 +3,24 @@
 //   game/places/objects.py (city effects), game/places/modifiers.py (specializations), game/persons/objects.py and
 //   economic.xls (Masters' effects), game/map/storage (cell safety/transport), game/politic_power (power fractions).
 // The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
-import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
+import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, RACE_RELATIONS, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
-  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexName, nearestKnown, TERRAIN_DESC,
+  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
+import {
+  applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, renamedPlace, socialImpacts, stepRaces, taxBorder,
+  MAX_PRODUCTION_FROM_TAX, type CityState,
+} from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
-export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
+export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, RACE_RELATIONS, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
-export interface WorldState extends PoliticsState {
+export interface WorldState extends PoliticsState, CityState {
   v: 1;
+  /** layout of cities the ids refer to (CITY_LAYOUT); rows of the 16-city world (absent) are moved over by upgradeWorld */
+  cities?: number;
   /** political power of persons and places (The Tale: inner/outer power, here one number each) */
   personPower: Record<number, number>;
   placePower: Record<number, number>;
@@ -43,14 +49,16 @@ export interface WorldState extends PoliticsState {
 }
 
 export function initialWorld(now = 0): WorldState {
-  const w: WorldState = { v: 1, personPower: {}, placePower: {}, size: {}, goods: {}, effects: [], modifier: {}, updatedAt: now };
+  const w: WorldState = { v: 1, cities: CITY_LAYOUT, personPower: {}, placePower: {}, size: {}, goods: {}, effects: [], modifier: {}, updatedAt: now };
   for (const p of PLACES) { w.size[p.id] = p.size; w.goods[p.id] = Math.round(C.PLACE_GOODS_TO_LEVEL / 2); w.placePower[p.id] = 0; w.modifier[p.id] = null; }
   for (const p of PERSONS) w.personPower[p.id] = 0;
   return w;
 }
 let current: WorldState = initialWorld();
 /** The server sets the loaded shared state before simulating heroes. */
-export function setWorld(w: WorldState) { current = w; invalidate(); upgradeWorld(w); }
+export function setWorld(w: WorldState) { current = w; upgradeWorld(w); applyCityOverrides(w); invalidate(); }
+/** Re-read the city changes of the Book of Fates (names, Masters moving, peoples) after a law changed them. */
+export function refreshCities(w: WorldState) { applyCityOverrides(w); if (w === current) invalidate(); }
 function invalidate() { cache.clear(); baseCache.clear(); ownersCache = null; landCache = null; roadCache = null; routeCache.clear(); }
 export function getWorld() { return current; }
 
@@ -58,9 +66,13 @@ export function getWorld() { return current; }
 export const placeById = (id: number | undefined): PlaceDef | undefined => (id === undefined ? undefined : PLACES[id]);
 /** by current name, or by an old name from before the landscape change (saved heroes keep those) */
 export const placeByName = (name: string): PlaceDef | undefined =>
-  PLACES.find((p) => p.name === name) ?? (LEGACY_NAMES[name] !== undefined ? PLACES[LEGACY_NAMES[name]] : undefined);
+  PLACES.find((p) => p.name === name) ?? (LEGACY_NAMES[name] !== undefined ? PLACES[LEGACY_NAMES[name]] : undefined) ??
+  (renamedPlace(name) !== undefined ? PLACES[renamedPlace(name)!] : undefined);
 export const personById = (id: number | undefined): PersonDef | undefined => (id === undefined ? undefined : PERSONS[id]);
+/** the largest people of a city */
 export const placeRace = (id: number) => PLACES[id]?.race;
+/** shares of the peoples living in a city (sum 1) */
+export const placeRaces = (id: number): Record<string, number> => PLACES[id]?.races ?? (PLACES[id] ? { [PLACES[id].race]: 1 } : {});
 export const personsOf = (placeId: number) => PLACES[placeId].persons.map((i) => PERSONS[i]);
 /** genitive / prepositional form of a city name: 0 — им., 1 — род., 2 — предл. */
 export const placeForm = (id: number, f: 0 | 1 | 2) => PLACES[id].forms[f] || PLACES[id].name;
@@ -184,6 +196,7 @@ function baseInfo(id: number, w: WorldState) {
     if (points[modifier] < C.PLACE_TYPE_ENOUGH_BORDER)
       add("Несоответствие специализации", "STABILITY", C.PLACE_STABILITY_PENALTY_FOR_SPECIALIZATION * (C.PLACE_TYPE_ENOUGH_BORDER - points[modifier]) / C.PLACE_TYPE_ENOUGH_BORDER);
   }
+  add("расовая дискриминация", "STABILITY", raceDiscrimination(id));
   for (const e of w.effects) if (e.place === id && e.attr === "STABILITY" && e.until > w.updatedAt) add(e.name, "STABILITY", e.value);
   const st0 = sum("STABILITY");
   if (st0 < C.PLACE_MIN_STABILITY) add("Серый Орден", "STABILITY", C.PLACE_MIN_STABILITY - st0);
@@ -201,6 +214,8 @@ function baseInfo(id: number, w: WorldState) {
   add("город", "CULTURE", 1.0);
   add("стабильность", "CULTURE", unstable * C.PLACE_STABILITY_MAX_CULTURE_PENALTY);
   for (const e of w.effects) if (e.place === id && e.attr !== "STABILITY" && e.until > w.updatedAt) add(e.name, e.attr, e.value);
+  // laws of the Book of Fates: resource exchanges and conversions (production and tax come later, in order 3)
+  for (const e of cityEffects(w, id)) if (e.attr !== "PRODUCTION" && e.attr !== "TAX") add(e.name, e.attr, e.value);
   const culture = sum("CULTURE");
   if (culture < C.PLACE_MIN_CULTURE) add("бродячие артисты", "CULTURE", C.PLACE_MIN_CULTURE - culture);
   add("Свобода", "POLITIC_POWER_BONUS", powerModifierFromFreedom(sum("FREEDOM")));
@@ -262,8 +277,17 @@ export function placeInfo(id: number, w = current): PlaceInfo {
     add(`стабилизация дороги в ${placeForm(r.a === id ? r.b : r.a, 0)}`, "PRODUCTION", -roadSupport(r.length) / 2);
   for (const p of personsOf(id)) add(`Мастер ${p.name[0]}`, "PRODUCTION", ECONOMIC.PROFESSION_TO_ECONOMIC[p.type].PRODUCTION / MAX_RAW_ECONOMIC * BEST.PRODUCTION);
   if (modActive) for (const [a, v] of MODIFIERS[modifier].effects) if (a === "PRODUCTION") add(MODIFIERS[modifier].name, a, v);
-  const production = sum("PRODUCTION");
+  for (const e of cityEffects(w, id)) if (e.attr === "PRODUCTION" || e.attr === "TAX") add(e.name, e.attr, e.value);
+  let production = sum("PRODUCTION");
   const goods = w.goods[id] ?? 0;
+  // places/objects.py: a city keeps up its size with a tax (TAX_SIZE_BORDER, set by the Book of Fates)
+  const border = taxBorder(w, id);
+  if ((size === border && goods + production <= 0) || size < border) {
+    const compensation = size < border ? MAX_PRODUCTION_FROM_TAX : Math.min(MAX_PRODUCTION_FROM_TAX, Math.abs(production));
+    production += compensation;
+    add("стабилизация производства пошлиной", "PRODUCTION", compensation);
+    add("стабилизация производства пошлиной", "TAX", Math.min(1, C.PLACE_TAX_PER_ONE_GOODS * compensation));
+  }
   if (size === 1 && production < 0 && goods <= 0) {
     add("компенсация потерь пошлиной", "PRODUCTION", -production);
     add("компенсация потерь пошлиной", "TAX", Math.min(1, C.PLACE_TAX_PER_ONE_GOODS * Math.abs(production)));
@@ -401,11 +425,18 @@ export function worldSummary() {
   return PLACES.map((p) => {
     const info = placeInfo(p.id);
     return {
-      id: p.id, name: p.name, x: p.x, y: p.y, race: p.race, size: info.size, modifier: info.modifier,
+      id: p.id, name: p.name, x: p.x, y: p.y, race: p.race, races: placeRaces(p.id), size: info.size, modifier: info.modifier,
+      desc: p.desc, taxBorder: taxBorder(current, p.id),
+      exchanges: exchangesFor(current, p.id).map(([give, get, other, e]) => ({
+        bill: e.bill, other, text: other === null ? `преобразование: ${conversionName(Object.keys(CONVERSIONS).find((k) => CONVERSIONS[k].from === e.r1 && CONVERSIONS[k].to === e.r2) ?? "")}`
+          : `обмен с ${PLACES[other]?.forms[2] ?? "?"}: отдаёт ${RESOURCES[give]?.name}, получает ${RESOURCES[get]?.name}` })),
       modifierName: MODIFIERS[info.modifier].name,
       attrs: Object.fromEntries(Object.entries(info.attrs).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
       effects: info.effects.map((e) => ({ ...e, value: Math.round(e.value * 1000) / 1000 })),
-      persons: personsOf(p.id).map((q) => ({ id: q.id, name: q.name[0], gender: q.gender, race: q.race, type: q.type, profession: professionName(q), power: Math.round(personFraction(q.id) * 1000) / 10 })),
+      persons: personsOf(p.id).map((q) => ({ id: q.id, name: q.name[0], gender: q.gender, race: q.race, type: q.type, profession: professionName(q), power: Math.round(personFraction(q.id) * 1000) / 10,
+        building: current.buildings?.[q.id] ? { name: current.buildings[q.id].name, x: current.buildings[q.id].x, y: current.buildings[q.id].y } : undefined,
+        ties: tiesOf(current, q.id).map((t) => ({ with: t.a === q.id ? t.b : t.a, type: t.type, createdAt: t.createdAt })),
+        movedAt: current.personMovedAt?.[q.id] })),
     };
   });
 }
@@ -456,10 +487,21 @@ export function syncWorld(w: WorldState, now: number): boolean {
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
     politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
     if (w === current) invalidate();
+    stepDemographics(w);
     stepLand(w);
     if (w === current) invalidate();
   }
   return true;
+}
+
+/** places/races.py: peoples of every city drift towards its Masters (weighted by power and the pressure of events). */
+function stepDemographics(w: WorldState) {
+  for (const p of PLACES) {
+    const attrs = placeInfo(p.id, w).attrs;
+    stepRaces(w, p.id, optimalRaces(p.id, (q) => personFraction(q, w), (r) => attrs[`DEMOGRAPHICS_PRESSURE_${r}`] || 0));
+  }
+  applyCityOverrides(w);
+  if (w === current) invalidate();
 }
 
 /** Apply one action from a hero's outbox to the shared world. Returns a diary-friendly text or null. */
@@ -472,9 +514,12 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
     if (target !== undefined && PLACES[target] && amount) addExplore(w, target, explorePoints(amount), now);
     emissaryShare(w, a.clanId, target, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
-      w.personPower[a.personId] = (w.personPower[a.personId] || 0) + amount;
+      // a Master's building doubles the power of quests for him; partners share in it, concurrents lose (persons/logic.py)
+      const total = amount * (1 + personPowerBonus(w, a.personId));
+      w.personPower[a.personId] = (w.personPower[a.personId] || 0) + total;
+      for (const [other, v] of socialImpacts(w, a.personId, total)) w.personPower[other] = (w.personPower[other] || 0) + v;
       const place = PERSONS[a.personId].place;
-      w.placePower[place] = (w.placePower[place] || 0) + amount;
+      w.placePower[place] = (w.placePower[place] || 0) + total;
     } else if (pid !== undefined && PLACES[pid]) w.placePower[pid] = (w.placePower[pid] || 0) + amount;
   } else if (a.kind === "stability" && pid !== undefined && PLACES[pid]) {
     // The Tale: GiveStability adds a temporary effect for PLACE_STANDARD_EFFECT_LENGTH days
@@ -507,16 +552,19 @@ export function isKnown(i: number, w = current): boolean {
   if (!knownCache || knownCache.w !== w || knownCache.set.size !== (w.known?.length ?? 0)) knownCache = { w, set: new Set(w.known ?? []) };
   return knownCache.set.has(i);
 }
+/** peoples that build junk yards around their homes; a city gets them when they make up at least 40% of it */
 const JUNK_RACES = new Set(["GOBLIN", "ORC"]);
+const junkCity = (id: number) => Object.entries(placeRaces(id)).reduce((s, [r, v]) => s + (JUNK_RACES.has(r) ? v : 0), 0) >= 0.4;
 function developers(w: WorldState): Developer[] {
   return PLACES.map((p) => {
     const b = baseInfo(p.id, w);
     const radius = b.eff.filter((e) => e.attr === "TERRAIN_RADIUS").reduce((s, e) => s + e.value, 0);
-    return { id: p.id, x: p.x, y: p.y, size: b.size, radius, junk: b.modifier === "CRAFT_CENTER" || JUNK_RACES.has(p.race) };
+    return { id: p.id, x: p.x, y: p.y, size: b.size, radius, junk: b.modifier === "CRAFT_CENTER" || junkCity(p.id) };
   });
 }
 /** Fill the landscape fields of a world saved before they existed: land starts settled around today's cities. */
 export function upgradeWorld(w: WorldState) {
+  if ((w.cities ?? 1) < CITY_LAYOUT) migrateCities(w);
   w.known ??= [];
   w.explore ??= {};
   w.events ??= [];
@@ -525,6 +573,101 @@ export function upgradeWorld(w: WorldState) {
     const { target } = devTargets(developers(w), (i) => isKnown(i, w));
     w.land = Object.fromEntries(target);
   }
+}
+/**
+ * Cities v2: the 16 cities of the first layout were merged into one city per region (see scripts/generate_landscape.py).
+ * Moves a world row saved with the old ids: a merged city takes the largest size, goods and peak of its parts, their
+ * political power and exploration together; Masters who stay keep their power; emissaries and laws move with their city;
+ * roads are laid anew between the remaining cities. Land developed by the vanished towns stays and slowly grows wild.
+ */
+export function migrateCities(w: WorldState) {
+  const n = PLACES.length, to = (o: number) => OLD_PLACE_TO_NEW[o];
+  const merge = (rec: Record<number, number> | undefined, how: "max" | "sum") => {
+    if (!rec) return rec;
+    const out: Record<number, number> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      const id = to(Number(k));
+      if (id === undefined || typeof v !== "number") continue;
+      out[id] = out[id] === undefined ? v : how === "max" ? Math.max(out[id], v) : out[id] + v;
+    }
+    return out;
+  };
+  w.size = merge(w.size, "max") ?? {};
+  w.goods = merge(w.goods, "max") ?? {};
+  w.placePower = merge(w.placePower, "sum") ?? {};
+  w.explore = merge(w.explore, "sum");
+  w.peak = merge(w.peak, "max");
+  // the city that kept its name keeps its specialization
+  const modifier: Record<number, string | null> = {};
+  CITY_KEPT_FROM.forEach((o, id) => { modifier[id] = w.modifier?.[o] ?? null; });
+  w.modifier = modifier;
+  const personPower: Record<number, number> = {};
+  for (const [k, v] of Object.entries(w.personPower ?? {})) { const id = OLD_PERSON_TO_NEW[Number(k)]; if (id !== undefined && id >= 0) personPower[id] = v; }
+  w.personPower = personPower;
+  w.effects = (w.effects ?? []).filter((e) => to(e.place) !== undefined).map((e) => ({ ...e, place: to(e.place) }));
+  for (const rec of Object.values(w.cells ?? {})) if (rec.by !== undefined) rec.by = to(rec.by) ?? 0;
+  w.roads = ROADS.map((r) => ({ a: r.a, b: r.b, path: r.path }));
+  for (const e of w.emissaries ?? []) e.place = to(e.place) ?? 0;
+  for (const b of w.bills ?? []) {
+    b.place = to(b.place) ?? 0;
+    if ((b.type === "ROAD_CREATE" || b.type === "ROAD_DESTROY") && b.value !== undefined && to(Number(b.value)) !== undefined) b.value = String(to(Number(b.value)));
+  }
+  // guild protectorates and event tokens (politics): only those of the cities that kept their name stay
+  const kept = (o: number) => CITY_KEPT_FROM.indexOf(o);
+  const ww = w as any;
+  if (ww.protector) {
+    const out: Record<number, string> = {};
+    for (const [k, v] of Object.entries(ww.protector)) if (kept(Number(k)) >= 0) out[kept(Number(k))] = v as string;
+    ww.protector = out;
+  }
+  const moveToken = (key: string) => {
+    const [clan, place, ...rest] = key.split(":");
+    if (place === "" || place === undefined) return key;
+    const id = kept(Number(place));
+    return id >= 0 ? [clan, String(id), ...rest].join(":") : null;
+  };
+  if (Array.isArray(ww.tokens)) ww.tokens = ww.tokens.map(moveToken).filter((k: string | null) => k !== null);
+  else if (ww.tokens && typeof ww.tokens === "object")
+    ww.tokens = Object.fromEntries(Object.entries(ww.tokens).map(([k, v]) => [moveToken(k), v]).filter(([k]) => k !== null));
+  // city laws of the Book of Fates (cities.ts): kept for the cities that kept their name and the Masters who stay
+  const keptRec = <T,>(rec: Record<number, T> | undefined) => {
+    if (!rec) return rec;
+    const out: Record<number, T> = {};
+    for (const [k, v] of Object.entries(rec)) if (kept(Number(k)) >= 0) out[kept(Number(k))] = v;
+    return out;
+  };
+  const personRec = <T,>(rec: Record<number, T> | undefined) => {
+    if (!rec) return rec;
+    const out: Record<number, T> = {};
+    for (const [k, v] of Object.entries(rec)) { const id = OLD_PERSON_TO_NEW[Number(k)]; if (id !== undefined && id >= 0) out[id] = v; }
+    return out;
+  };
+  w.placeNames = keptRec(w.placeNames);
+  w.descriptions = keptRec(w.descriptions);
+  w.taxBorder = keptRec(w.taxBorder);
+  if (w.oldNames) w.oldNames = Object.fromEntries(Object.entries(w.oldNames).map(([n, o]) => [n, to(o) ?? 0]));
+  // peoples start from the new founding mix (the old cities had one people each); official people is the largest again
+  delete w.races; delete w.placeRace;
+  const personPlace: Record<number, number> = {};
+  for (const [k, v] of Object.entries(w.personPlace ?? {})) { const id = OLD_PERSON_TO_NEW[Number(k)], pl = to(v); if (id >= 0 && pl !== undefined && pl !== PERSONS[id]?.place) personPlace[id] = pl; }
+  if (w.personPlace) w.personPlace = personPlace;
+  w.personMovedAt = personRec(w.personMovedAt);
+  w.buildings = personRec(w.buildings);
+  if (w.social) w.social = w.social.map((t) => ({ ...t, a: OLD_PERSON_TO_NEW[t.a] ?? -1, b: OLD_PERSON_TO_NEW[t.b] ?? -1 })).filter((t) => t.a >= 0 && t.b >= 0 && t.a !== t.b);
+  if (w.exchanges) w.exchanges = w.exchanges.filter((e) => kept(e.a) >= 0 && (e.b === null || kept(e.b) >= 0)).map((e) => ({ ...e, a: kept(e.a), b: e.b === null ? null : kept(e.b) }));
+  for (const b of w.bills ?? []) {
+    const d = b.data;
+    if (!d) continue;
+    if (d.place2 !== undefined) d.place2 = to(d.place2) ?? 0;
+    for (const k of ["person", "person2"] as const) if (d[k] !== undefined) d[k] = OLD_PERSON_TO_NEW[d[k]!] ?? -1;
+  }
+  for (const p of PLACES) {
+    w.size[p.id] ??= p.size; w.goods[p.id] ??= Math.round(C.PLACE_GOODS_TO_LEVEL / 2); w.placePower[p.id] ??= 0;
+    for (const q of p.persons) w.personPower[q] ??= 0;
+  }
+  w.cities = CITY_LAYOUT;
+  worldEvent(w, w.updatedAt, `Городов на Уступе стало ${n}: малые города слились с соседями, и теперь в каждом крае один город, где живут бок о бок несколько народов.`);
+  if (w === current) invalidate();
 }
 /** One hour of land development: every cell moves towards what its city pulls it to (fast to build, slow to grow wild). */
 function stepLand(w: WorldState) {
@@ -637,7 +780,16 @@ export interface HexInfo {
   x: number; y: number; index: number; known: boolean; name: string; terrain: string; terrainName: string; desc: string;
   wild: string; wildName: string; development: number; developer?: number; owner?: number; region?: string; river?: string;
   roads: string[]; safety: number; transport: number; city?: number; frontier: boolean; reach?: number; record?: CellRecord;
+  /** a Master's building on this hex */
+  building?: { name: string; person: number; personName: string; place: number };
 }
+/** Title of a hex in a sentence: its name, or terrain and coordinates while nobody has named it (The Tale style). */
+export function hexRef(cell: number, w = current): string {
+  const x = cell % MAP_W, y = Math.floor(cell / MAP_W);
+  return `«${w.cells?.[cell]?.name ?? PLACES.find((p) => p.x === x && p.y === y)?.name ?? hexTitle(x, y, TERRAIN_NAMES[baseTerrain(x, y)] ?? "")}»`;
+}
+/** Title of a hex for players: its name if it has one, otherwise terrain and coordinates (The Tale style). */
+export const hexLabel = (info: { name: string; terrainName: string; x: number; y: number }) => info.name || hexTitle(info.x, info.y, info.terrainName);
 /** Everything the world knows about one hex. */
 export function hexInfo(x: number, y: number, w = current): HexInfo {
   const index = cellIndex(x, y), known = isKnown(index, w), t = terrainAt(x, y, w), base = baseTerrain(x, y);
@@ -645,12 +797,14 @@ export function hexInfo(x: number, y: number, w = current): HexInfo {
   const city = PLACES.find((p) => p.x === x && p.y === y)?.id;
   const near = known ? null : nearestKnown(x, y, (i) => isKnown(i, w));
   const info: HexInfo = {
-    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : hexName(x, y)), terrain: t,
+    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : ""), terrain: t,
     terrainName: TERRAIN_NAMES[t] ?? t, desc: TERRAIN_DESC[t] ?? "", wild: base, wildName: TERRAIN_NAMES[base] ?? base,
     development: known ? (w.land?.[index] ?? 0) : 0, roads: [], safety: 0, transport: 0, city, frontier: !!near && near.dist === 1,
     reach: near?.dist, record,
   };
   if (!known) return info;
+  const b = buildingAt(w, x, y);
+  if (b && PERSONS[b.person]) info.building = { name: b.name, person: b.person, personName: PERSONS[b.person].name[0], place: PERSONS[b.person].place };
   if (info.development) {
     const by = (landCache && landCache.w === w ? landCache.by : null)?.get(index);
     info.developer = by ?? PLACES.reduce((a, b) => (hexDist(a.x, a.y, x, y) <= hexDist(b.x, b.y, x, y) ? a : b)).id;
@@ -688,16 +842,18 @@ export function sendExpedition(w: WorldState, from: number, cell: number, billId
   target.legend = legend; target.author = author; target.legendAt = now;
   if (w === current) invalidate();
   const found = REGIONS.find((r) => isKnown(regionCell(r), w) && hexDist(x, y, ...cellAt(r.x, r.y)) <= 2);
-  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли «${hexName(x, y)}»${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
+  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли ${hexRef(cell, w)}${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
   return opened;
 }
 /** An accepted legend: the hex gets a players' name and story. */
 export function setHexLegend(w: WorldState, cell: number, name: string | undefined, legend: string, author: string, now = w.updatedAt): boolean {
   if (!isKnown(cell, w)) return false;
   const rec = ((w.cells ??= {})[cell] ??= {});
-  const old = rec.name ?? hexName(cell % MAP_W, Math.floor(cell / MAP_W));
+  const old = hexRef(cell, w), wasNamed = !!rec.name;
   if (name) rec.name = name;
   rec.legend = legend; rec.author = author; rec.legendAt = now;
-  worldEvent(w, now, name && name !== old ? `Книга Судеб: земля «${old}» отныне зовётся «${name}». ${legend}` : `Книга Судеб: легенда о земле «${old}». ${legend}`);
+  worldEvent(w, now, name && `«${name}»` !== old
+    ? (wasNamed ? `Книга Судеб: земля ${old} отныне зовётся «${name}». ${legend}` : `Книга Судеб: безымянная земля ${old} получила имя «${name}». ${legend}`)
+    : `Книга Судеб: легенда о земле ${old}. ${legend}`);
   return true;
 }
