@@ -210,11 +210,14 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   h.placeId = 15; h.town = "Последняя Капля"; h.prefs.place = "Тенистая Сень";
   h.quest = { type: "HELP", title: "t", length: 10, progress: 1, reward: 1, placeId: 13, town: "Светлячья Поляна", personId: 37, target: { placeId: 13, personId: 37, town: "Светлячья Поляна", action: "help" } };
   h.worldOutbox = [{ kind: "power", placeId: 14, amount: 1 }];
+  h.mode = "travel"; h.modeTicks = 5; h.prefs.friend = 5; h.prefs.enemy = 1; h.interfered = { 37: 1 };
   migrate(h);
   check("hero moves to the merged city", h.placeId === OLD_PLACE_TO_NEW[15] && h.town === PLACES[h.placeId].name);
   check("home town moves", h.prefs.place === PLACES[OLD_PLACE_TO_NEW[4]].name);
-  check("quest destination moves", h.quest.placeId === OLD_PLACE_TO_NEW[13] && h.quest.town === PLACES[h.quest.placeId].name && h.quest.target.placeId === h.quest.placeId);
-  check("quest Master moves or is dropped", h.quest.personId === (OLD_PERSON_TO_NEW[37] >= 0 ? OLD_PERSON_TO_NEW[37] : undefined));
+  check("old quest is dropped, hero walks back", h.quest === null && h.mode !== "travel");
+  check("friend Master moves or is dropped", h.prefs.friend === (OLD_PERSON_TO_NEW[5] >= 0 ? OLD_PERSON_TO_NEW[5] : null));
+  check("enemy Master moves or is dropped", h.prefs.enemy === (OLD_PERSON_TO_NEW[1] >= 0 ? OLD_PERSON_TO_NEW[1] : null));
+  check("interfered Masters forgotten", h.interfered === undefined);
   check("old outbox dropped", h.worldOutbox === undefined && h.cities === CITY_LAYOUT);
   const placeId = h.placeId; migrate(h);
   check("hero is moved once", h.placeId === placeId);
