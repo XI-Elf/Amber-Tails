@@ -7,7 +7,7 @@ import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
 import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
 import { getWorld } from "./_lib/world.js";
 import {
-  advance, bless, learnAbility, migrate, newHero, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
+  advance, bless, learnAbility, migrate, newHero, pickArchetype, pickClass, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
 } from "./_lib/engine.js";
 
 // guild services of emissaries' events (task board, escort, companions support) read the shared world
@@ -22,7 +22,7 @@ const SECRET = process.env.GAME_SERVER_SECRET!;
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const authDb = createClient(URL, ANON, opts);
 const serviceDb = SERVICE ? createClient(URL, SERVICE, opts) : null;
-const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "learn", "politics"]);
+const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "learn", "pick", "politics"]);
 const MAX_BODY = 4096;
 
 // Cheap per-instance IP limiter in front of the auth call: 120 requests/min per IP.
@@ -81,7 +81,7 @@ export default async function handler(req: any, res: any) {
       const name = String(body.name || "").trim().replace(/\s+/g, " ");
       const gender: Gender = body.gender === "f" ? "f" : "m";
       if (name.length < 2 || name.length > 24) return res.status(400).json({ error: "Имя: от 2 до 24 символов" });
-      const state = newHero(name, gender, now, String(body.race || "HUMAN"), String(body.archetype || "NEUTRAL"));
+      const state = newHero(name, gender, now, String(body.race || "HUMAN"), String(body.archetype || ""));
       const { error: e } = await db.rpc("game_create", { p_user: user.id, p_name: name, p_state: state, p_secret: SECRET });
       if (e) { console.error("game_create", e); return res.status(400).json({ error: "Не удалось создать героя" }); }
       return res.json({ hero: state, lastTick: now, serverTime: now, tickSec: TICK_SEC });
@@ -105,6 +105,9 @@ export default async function handler(req: any, res: any) {
     else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
+    else if (action === "pick") actionError = body.heroClass !== undefined
+      ? pickClass(state, String(body.heroClass), now, true)
+      : pickArchetype(state, String(body.archetype || ""), now, true);
     else if (action === "politics") {
       const r = politicsRequest(world, state, memberKey, body, now);
       if (r.error) actionError = r.error;
