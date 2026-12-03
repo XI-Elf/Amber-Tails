@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -184,7 +184,8 @@ function Game() {
           <div className="hero-tags">
             <span className="tag amber">{h.level}-й уровень</span>
             <span className="tag">{raceName(h)}</span>
-            <span className="tag teal">{ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]}</span>
+            {archetypeName(h) && <span className="tag teal" title={HERO_ARCHETYPES.find((a) => a.id === h.archetype)?.desc}>{archetypeName(h)}</span>}
+            {className(h) && <span className="tag teal" title={HERO_CLASSES.find((c) => c.id === h.heroClass)?.desc}>{className(h)}</span>}
           </div>
           <p className="muted">{modeLabel(h)}</p>
           <p className="muted small"><i>{habitText(h, "honor")} · {habitText(h, "peace")}</i></p>
@@ -202,6 +203,7 @@ function Game() {
           <Badge label="Смерти" value={h.stats.deaths} shape="hex" tone="rust" />
           <Badge label="Зелья" value={h.potions} shape="hex" tone="teal" />
         </div>
+        <PickPanel h={h} onPick={(o) => call("pick", o)} />
         <button className="primary bless" disabled={h.energy < HELP_COST} onClick={() => call("bless")}>
           Благословить <small>−{HELP_COST} силы</small>
         </button>
@@ -357,16 +359,54 @@ function Explain({ items, list }: { items: { id: string; label: string; extra?: 
   );
 }
 
-function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "m" | "f"; race: string; archetype: string }) => void; err: string }) {
+const archetypeName = (h: HeroState) => HERO_ARCHETYPES.find((a) => a.id === h.archetype)?.name;
+const className = (h: HeroState) => HERO_CLASSES.find((c) => c.id === h.heroClass)?.name;
+
+/** Level 3: choose an archetype; level 13: choose a class from those the collected abilities allow. */
+function PickPanel({ h, onPick }: { h: HeroState; onPick: (o: Record<string, string>) => void }) {
+  const what = pendingPick(h);
+  const ticksLeft = Math.max(0, (h.pickDue ?? 0) - h.stats.ticks);
+  const left = ticksLeft > 240 ? `${Math.ceil(ticksLeft / 240)} ч` : `${Math.max(1, Math.ceil(ticksLeft / 4))} мин`;
+  if (!what) {
+    if (h.level < ARCHETYPE_LEVEL) return <p className="muted small">На {ARCHETYPE_LEVEL}-м уровне герой выберет путь: воин, маг или ловкач.</p>;
+    if (h.level < CLASS_LEVEL) return <p className="muted small">На {CLASS_LEVEL}-м уровне откроется выбор класса: варианты зависят от собранных способностей.</p>;
+    return null;
+  }
+  const has = (keys: string[]) => keys.filter((k) => h.abilities[k]).map((k) => ABILITIES[k]?.name ?? k);
+  return (
+    <div className="choices pick">
+      <h3>{what === "archetype" ? "Кем быть герою?" : "Призвание героя"}</h3>
+      <p className="muted small">
+        {what === "archetype"
+          ? "Путь определяет, какие способности и вещи будут попадаться чаще. Позже, на 13-м уровне, внутри него откроется выбор класса."
+          : "Классы предложены по способностям, которые герой уже собрал. Класс даёт постоянный бонус и чаще предлагает свои способности."}
+        {" "}Если не выбрать, через {left} герой решит сам.
+      </p>
+      {what === "archetype"
+        ? HERO_ARCHETYPES.map((a) => (
+          <button key={a.id} title={a.desc} onClick={() => onPick({ archetype: a.id })}>
+            <b>{a.name}</b> <span className="small">— {a.desc}</span>
+          </button>))
+        : heroClassOptions(h).map((c) => {
+          const fit = has(c.keys);
+          return (
+            <button key={c.id} title={c.desc} onClick={() => onPick({ heroClass: c.id })}>
+              <b>{c.name}</b> <span className="small">({perkLabel(c)}) — {c.desc}{fit.length ? ` Подходит: ${fit.join(", ")}.` : ""}</span>
+            </button>);
+        })}
+    </div>
+  );
+}
+
+function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "m" | "f"; race: string }) => void; err: string }) {
   const [name, setName] = useState("");
   const [gender, setGender] = useState<"m" | "f">("m");
   const [race, setRace] = useState("HUMAN");
-  const [archetype, setArchetype] = useState("NEUTRAL");
   return (
     <section className="card narrow">
       <h2>Новый герой</h2>
       <p className="muted">Вы — Янтарный дух. Герой будет странствовать сам, а вы сможете иногда его благословлять, подсказывать выбор и разыгрывать карты.</p>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); onCreate({ name, gender, race, archetype }); }}>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); onCreate({ name, gender, race }); }}>
         <label>Имя<input required minLength={2} maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <div className="seg">
           <button type="button" className={gender === "m" ? "on" : ""} onClick={() => setGender("m")}>Герой</button>
@@ -375,11 +415,7 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
         <div className="seg wrap">
           {RACES.map(([id, n]) => <button type="button" key={id} title={RACE_INFO[id]?.desc} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{raceTitle(id, gender)}</button>)}
         </div>
-        <div className="seg wrap">
-          {ARCHETYPES.map(([id, n, d]) => <button type="button" key={id} title={d} className={archetype === id ? "on" : ""} onClick={() => setArchetype(id)}>{n}</button>)}
-        </div>
         <p className="muted small">{RACE_INFO[race]?.desc}</p>
-        <p className="muted small">{ARCHETYPES.find((a) => a[0] === archetype)?.[2]}</p>
         {err && <p className="err">{err}</p>}
         <button className="primary">Отправить в мир</button>
       </form>
