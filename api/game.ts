@@ -4,6 +4,8 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
+import { deliverArenaResults } from "./_lib/arena.js";
+import { loadArena } from "./_lib/arenadb.js";
 import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
 import { getWorld } from "./_lib/world.js";
 import {
@@ -95,6 +97,8 @@ export default async function handler(req: any, res: any) {
     const memberKey = createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16);
     syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
+    // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
+    if (serviceDb) { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
     // gifts from guild events («Слава Хранителей», «Тёмные ритуалы») wait in the world until the member's hero comes by
     if (state.clanId) for (const g of giftsFor(world, memberKey, state.giftSeen ?? 0)) {
       receiveGuildGift(state, g.kind, g.from, now);

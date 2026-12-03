@@ -11,6 +11,7 @@ import {
 import Knowledge from "./Knowledge";
 import Collection from "./Collection";
 import World from "./World";
+import Arena from "./Arena";
 import { PLACES } from "../api/_lib/world";
 const placeName = (id: number) => PLACES[id]?.name ?? "город";
 import { cardText } from "./cardText";
@@ -18,10 +19,10 @@ import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 
-type Tab = "hero" | "world" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
+type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
   ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Знания"], ["collection", "Коллекция"],
-  ["diary", "Летопись"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
+  ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 export default function App() {
@@ -70,6 +71,7 @@ export default function App() {
         {tab === "knowledge" && <Knowledge />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
+        {tab === "arena" && <Arena />}
 
         {tab === "top" && <Top />}
         {tab === "account" && session && <Account session={session} />}
