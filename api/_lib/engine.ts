@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { CITY_LAYOUT, getWorld, heroPlace, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import {
   canDoStep as _canDoStep, doStep as qgDoStep, DONOTHING_TYPE, generateQuest, makeChoice as qgMakeChoice, MARKER_GROUPS, MARKERS, nearestChoice,
   participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
@@ -127,6 +127,8 @@ export interface Quest {
   town?: string;
   /** card bonuses (The Tale: experience_bonus / power_bonus of the current quest) */
   expBonus?: number; powerBonus?: number;
+  /** quest experience multiplier bonus of the emissary's traits (EXPERIENCE_BONUS: «хитроумный» +2.0, «простоватый» −0.7) */
+  expMult?: number;
   target?: QuestTarget;
   /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
   placeId?: number; speed?: number; danger?: number; personId?: number;
@@ -157,6 +159,8 @@ export interface HeroState {
   placeId?: number;
   /** world: actions for the shared world, applied by the server after saving (see world.ts applyWorldAction) */
   worldOutbox?: WorldAction[];
+  /** city layout the ids of this hero refer to (world CITY_LAYOUT) */
+  cities?: number;
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -173,6 +177,8 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** id of the last guild gift (politics.ts ClanGift) the hero has taken */
+  giftSeen?: number;
   /** quests: when each quest type was last started (ticks) and persons the hero harmed (ticks) */
   questHistory?: Record<string, number>; interfered?: Record<number, number>;
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
@@ -203,10 +209,28 @@ function weighted<T>(items: T[], weight: (t: T) => number): T | null {
 const emptyFx = (): Effects => ({ rage: [], miss: [], init: [], dot: [], stun: 0 });
 
 // ---------- world hooks (the shared world lives in its own module and plugs in here) ----------
-let placeRaceResolver: (town: string) => string | undefined = (town) => placeByName(town)?.race;
-/** The world module tells the engine which race lives in a town (The Tale: place.race). */
-export function setPlaceRaceResolver(fn: (town: string) => string | undefined) { placeRaceResolver = fn; }
-export const townRace = (town: string | undefined) => (town ? placeRaceResolver(town) : undefined);
+let placeRacesResolver: (town: string) => Record<string, number> | undefined = (town) => placeByName(town)?.races;
+/** The world module tells the engine which peoples live in a town and in what shares (The Tale: place.races). */
+export function setPlaceRacesResolver(fn: (town: string) => Record<string, number> | undefined) { placeRacesResolver = fn; }
+/** older hook: a single race per town */
+export function setPlaceRaceResolver(fn: (town: string) => string | undefined) { placeRacesResolver = (town) => { const r = fn(town); return r ? { [r]: 1 } : undefined; }; }
+export const townRaces = (town: string | undefined) => (town ? placeRacesResolver(town) : undefined);
+/** the largest people of a town */
+export const townRace = (town: string | undefined) => {
+  const r = townRaces(town);
+  return r ? Object.keys(r).reduce((a, b) => (r[b] > r[a] ? b : a), Object.keys(r)[0]) : undefined;
+};
+/** a people counts as "living in the town" when it makes up at least this share (cities are mixed since cities v2) */
+export const TOWN_RACE_SHARE = 0.25;
+/** Guild services from emissaries' events (politics.ts clanHooks): task board, escort, companions support, emissary quests. */
+export interface ClanHooks {
+  taskBoard(h: HeroState, placeId: number): boolean;
+  companionsSupport(h: HeroState, placeId: number): boolean;
+  fastTransport(h: HeroState, placeId: number): boolean;
+  emissaryQuest(h: HeroState, emissaryId: number): { error?: string; expBonus: number };
+}
+let clanHooks: ClanHooks | null = null;
+export function setClanHooks(x: ClanHooks | null) { clanHooks = x; }
 /** Queue an action for the shared world; the server applies it after saving the hero. */
 export function worldAct(h: HeroState, a: WorldAction) { (h.worldOutbox ??= []).push(a); }
 
@@ -400,7 +424,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, contentV: 1, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, cities: CITY_LAYOUT, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
@@ -432,6 +456,20 @@ function renameContent(h: any) {
     c.abilities = (c.abilities ?? []).map((a: string) => COMPANION_TRAIT_RENAMES[a] ?? a);
   }
   h.contentV = 1;
+}
+
+/** Cities v2 (16 cities merged into one per region): move ids saved by the hero to the new cities and Masters. */
+function moveToCitiesV2(h: any) {
+  const place = (id: number | undefined) => (id === undefined ? undefined : OLD_PLACE_TO_NEW[id] ?? 0);
+  const person = (id: number | undefined) => { const n = id === undefined ? -1 : OLD_PERSON_TO_NEW[id] ?? -1; return n >= 0 ? n : undefined; };
+  if (h.placeId !== undefined) { h.placeId = place(h.placeId); h.town = PLACES[h.placeId].name; }
+  // a quest chain keeps city and Master ids inside its graph: drop it, the hero walks back to town and gets a new one
+  if (h.quest) { h.quest = null; if (h.mode === "travel") { h.mode = "return"; h.modeTicks = Math.max(1, h.modeTicks); } if (h.prevMode === "travel") h.prevMode = "return"; }
+  if (h.prefs) for (const k of ["friend", "enemy"]) if (h.prefs[k] != null) h.prefs[k] = person(h.prefs[k]) ?? null;
+  delete h.interfered; // keyed by Master ids
+  if (h.prefs?.place) h.prefs.place = placeByName(h.prefs.place)?.name ?? h.prefs.place;
+  delete h.worldOutbox; // actions with old ids; the server applies and clears the outbox after every save
+  h.cities = CITY_LAYOUT;
 }
 
 /** Bring older heroes to the current shape. */
@@ -473,6 +511,7 @@ export function migrate(h: any): HeroState {
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
   if ((h.contentV ?? 0) < 1) renameContent(h);
+  if ((h.cities ?? 1) < CITY_LAYOUT) moveToCitiesV2(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   // landscape v2 renamed the cities: keep saved names in step with the city ids
   if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
@@ -948,10 +987,10 @@ function religionDue(h: HeroState, t: number): boolean {
 }
 
 // ---------- quests: questgen chains (questgen.ts) run by The Tale's interpreter (game/quests/prototypes.py) ----------
-/** The Tale get_places_path_modifiers_effects: the road to a town of the hero's race or his home town is a bit shorter */
+/** The Tale get_places_path_modifiers_effects: the road to a town where the hero's people live or his home town is a bit shorter */
 function pathModifier(h: HeroState, town: string) {
   let m = 1;
-  if (townRace(town) === h.race) m -= B.PATH_MODIFIER_MINOR_DELTA;
+  if ((townRaces(town)?.[h.race] ?? 0) >= TOWN_RACE_SHARE) m -= B.PATH_MODIFIER_MINOR_DELTA;
   if (h.prefs.place === town) m -= B.PATH_MODIFIER_NORMAL_DELTA;
   return Math.max(B.PATH_MINIMUM_COST_MULTIPLIER, m);
 }
@@ -1016,6 +1055,33 @@ function questPriorities(h: HeroState): [string, number][] {
     if (ok) out.push([r.type, r.priority * (r.kind === "CHARACTER" ? character : 1)]);
   }
   return out;
+}
+/** Start a quest for a guild emissary (card «QuestForEmissary» or a free guild quest). Returns an error or null. */
+export function startEmissaryQuest(h: HeroState, t: number, emissaryId: number, harm: boolean): string | null {
+  if (!h.clanId) return "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
+  if (h.mode === "dead") return "Герой мёртв";
+  const em = getWorld().emissaries?.find((e) => e.id === emissaryId);
+  if (!em) return "Эмиссар не найден";
+  const check = clanHooks?.emissaryQuest(h, em.id) ?? { expBonus: 0 };
+  if (check.error) return check.error;
+  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
+  const kb = prepareQuest(h, target);
+  if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
+  if (h.mode === "fight" && h.monster) { h.monster.hp = 0; finishFight(h, t); }
+  h.quest = null; h.resting = false;
+  startQuest(h, t, kb, target);
+  if (check.expBonus) h.quest!.expMult = check.expBonus;
+  return null;
+}
+/** A gift from a guild event: «Слава Хранителей» gives a card; «Тёмные ритуалы» (adaptation of a day of subscription)
+ *  restore the Keeper's energy and give a card. */
+export function receiveGuildGift(h: HeroState, kind: "card" | "ritual", from: string, t: number) {
+  if (kind === "ritual") h.energy = MAX_ENERGY;
+  const c = drawCard();
+  const got = addCard(h, c);
+  log(h, t, "card", kind === "ritual"
+    ? `Тёмные ритуалы эмиссара ${from} принесли дар: силы Янтарного духа восстановлены${got ? `, выпала карта «${CARDS[c].title}»` : ""}.`
+    : `Слава Хранителей: эмиссар ${from} добыл для гильдии ${got ? `карту «${CARDS[c].title}»` : "карту, но рука уже полна"}.`, true);
 }
 /** quests.container.excluded_quests: the most recent half of the quest types is not offered again */
 function excludedQuests(h: HeroState, n: number) {
@@ -1210,7 +1276,7 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   const places = new Set<number>();
   for (const p of participants(kb, info.uid)) { const pl = actorPlace(kb.actors[p.who]); if (pl !== undefined) places.add(pl); }
   const placeBonus = [...places].reduce((s, id) => s + placeAttr(id, "EXPERIENCE_BONUS"), 0);
-  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus))) + (q.expBonus || 0);
+  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus + (q.expMult || 0)))) + (q.expBonus || 0);
   q.expBonus = 0;
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
@@ -1316,6 +1382,15 @@ function endQuest(h: HeroState, t: number, q: Quest) {
 function runQuestTask(h: HeroState, t: number, q: Quest) {
   const task = q.task!;
   if (task.k === "move") {
+    // guild escort (FAST_TRANSPORTATION): leaving the emissary's city the hero is taken safely to the next city on the way
+    if (task.progress === 0 && task.from !== task.to && h.clanId && clanHooks?.fastTransport(h, task.from)) {
+      const r = route(task.from, task.to);
+      if (r.places.length > 1) {
+        const next = r.places[1], firstLeg = route(task.from, next).cells.length - 1;
+        task.progress = Math.min(task.length * task.stop - 1, task.length * firstLeg / Math.max(1, r.cells.length - 1));
+        log(h, t, "quest", `Люди гильдии сопроводили ${h.name} до ${placeForm(next, 1)} безопасной дорогой.`);
+      }
+    }
     let stepLen = moveSpeed(h) * task.speed;
     if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
       stepLen += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
@@ -1353,6 +1428,11 @@ function enterTownEffects(h: HeroState, t: number, id: number) {
   if (tax > 0) { h.gold -= tax; log(h, t, "town", `В городе ${h.town} действует пошлина: ${h.name} ${v(h, "отдал", "отдала")} ${tax} зол.`); }
   if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", `Целебный воздух ${placeForm(id, 1)} затянул все раны.`); }
   if (h.companion && rnd() < placeAttr(id, "COMPANION_REGEN_CHANCE")) healCompanion(h, Math.round(h.companion.maxHp * 0.25));
+  // guild companions support (COMPANIONS_SUPPORT event of an emissary in this city)
+  if (h.companion && h.companion.hp < h.companion.maxHp && h.clanId && clanHooks?.companionsSupport(h, id)) {
+    const got = healCompanion(h, BALANCE.COMPANIONS_HEAL_AMOUNT);
+    log(h, t, "companion", `Лекари гильдии подлатали ${h.companion.name}: +${got} здоровья.`);
+  }
 }
 function companionInTown(h: HeroState, t: number) {
   const c = h.companion;
@@ -1463,6 +1543,11 @@ function tickTown(h: HeroState, t: number) {
   }
   h.modeTicks += 1;
   const idle = Math.round(4 * compMult(h, "IDLELenght"));
+  // guild task board (TASK_BOARD_UPDATING): heroes of the guild don't sit idle near the emissary's city
+  if (h.modeTicks === 2 && h.clanId && !needRestInTown(h) && h.hp >= h.maxHp && clanHooks?.taskBoard(h, heroPlace(h).id)) {
+    log(h, t, "town", `На доске заданий гильдии для ${h.name} уже висит поручение.`);
+    newQuest(h, t); return;
+  }
   if (h.modeTicks >= idle && !needRestInTown(h) && (h.hp >= h.maxHp || rnd() < 0.1)) newQuest(h, t);
 }
 
@@ -1832,19 +1917,10 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`новое задание: ${h.quest!.title}.`); break;
     }
     case "QuestForEmissary": {
-      if (!h.clanId) return "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
-      if (!vVal) return "Эмиссар не найден";
-      if (h.mode === "dead") return "Герой мёртв";
-      const harm = vKey === "harm";
-      const em = /^\d+$/.test(vVal) ? getWorld().emissaries?.find((e) => e.id === Number(vVal)) : undefined;
-      if (!em) return "Эмиссар не найден";
-      const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
-      const kb = prepareQuest(h, target);
-      if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
-      killMonster();
-      h.quest = null; h.resting = false;
-      startQuest(h, t, kb, target);
-      say(`задание эмиссара гильдии: ${harm ? "навредить" : "помочь"}.`); break;
+      if (!vVal || !/^\d+$/.test(vVal)) return h.clanId ? "Эмиссар не найден" : "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
+      const err = startEmissaryQuest(h, t, Number(vVal), vKey === "harm");
+      if (err) return err;
+      say(`задание эмиссара гильдии: ${vKey === "harm" ? "навредить" : "помочь"}.`); break;
     }
     case "CreateClan": {
       if (h.clanId) return "Вы уже состоите в гильдии";
