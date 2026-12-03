@@ -454,3 +454,13 @@ main { min-width:0; }
 .impacts tr.me td { background: color-mix(in srgb, var(--amber-ink) 8%, transparent); }
 .pos { color: var(--energy); } .neg { color: var(--foe); }
 .persons .me { font-weight: 600; }
+
+/* heroes on the world map: a circle in the colour of the hero's people, the player's own hero with a soft pulsing halo */
+.map-legend i.hero-chip, .hero-where i.hero-chip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fffaf2; box-shadow: 0 0 0 1px #1d1208; display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.race-legend { margin-top: -2px; }
+.hero-where { margin: 6px 0 2px; }
+.hero-layer .hero-halo { transform-box: fill-box; transform-origin: center; animation: hero-pulse 2.4s ease-in-out infinite; }
+.hero-layer .hero-route { animation: hero-march 1.6s linear infinite; }
+@keyframes hero-pulse { 0%, 100% { transform: scale(.75); opacity: .35; } 50% { transform: scale(1.15); opacity: .12; } }
+@keyframes hero-march { to { stroke-dashoffset: var(--dash, -0.96); } }
+@media (prefers-reduced-motion: reduce) { .hero-layer .hero-halo, .hero-layer .hero-route { animation: none; } }

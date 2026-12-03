@@ -6,7 +6,7 @@
 import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, RACE_RELATIONS, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
-  madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
+  hexNeighbors, madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
   EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import {
@@ -401,6 +401,70 @@ export function route(from: number, to: number): Route {
   routeCache.set(key, res);
   return res;
 }
+// ---------- how heroes travel over the land ----------
+/**
+ * Cost of one step off the roads by terrain (a road or a city costs ROAD_STEP whatever the land under it).
+ * Heroes keep to the roads and leave them only for a real shortcut; off the roads they take easy land and go round
+ * water, mountains, swamps and thickets. Terrains not listed (sky, storm, lakes, floating rocks, falls, terra incognita) can't be walked:
+ * only roads and air lanes lead there.
+ */
+export const TRAVEL_COST: Record<string, number> = {
+  HEATH: 1, FIELDS: 1, SUBURB: 0.9, CLEARING: 1.2, PUMICE: 1.5, QUARRY: 1.6, JUNKYARD: 1.6, MOORING: 1.5,
+  FOREST: 2, MIST: 2, HILLS: 2.6, WRECKS: 2.6, DARK_FOREST: 3.6, SWAMP: 4.5, RIVER: 6, CLIFF: 9, MOUNTAINS: 10,
+};
+export const ROAD_STEP = 0.4;
+const travelCache = new WeakMap<WorldState, Map<string, [number, number][] | null>>();
+/** Cost of stepping into a cell for a walking hero (Infinity where they can't go). */
+export function travelStep(x: number, y: number, w = current): number {
+  if (roadCellSet(w).has(cellIndex(x, y)) || PLACES.some((p) => p.x === x && p.y === y)) return ROAD_STEP;
+  return TRAVEL_COST[terrainAt(x, y, w)] ?? Infinity;
+}
+/** The easiest way between two cells for a hero (A* over travelStep), start and end included; null if there is none. */
+export function travelCells(from: [number, number], to: [number, number], w = current): [number, number][] | null {
+  let cache = travelCache.get(w);
+  if (!cache) travelCache.set(w, (cache = new Map()));
+  const key = `${from[0]},${from[1]}>${to[0]},${to[1]}`;
+  if (cache.has(key)) return cache.get(key)!;
+  const [sx, sy] = from, [gx, gy] = to, start = cellIndex(sx, sy), goal = cellIndex(gx, gy);
+  const g = new Map<number, number>([[start, 0]]), prev = new Map<number, number>();
+  const heap: [number, number][] = [[hexDist(sx, sy, gx, gy) * ROAD_STEP, start]];
+  const push = (e: [number, number]) => { heap.push(e); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  let found = start === goal;
+  while (heap.length && !found) {
+    const [, k] = pop();
+    if (k === goal) { found = true; break; }
+    const x = k % MAP_W, y = Math.floor(k / MAP_W), d = g.get(k)!;
+    for (const [nx, ny] of hexNeighbors(x, y)) {
+      const c = travelStep(nx, ny, w);
+      if (c === Infinity) continue;
+      const nk = cellIndex(nx, ny), nd = d + c;
+      if (nd < (g.get(nk) ?? Infinity)) { g.set(nk, nd); prev.set(nk, k); push([nd + hexDist(nx, ny, gx, gy) * ROAD_STEP, nk]); }
+    }
+  }
+  let res: [number, number][] | null = null;
+  if (found) {
+    res = [];
+    for (let k: number | undefined = goal; k !== undefined; k = k === start ? undefined : prev.get(k)) res.unshift([k % MAP_W, Math.floor(k / MAP_W)]);
+  }
+  cache.set(key, res);
+  return res;
+}
+/** The way a hero goes from one city to another: mostly along the roads, off them where it is much easier (falls back to the roads). */
+export function heroRoute(from: number, to: number, w = current): Route {
+  const cells = travelCells([PLACES[from].x, PLACES[from].y], [PLACES[to].x, PLACES[to].y], w);
+  if (!cells) return route(from, to);
+  // the cities passed on the way, in order (the engine's guild fast transport counts legs between them)
+  const places = cells.map(([x, y]) => PLACES.findIndex((p) => p.x === x && p.y === y)).filter((i) => i >= 0);
+  return { from, to, cells, places };
+}
+/** Off-road share of a hero's route (0..1): for tests and the map. */
+export function offRoadShare(r: Route, w = current): number {
+  const roads = roadCellSet(w);
+  const n = r.cells.filter(([x, y]) => !roads.has(cellIndex(x, y)) && !PLACES.some((p) => p.x === x && p.y === y)).length;
+  return n / Math.max(1, r.cells.length);
+}
+
 /** Average travel multipliers on a route: speed (transport) and battle chance (1 - safety), both 1.0 for an average road. */
 export function routeFactors(r: Route) {
   const base = cellSafety(-100, -100); // wild land
