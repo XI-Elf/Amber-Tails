@@ -2,7 +2,7 @@
 // (an expedition into an unknown hex, or a name and legend for a known one).
 import { useState } from "react";
 import { EXPEDITION_MAX_CELLS, EXPEDITION_REACH } from "../api/_lib/landscape";
-import { hexInfo, PLACES, setWorld, type WorldState } from "../api/_lib/world";
+import { hexInfo, hexLabel, PLACES, setWorld, type WorldState } from "../api/_lib/world";
 import { gameCall } from "./supabase";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -34,7 +34,7 @@ export default function HexPanel({ cell, ver, signedIn, onWorld }: {
   const rec = info.record;
   return (
     <div className="city hex">
-      <h3>{info.known ? info.name : "Неизведанная земля"} <span className="muted small">гекс {info.x}:{info.y}</span></h3>
+      <h3>{info.known ? hexLabel(info) : "Неизведанная земля"} <span className="muted small">{info.name ? `гекс ${info.x}:${info.y}` : "без имени"}</span></h3>
       <p className="small">{info.desc}</p>
       {info.known ? (
         <table className="attrs"><tbody>
@@ -72,7 +72,7 @@ export default function HexPanel({ cell, ver, signedIn, onWorld }: {
           <summary className="small">Дать этой земле имя и легенду</summary>
           <form className="form" onSubmit={(e) => { e.preventDefault(); ticket("HEX_LEGEND"); }}>
             <p className="small muted">Можно писать по мотивам заданий героя или наперекор им. Если Книга Судеб примет заявку, имя появится на земле, а легенда в её сведениях и в летописи мира.</p>
-            <label>Новое имя (необязательно)<input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={info.name} /></label>
+            <label>Новое имя (необязательно)<input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={info.name || "у этой земли пока нет имени"} /></label>
             <label>Легенда<textarea minLength={20} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></label>
             <button className="primary" disabled={busy}>Внести в Книгу Судеб</button>
           </form>

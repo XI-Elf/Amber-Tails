@@ -7,7 +7,7 @@ import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
-  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexName, nearestKnown, TERRAIN_DESC,
+  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import {
   applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, renamedPlace, socialImpacts, stepRaces, taxBorder,
@@ -553,7 +553,7 @@ export function isKnown(i: number, w = current): boolean {
   return knownCache.set.has(i);
 }
 /** peoples that build junk yards around their homes; a city gets them when they make up at least 40% of it */
-const JUNK_RACES = new Set(["GOBLIN", "ORC", "MYCO"]);
+const JUNK_RACES = new Set(["GOBLIN", "ORC"]);
 const junkCity = (id: number) => Object.entries(placeRaces(id)).reduce((s, [r, v]) => s + (JUNK_RACES.has(r) ? v : 0), 0) >= 0.4;
 function developers(w: WorldState): Developer[] {
   return PLACES.map((p) => {
@@ -629,6 +629,38 @@ export function migrateCities(w: WorldState) {
   if (Array.isArray(ww.tokens)) ww.tokens = ww.tokens.map(moveToken).filter((k: string | null) => k !== null);
   else if (ww.tokens && typeof ww.tokens === "object")
     ww.tokens = Object.fromEntries(Object.entries(ww.tokens).map(([k, v]) => [moveToken(k), v]).filter(([k]) => k !== null));
+  // city laws of the Book of Fates (cities.ts): kept for the cities that kept their name and the Masters who stay
+  const keptRec = <T,>(rec: Record<number, T> | undefined) => {
+    if (!rec) return rec;
+    const out: Record<number, T> = {};
+    for (const [k, v] of Object.entries(rec)) if (kept(Number(k)) >= 0) out[kept(Number(k))] = v;
+    return out;
+  };
+  const personRec = <T,>(rec: Record<number, T> | undefined) => {
+    if (!rec) return rec;
+    const out: Record<number, T> = {};
+    for (const [k, v] of Object.entries(rec)) { const id = OLD_PERSON_TO_NEW[Number(k)]; if (id !== undefined && id >= 0) out[id] = v; }
+    return out;
+  };
+  w.placeNames = keptRec(w.placeNames);
+  w.descriptions = keptRec(w.descriptions);
+  w.taxBorder = keptRec(w.taxBorder);
+  if (w.oldNames) w.oldNames = Object.fromEntries(Object.entries(w.oldNames).map(([n, o]) => [n, to(o) ?? 0]));
+  // peoples start from the new founding mix (the old cities had one people each); official people is the largest again
+  delete w.races; delete w.placeRace;
+  const personPlace: Record<number, number> = {};
+  for (const [k, v] of Object.entries(w.personPlace ?? {})) { const id = OLD_PERSON_TO_NEW[Number(k)], pl = to(v); if (id >= 0 && pl !== undefined && pl !== PERSONS[id]?.place) personPlace[id] = pl; }
+  if (w.personPlace) w.personPlace = personPlace;
+  w.personMovedAt = personRec(w.personMovedAt);
+  w.buildings = personRec(w.buildings);
+  if (w.social) w.social = w.social.map((t) => ({ ...t, a: OLD_PERSON_TO_NEW[t.a] ?? -1, b: OLD_PERSON_TO_NEW[t.b] ?? -1 })).filter((t) => t.a >= 0 && t.b >= 0 && t.a !== t.b);
+  if (w.exchanges) w.exchanges = w.exchanges.filter((e) => kept(e.a) >= 0 && (e.b === null || kept(e.b) >= 0)).map((e) => ({ ...e, a: kept(e.a), b: e.b === null ? null : kept(e.b) }));
+  for (const b of w.bills ?? []) {
+    const d = b.data;
+    if (!d) continue;
+    if (d.place2 !== undefined) d.place2 = to(d.place2) ?? 0;
+    for (const k of ["person", "person2"] as const) if (d[k] !== undefined) d[k] = OLD_PERSON_TO_NEW[d[k]!] ?? -1;
+  }
   for (const p of PLACES) {
     w.size[p.id] ??= p.size; w.goods[p.id] ??= Math.round(C.PLACE_GOODS_TO_LEVEL / 2); w.placePower[p.id] ??= 0;
     for (const q of p.persons) w.personPower[q] ??= 0;
@@ -751,6 +783,13 @@ export interface HexInfo {
   /** a Master's building on this hex */
   building?: { name: string; person: number; personName: string; place: number };
 }
+/** Title of a hex in a sentence: its name, or terrain and coordinates while nobody has named it (The Tale style). */
+export function hexRef(cell: number, w = current): string {
+  const x = cell % MAP_W, y = Math.floor(cell / MAP_W);
+  return `«${w.cells?.[cell]?.name ?? PLACES.find((p) => p.x === x && p.y === y)?.name ?? hexTitle(x, y, TERRAIN_NAMES[baseTerrain(x, y)] ?? "")}»`;
+}
+/** Title of a hex for players: its name if it has one, otherwise terrain and coordinates (The Tale style). */
+export const hexLabel = (info: { name: string; terrainName: string; x: number; y: number }) => info.name || hexTitle(info.x, info.y, info.terrainName);
 /** Everything the world knows about one hex. */
 export function hexInfo(x: number, y: number, w = current): HexInfo {
   const index = cellIndex(x, y), known = isKnown(index, w), t = terrainAt(x, y, w), base = baseTerrain(x, y);
@@ -758,7 +797,7 @@ export function hexInfo(x: number, y: number, w = current): HexInfo {
   const city = PLACES.find((p) => p.x === x && p.y === y)?.id;
   const near = known ? null : nearestKnown(x, y, (i) => isKnown(i, w));
   const info: HexInfo = {
-    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : hexName(x, y)), terrain: t,
+    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : ""), terrain: t,
     terrainName: TERRAIN_NAMES[t] ?? t, desc: TERRAIN_DESC[t] ?? "", wild: base, wildName: TERRAIN_NAMES[base] ?? base,
     development: known ? (w.land?.[index] ?? 0) : 0, roads: [], safety: 0, transport: 0, city, frontier: !!near && near.dist === 1,
     reach: near?.dist, record,
@@ -803,16 +842,18 @@ export function sendExpedition(w: WorldState, from: number, cell: number, billId
   target.legend = legend; target.author = author; target.legendAt = now;
   if (w === current) invalidate();
   const found = REGIONS.find((r) => isKnown(regionCell(r), w) && hexDist(x, y, ...cellAt(r.x, r.y)) <= 2);
-  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли «${hexName(x, y)}»${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
+  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли ${hexRef(cell, w)}${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
   return opened;
 }
 /** An accepted legend: the hex gets a players' name and story. */
 export function setHexLegend(w: WorldState, cell: number, name: string | undefined, legend: string, author: string, now = w.updatedAt): boolean {
   if (!isKnown(cell, w)) return false;
   const rec = ((w.cells ??= {})[cell] ??= {});
-  const old = rec.name ?? hexName(cell % MAP_W, Math.floor(cell / MAP_W));
+  const old = hexRef(cell, w), wasNamed = !!rec.name;
   if (name) rec.name = name;
   rec.legend = legend; rec.author = author; rec.legendAt = now;
-  worldEvent(w, now, name && name !== old ? `Книга Судеб: земля «${old}» отныне зовётся «${name}». ${legend}` : `Книга Судеб: легенда о земле «${old}». ${legend}`);
+  worldEvent(w, now, name && `«${name}»` !== old
+    ? (wasNamed ? `Книга Судеб: земля ${old} отныне зовётся «${name}». ${legend}` : `Книга Судеб: безымянная земля ${old} получила имя «${name}». ${legend}`)
+    : `Книга Судеб: легенда о земле ${old}. ${legend}`);
   return true;
 }
