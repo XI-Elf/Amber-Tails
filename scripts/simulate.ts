@@ -6,10 +6,11 @@ const days = Number(process.argv[2] || 7);
 const heroes = Number(process.argv[3] || 3);
 const TICKS_PER_DAY = (24 * 3600) / TICK_SEC;
 const races = ["HUMAN", "ELF", "ORC", "GOBLIN", "DWARF"];
+const archetypes = ["PHYSICAL", "NEUTRAL", "MAGICAL"];
 
 for (let n = 0; n < heroes; n++) {
   const t0 = Date.UTC(2026, 0, 1);
-  const h: HeroState = newHero(`Герой${n + 1}`, n % 2 ? "f" : "m", t0, races[n % races.length]);
+  const h: HeroState = newHero(`Герой${n + 1}`, n % 2 ? "f" : "m", t0, races[n % races.length], archetypes[n % archetypes.length]);
   const fights = { n: 0 };
   let prevMode = h.mode;
   const spent: Record<string, number> = {};
