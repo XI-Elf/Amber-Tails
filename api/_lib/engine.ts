@@ -82,7 +82,10 @@ export const RELIGIONS: Record<string, [string, number, number, number]> = {
   PRAY: ["молитва", 1, 1, 1], SACRIFICE: ["жертвоприношение", 2, 2, 2], INCENSE: ["благовония", 4, 4, 4],
   SYMBOLS: ["символы", 3, 3, 3], MEDITATION: ["медитация", 2, 2, 2],
 };
-export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS" };
+export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS", HALFLING: "PRAY" };
+const RACE_RELIGION_OLD: Record<string, string> = { WINGED: "MEDITATION", MYCO: "SACRIFICE", ATTIC: "INCENSE", ABYSS: "MEDITATION", WRITTEN_OFF: "PRAY" };
+/** Races that briefly existed before the six standard ones; old heroes are moved to the closest people. */
+export const RETIRED_RACES: Record<string, string> = { WINGED: "ELF", MYCO: "GOBLIN", ATTIC: "HALFLING", ABYSS: "HALFLING", WRITTEN_OFF: "HUMAN" };
 /** heroes.relations.ITEMS_OF_EXPENDITURE: [id, title, priority, price_fraction] */
 export const SPENDINGS: [string, string, number, number][] = [
   ["INSTANT_HEAL", "лечение", 20, 0.3], ["BUYING_ARTIFACT", "покупка артефакта", 4, 3.0], ["SHARPENING_ARTIFACT", "заточка артефакта", 3, 2.0],
@@ -496,6 +499,10 @@ function moveToCitiesV2(h: any) {
 
 /** Bring older heroes to the current shape. */
 export function migrate(h: any): HeroState {
+  if (h.race && RETIRED_RACES[h.race]) {
+    const old = h.race; h.race = RETIRED_RACES[old];
+    if (h.prefs?.religion === RACE_RELIGION_OLD[old]) h.prefs.religion = RACE_RELIGION[h.race];
+  }
   h.chronicle ??= (h.diary || []).filter((e: DiaryEntry) => IMPORTANT_KINDS.has(e.kind) || /выполнено!/.test(e.text));
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   if (h.v === 1 || h.v === undefined) {

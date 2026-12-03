@@ -1,11 +1,11 @@
-import { RACE_INFO, raceTitle } from "../api/_lib/setting";
+import { RACE_GROUPS, RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ABILITIES, ARCHETYPE_LEVEL, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
-  heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
+  heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
 import Knowledge from "./Knowledge";
@@ -372,6 +372,40 @@ function Explain({ items, list }: { items: { id: string; label: string; extra?: 
   );
 }
 
+function RacePicker({ race, gender, onPick }: { race: string; gender: "m" | "f"; onPick: (id: string) => void }) {
+  const r = RACE_INFO[race] ?? RACE_INFO.HUMAN;
+  const rel = RELIGIONS[RACE_RELIGION[race] ?? "PRAY"]?.[0];
+  return (
+    <div className="race-picker">
+      <h3 className="pick-title">Раса</h3>
+      {RACE_GROUPS.map(([g, title]) => (
+        <div key={g} className="race-group">
+          <p className="muted small race-group-title">{title}</p>
+          <div className="race-grid">
+            {RACES.filter(([id]) => RACE_INFO[id]?.group === g).map(([id]) => (
+              <button type="button" key={id} className={"race-btn" + (race === id ? " on" : "")} onClick={() => onPick(id)} aria-pressed={race === id}>
+                <b>{raceTitle(id, gender)}</b>
+                <span className="small">{RACE_INFO[id].tagline}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="race-detail">
+        <h4>{raceTitle(race, gender)} <span className="muted small">· {r.many}</span></h4>
+        <p className="small">{r.desc}</p>
+        <dl className="small">
+          <dt>Облик</dt><dd>{r.look}</dd>
+          <dt>Уклад</dt><dd>{r.culture}</dd>
+          <dt>Родные края</dt><dd>{r.home}</dd>
+          <dt>Особенность</dt><dd>{r.quirk}</dd>
+          <dt>В игре</dt><dd>Обряд: {rel}. Дорога в города своего народа для героя чуть короче.</dd>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 const archetypeName = (h: HeroState) => HERO_ARCHETYPES.find((a) => a.id === h.archetype)?.name;
 const className = (h: HeroState) => HERO_CLASSES.find((c) => c.id === h.heroClass)?.name;
 
@@ -426,14 +460,16 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
           <button type="button" className={gender === "m" ? "on" : ""} onClick={() => setGender("m")}>Герой</button>
           <button type="button" className={gender === "f" ? "on" : ""} onClick={() => setGender("f")}>Героиня</button>
         </div>
-        <div className="seg wrap">
-          {RACES.map(([id, n]) => <button type="button" key={id} title={RACE_INFO[id]?.desc} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{raceTitle(id, gender)}</button>)}
+        <RacePicker race={race} gender={gender} onPick={setRace} />
+        <h3 className="pick-title">Архетип</h3>
+        <div className="race-grid">
+          {HERO_ARCHETYPES.map((a) => (
+            <button type="button" key={a.id} className={"race-btn" + (archetype === a.id ? " on" : "")} onClick={() => setArchetype(a.id)} aria-pressed={archetype === a.id}>
+              <b>{a.name}</b><span className="small">{a.desc}</span>
+            </button>
+          ))}
         </div>
-        <p className="muted small">{RACE_INFO[race]?.desc}</p>
-        <div className="seg wrap">
-          {HERO_ARCHETYPES.map((a) => <button type="button" key={a.id} title={a.desc} className={archetype === a.id ? "on" : ""} onClick={() => setArchetype(a.id)}>{a.name}</button>)}
-        </div>
-        <p className="muted small">{HERO_ARCHETYPES.find((a) => a.id === archetype)?.desc} На {CLASS_LEVEL}-м уровне откроется выбор класса.</p>
+        <p className="muted small">Архетип определяет стиль боя и какие способности герою предлагают чаще. Класс внутри архетипа герой выберет позже, на {CLASS_LEVEL}-м уровне.</p>
         {err && <p className="err">{err}</p>}
         <button className="primary">Отправить в мир</button>
       </form>
