@@ -1,5 +1,5 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
-import { CARDS, newHero, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact } from "../api/_lib/engine.js";
+import { CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact } from "../api/_lib/engine.js";
 import { SLOTS } from "../api/_lib/tale.js";
 import { PLACES } from "../api/_lib/world.js";
 const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
@@ -29,19 +29,24 @@ for (let n = 0; n < 300; n++) {
   check("GetArtifact keeps or improves every slot", !worse, JSON.stringify([before, h.equipment.map((a) => a?.power ?? 0)]));
 }
 
-// 2. Teleport on a HUNT quest does not reset progress and is not consumed
+// 2. Teleport finishes the current move of a quest chain; it is refused when the hero is not moving
 {
-  const h = grown(1, 0);
-  h.level = 5; h.mode = "travel";
-  h.quest = { type: "HUNT", title: "Охота", length: 3, progress: 2, reward: 10, huntMob: "x", huntLeft: 1 };
-  for (const eff of ["ShortTeleport", "LongTeleport"]) {
-    const n = h.cards.length;
-    const err = useCard(h, give(h, cardId(eff)), T);
-    check(`${eff} on hunt refused`, !!err && h.quest!.progress === 2 && h.cards.length === n + 1, String(err));
-    h.cards.pop(); h.cardMeta!.pop();
+  let tested = 0;
+  for (let n = 0; n < 50 && tested < 5; n++) {
+    const h = grown(1, 0);
+    h.level = 5;
+    if (!newQuest(h, T)) continue;
+    for (let i = 0; i < 5 && h.mode === "travel" && h.quest && h.quest.task?.k !== "move"; i++) step(h, T + i * 15000);
+    if (h.mode !== "travel" || h.quest?.task?.k !== "move") continue;
+    const task = h.quest!.task;
+    check("ShortTeleport to key point", useCard(h, give(h, cardId("ShortTeleport")), T) === null && !h.quest!.task
+      && (task.stop < 1 ? h.quest!.pos!.road?.[1] === task.to : h.quest!.pos!.at === task.to));
+    h.quest!.task = { k: "wait", type: "chatting", left: 3, prob: 0 };
+    const n0 = h.cards.length;
+    check("Teleport refused while not moving", !!useCard(h, give(h, cardId("LongTeleport")), T) && h.cards.length === n0 + 1);
+    tested++;
   }
-  h.quest = { type: "DELIVERY", title: "Доставка", length: 30, progress: 5, reward: 10, town: TOWN_A, choice: { habit: "honor", options: ["a", "b"], at: 15 } };
-  check("ShortTeleport to key point", useCard(h, give(h, cardId("ShortTeleport")), T) === null && h.quest!.progress === 15);
+  check("quests with a move to teleport", tested === 5, String(tested));
 }
 
 // 3. Every card either works or returns a reason; none throws; hand stays aligned
@@ -62,7 +67,7 @@ for (let n = 0; n < 40; n++) {
   h.mode = "travel"; h.quest = { type: "DELIVERY", title: "x", length: 10, progress: 1, reward: 1, town: TOWN_A };
   check("AddPoliticPower", useCard(h, give(h, cardId("AddPoliticPower")), T) === null && (h.quest!.powerBonus || 0) > 0);
   check("GiveStability", useCard(h, give(h, cardId("GiveStability")), T) === null && h.worldOutbox!.some((a) => a.kind === "stability"));
-  check("QuestForPlace", useCard(h, give(h, cardId("QuestForPlace")), T, `help:${TOWN_B}`) === null && h.quest!.town === TOWN_B && h.quest!.placeId === 1);
+  check("QuestForPlace", useCard(h, give(h, cardId("QuestForPlace")), T, `help:${TOWN_B}`) === null && h.quest!.target?.placeId === 1 && !!h.quest!.kb);
   check("AddClansPoints needs a clan", useCard(h, give(h, cardId("AddClansPoints")), T) !== null);
   check("CreateClan makes the hero its leader", useCard(h, give(h, cardId("CreateClan")), T, "ЯС:Янтарные Стражи") === null
     && !!h.clanId && h.worldOutbox!.some((a: any) => a.kind === "clan" && a.op === "create" && a.id === h.clanId));
