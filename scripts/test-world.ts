@@ -2,7 +2,9 @@
 import {
   addExplore, applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
   removeRoad, roadCells, route, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
+  CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, RACE_RELATIONS, worldSummary,
 } from "../api/_lib/world.js";
+import { migrate, newHero } from "../api/_lib/engine.js";
 import { politicsRequest } from "../api/_lib/politics.js";
 import { AREA_KINDS, placeLabels, regionCells } from "../src/mapLabels.js";
 import { baseTerrain, cellIndex, hexDist, hexNeighbors, MADE_TERRAINS, stepHex } from "../api/_lib/landscape.js";
@@ -67,12 +69,12 @@ check("abandoned land slowly goes wild", made(shrunk) < made(w2), `${made(w2)} -
 const w3: WorldState = JSON.parse(JSON.stringify(old));
 setWorld(w3);
 const k0 = knownCount(w3);
-for (let i = 0; i < 400; i++) applyWorldAction(w3, { kind: "power", placeId: 4, amount: 300 }, w3.updatedAt);
+for (let i = 0; i < 400; i++) applyWorldAction(w3, { kind: "power", placeId: 5, amount: 300 }, w3.updatedAt);
 setWorld(w3);
 check("quests open new land", knownCount(w3) > k0 + 5, `${k0} -> ${knownCount(w3)}`);
 check("new cells border the known world", (w3.known ?? []).every((i) => hexNeighbors(i % MAP_W, Math.floor(i / MAP_W)).some(([x, y]) => isKnown(cellIndex(x, y), w3))));
-check("west city explores to the west", (w3.known ?? []).every((i) => i % MAP_W < KNOWN0[0] + 3 || Math.floor(i / MAP_W) < KNOWN0[1]), JSON.stringify(w3.known?.slice(0, 5)));
-for (let i = 0; i < 3000; i++) addExplore(w3, 9, 5);
+check("south-west city explores to the south-west", (w3.known ?? []).every((i) => i % MAP_W < KNOWN0[0] + 3 || Math.floor(i / MAP_W) >= KNOWN0[3] - 1), JSON.stringify(w3.known?.slice(0, 5)));
+for (let i = 0; i < 3000; i++) addExplore(w3, 3, 5);
 setWorld(w3);
 check("discoveries make it into the chronicle", (w3.events ?? []).some((e) => e.text.includes("открыли новые земли")), JSON.stringify(w3.events?.slice(-2)));
 check("discovered regions get labels", knownRegions().length > knownRegions(old).length);
@@ -81,16 +83,16 @@ check("discovered regions get labels", knownRegions().length > knownRegions(old)
 const w4: WorldState = JSON.parse(JSON.stringify(old));
 setWorld(w4);
 const n4 = currentRoads().length;
-check("plan a new road", planRoad(2, 4) !== null);
-check("build a new road", buildRoad(w4, 2, 4) && currentRoads().length === n4 + 1);
-check("new road is used for routes", route(2, 4).places.length === 2);
-check("rebuild keeps the count", buildRoad(w4, 2, 4) && currentRoads().length === n4 + 1);
+check("plan a new road", planRoad(2, 3) !== null);
+check("build a new road", buildRoad(w4, 2, 3) && currentRoads().length === n4 + 1);
+check("new road is used for routes", route(2, 3).places.length === 2);
+check("rebuild keeps the count", buildRoad(w4, 2, 3) && currentRoads().length === n4 + 1);
 const leaf = PLACES.find((p) => currentRoads().filter((r) => r.a === p.id || r.b === p.id).length === 1);
 if (leaf) {
   const r = currentRoads().find((x) => x.a === leaf.id || x.b === leaf.id)!;
   check("can't cut a city off", !removeRoad(w4, r.a, r.b));
 }
-check("remove the new road", removeRoad(w4, 2, 4) && currentRoads().length === n4);
+check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n4);
 
 // every hex has its own information
 {
@@ -122,14 +124,14 @@ check("remove the new road", removeRoad(w4, 2, 4) && currentRoads().length === n
     for (const a of r.actions ?? []) applyWorldAction(w6, a as any, now);
     return r;
   };
-  const target = cellIndex(KNOWN0[0] - 3, KNOWN0[1] + 12), far = cellIndex(0, 0), knownCell = cellIndex(PLACES[4].x + 1, PLACES[4].y);
-  check("expedition needs a purpose", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 4, value: target, text: "туда" }).error);
-  check("expedition can't go too far", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 4, value: far, text: "Посмотреть, что лежит на самом краю света." }).error);
-  check("expedition can't go to known land", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 4, value: knownCell, text: "Посмотреть, что лежит на самом краю света." }).error);
-  check("expedition ticket accepted", !ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 4, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
-  check("one ticket per hex", !!ask("b", { op: "bill_create", type: "EXPEDITION", placeId: 8, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
-  check("legend ticket accepted", !ask("b", { op: "bill_create", type: "HEX_LEGEND", placeId: 4, value: knownCell, name: "Поляна Первой Ссоры",
-    text: "Здесь два туманника спорили, чей туман гуще, и спорят до сих пор." }).error);
+  const target = cellIndex(KNOWN0[0] - 3, KNOWN0[1] + 12), far = cellIndex(0, 0), knownCell = cellIndex(PLACES[2].x + 1, PLACES[2].y);
+  check("expedition needs a purpose", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 2, value: target, text: "туда" }).error);
+  check("expedition can't go too far", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 2, value: far, text: "Посмотреть, что лежит на самом краю света." }).error);
+  check("expedition can't go to known land", !!ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 2, value: knownCell, text: "Посмотреть, что лежит на самом краю света." }).error);
+  check("expedition ticket accepted", !ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 2, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
+  check("one ticket per hex", !!ask("b", { op: "bill_create", type: "EXPEDITION", placeId: 5, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
+  check("legend ticket accepted", !ask("b", { op: "bill_create", type: "HEX_LEGEND", placeId: 2, value: knownCell, name: "Поляна Первой Ссоры",
+    text: "Здесь два эльфа спорили, чей туман гуще, и спорят до сих пор." }).error);
   const bills = (w6 as any).bills as any[];
   for (const b of bills) for (const k of ["c", "d", "e"]) ask(k, { op: "bill_vote", billId: b.id, vote: 1 });
   const k0 = knownCount(w6);
@@ -151,6 +153,74 @@ check("remove the new road", removeRoad(w4, 2, 4) && currentRoads().length === n
   check("every known area gets a label", labels.length === regs.filter((r) => AREA_KINDS.has(r.kind)).length, String(labels.length));
   check("labels on the start map fit at a readable size", labels.every((l) => l.size >= 0.6), JSON.stringify(labels.map((l) => [l.name, l.size.toFixed(2)])));
   check("a region's cells are known cells", [...owner].every((o, i) => o < 0 || isKnown(i, w7)));
+}
+
+// cities v2: one city per region, mixed peoples that get along; old rows and heroes are moved over
+{
+  check("eight cities", PLACES.length === 8);
+  check("city ids are positions", PLACES.every((p, i) => p.id === i));
+  for (const p of PLACES) {
+    const rs = Object.keys(p.races);
+    check(`${p.name}: several peoples`, rs.length >= 3, rs.join());
+    check(`${p.name}: shares sum to 1`, Math.abs(Object.values(p.races).reduce((a, b) => a + b, 0) - 1) < 1e-6);
+    check(`${p.name}: race is the largest people`, rs.every((r) => p.races[r] <= p.races[p.race]));
+    check(`${p.name}: peoples get along`, rs.every((a) => rs.every((b) => a === b || RACE_RELATIONS[a][b] >= 0)));
+    const masters = new Set(p.persons.map((i) => PERSONS[i].race));
+    check(`${p.name}: Masters of several peoples`, masters.size >= 2);
+    check(`${p.name}: Masters live there`, p.persons.every((i) => PERSONS[i].place === p.id));
+    check(`${p.name}: Masters are of its peoples`, [...masters].every((r) => p.races[r] > 0));
+  }
+  check("every Master belongs to a city", PERSONS.every((q, i) => q.id === i && PLACES[q.place].persons.includes(i)));
+  check("every old city has a new one", OLD_PLACE_TO_NEW.length === 16 && OLD_PLACE_TO_NEW.every((n) => PLACES[n]));
+  check("old names still resolve", placeByName("Флюгерня")?.id === OLD_PLACE_TO_NEW[6] && placeByName("Смолград")?.id === 0);
+  // a world row saved with the 16 old cities
+  const v1: any = { v: 1, personPower: {}, placePower: {}, size: {}, goods: {}, effects: [], modifier: {}, updatedAt: Date.UTC(2026, 10, 30) };
+  for (let o = 0; o < 16; o++) { v1.size[o] = 2 + (o % 5); v1.goods[o] = 100 * o; v1.placePower[o] = 10; v1.modifier[o] = null; }
+  for (let i = 0; i < OLD_PERSON_TO_NEW.length; i++) v1.personPower[i] = i;
+  v1.modifier[11] = "OUTLAWS";
+  v1.effects = [{ place: 13, attr: "STABILITY", value: 0.1, until: v1.updatedAt + HOUR, name: "x" }];
+  v1.roads = [{ a: 10, b: 15, path: "rr" }];
+  v1.cells = { 5: { by: 12, at: 1 } };
+  v1.emissaries = [{ id: 1, clan: "c1", name: "E", gender: "m", race: "ORC", place: 10, createdAt: 0, health: 1, maxHealth: 1, power: 0, abilities: {}, events: [] }];
+  v1.bills = [{ id: 2, type: "ROAD_CREATE", place: 4, value: "12", author: "a", authorName: "A", createdAt: 0, endsAt: 1, votes: {}, state: "voting" }];
+  v1.protector = { 11: "c1", 10: "c2" };
+  v1.tokens = { "c1:11:FEST": 1, "c2:10:FEST": 1, "c1::X": 1 };
+  setWorld(v1);
+  check("protectorates move, gone towns dropped", JSON.stringify(v1.protector) === JSON.stringify({ [OLD_PLACE_TO_NEW[11]]: "c1" }));
+  check("tokens move", JSON.stringify(Object.keys(v1.tokens).sort()) === JSON.stringify(["c1::X", `c1:${OLD_PLACE_TO_NEW[11]}:FEST`].sort()));
+  check("old row is moved to the new layout", v1.cities === CITY_LAYOUT);
+  check("sizes only for new cities", Object.keys(v1.size).length === PLACES.length && PLACES.every((p) => v1.size[p.id] >= 1));
+  check("merged city takes the largest size", v1.size[OLD_PLACE_TO_NEW[13]] === Math.max(...[...Array(16).keys()].filter((o) => OLD_PLACE_TO_NEW[o] === OLD_PLACE_TO_NEW[13]).map((o) => 2 + (o % 5))));
+  check("power of merged cities adds up", v1.placePower[0] === 30);
+  check("kept city keeps its specialization", v1.modifier[OLD_PLACE_TO_NEW[11]] === "OUTLAWS");
+  check("Masters who stay keep power", PERSONS.every((q) => v1.personPower[q.id] === OLD_PERSON_TO_NEW.indexOf(q.id)));
+  check("effects move", v1.effects[0].place === OLD_PLACE_TO_NEW[13]);
+  check("cell discoverer moves", v1.cells[5].by === OLD_PLACE_TO_NEW[12]);
+  check("roads are laid anew", v1.roads.every((r: any) => PLACES[r.a] && PLACES[r.b]) && v1.roads.length >= PLACES.length - 1);
+  check("emissaries move", v1.emissaries[0].place === OLD_PLACE_TO_NEW[10]);
+  check("bills move", v1.bills[0].place === OLD_PLACE_TO_NEW[4] && v1.bills[0].value === String(OLD_PLACE_TO_NEW[12]));
+  check("chronicle tells about it", v1.events.some((e: any) => e.text.includes("несколько народов")));
+  check("summary works after the move", worldSummary().length === PLACES.length);
+  const sizes = JSON.stringify(v1.size);
+  setWorld(v1);
+  check("moving is done once", JSON.stringify(v1.size) === sizes);
+  // a hero saved with old ids
+  const h: any = newHero("Старожил", "m", 0, "ELF");
+  delete h.cities;
+  h.placeId = 15; h.town = "Последняя Капля"; h.prefs.place = "Тенистая Сень";
+  h.quest = { type: "HELP", title: "t", length: 10, progress: 1, reward: 1, placeId: 13, town: "Светлячья Поляна", personId: 37, target: { placeId: 13, personId: 37, town: "Светлячья Поляна", action: "help" } };
+  h.worldOutbox = [{ kind: "power", placeId: 14, amount: 1 }];
+  h.mode = "travel"; h.modeTicks = 5; h.prefs.friend = 5; h.prefs.enemy = 1; h.interfered = { 37: 1 };
+  migrate(h);
+  check("hero moves to the merged city", h.placeId === OLD_PLACE_TO_NEW[15] && h.town === PLACES[h.placeId].name);
+  check("home town moves", h.prefs.place === PLACES[OLD_PLACE_TO_NEW[4]].name);
+  check("old quest is dropped, hero walks back", h.quest === null && h.mode !== "travel");
+  check("friend Master moves or is dropped", h.prefs.friend === (OLD_PERSON_TO_NEW[5] >= 0 ? OLD_PERSON_TO_NEW[5] : null));
+  check("enemy Master moves or is dropped", h.prefs.enemy === (OLD_PERSON_TO_NEW[1] >= 0 ? OLD_PERSON_TO_NEW[1] : null));
+  check("interfered Masters forgotten", h.interfered === undefined);
+  check("old outbox dropped", h.worldOutbox === undefined && h.cities === CITY_LAYOUT);
+  const placeId = h.placeId; migrate(h);
+  check("hero is moved once", h.placeId === placeId);
 }
 
 console.log(`world: ${passed} passed, ${failed} failed`);
