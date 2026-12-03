@@ -11,6 +11,8 @@ import {
 import Knowledge from "./Knowledge";
 import Collection from "./Collection";
 import World from "./World";
+import { PLACES } from "../api/_lib/world";
+const placeName = (id: number) => PLACES[id]?.name ?? "город";
 import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
@@ -302,7 +304,7 @@ function raceName(h: HeroState) {
   return raceTitle(h.race, h.gender);
 }
 
-function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: 0 | 1) => void }) {
+function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: string) => void }) {
   if (h.mode === "fight" && h.monster) {
     return (
       <div className="activity">
@@ -312,15 +314,26 @@ function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: 0 | 1) => void 
     );
   }
   if (h.mode === "travel" && h.quest) {
+    const q = h.quest, task = q.task;
+    const line = q.stack ?? [];
+    const doing = !task ? "" : task.k === "move" ? (task.stop < 1 ? `дорога на ${placeName(task.to)}` : `путь: ${placeName(task.to)}`)
+      : task.k === "near" ? `бродит в окрестностях: ${placeName(task.place)}` : "проводит время в городе";
     return (
       <div className="activity">
-        <p>Задание: <b>{h.quest.title}</b></p>
-        <Bar label="Путь" value={h.quest.progress} max={h.quest.length} kind="exp" />
-        {h.quest.choice && h.quest.choice.picked === undefined && (
+        <p>Задание: <b>{q.title}</b></p>
+        {line.length > 1 && (
+          <ol className="quest-line small">
+            {line.slice(1).map((s) => <li key={s.uid}>{s.title}</li>)}
+          </ol>
+        )}
+        <Bar label="Задание" value={Math.round((q.percent ?? 0) * 100)} max={100} kind="exp" />
+        {task?.k === "move" && <Bar label={doing} value={q.progress} max={q.length} kind="exp" />}
+        {task && task.k !== "move" && <p className="muted small">{h.name} {doing}.</p>}
+        {q.choice && (
           <div className="choices">
-            <p className="muted small">Впереди выбор. Подскажите герою (влияет на черты характера):</p>
-            {h.quest.choice.options.map((o, i) => (
-              <button key={o} className={h.quest!.choice!.vote === i ? "on" : ""} onClick={() => onChoose(i as 0 | 1)}>{o}</button>
+            <p className="muted small">Впереди выбор: {h.name} собирается {q.choice.current}.{q.choice.alts.length ? " Подсказать иное (повлияет на черты характера):" : ""}</p>
+            {q.choice.alts.map((o) => (
+              <button key={o.uid} onClick={() => onChoose(o.uid)}>{o.text}</button>
             ))}
           </div>
         )}

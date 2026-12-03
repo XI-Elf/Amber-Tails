@@ -415,3 +415,4 @@ main { min-width:0; }
 .map-zoom-ctl button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 600px) { .map-zoom-ctl { top: 6px; right: 6px; } .map-zoom-ctl button { width: 30px; height: 30px; font-size: 18px; } }
 .effect.r1 { color: var(--teal); } .effect.r2 { color: var(--rust); }
+.quest-line { margin: 0.2em 0 0.4em 1.2em; padding: 0; color: var(--muted, #888); }
