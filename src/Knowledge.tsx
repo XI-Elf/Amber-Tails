@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Lore from "./Lore";
 import { Chapter, Icon } from "./ui/Ornament";
+import { ABILITIES } from "../api/_lib/tale";
+import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
 
 type Kind = "mobs" | "artifacts" | "companions" | "abilities" | "cards";
 const SECTIONS: { id: Kind; label: string; hint: string }[] = [
@@ -30,8 +32,32 @@ export default function Knowledge() {
           ))}
         </nav>
         <p className="knowledge-hint">{current.hint}</p>
+        {section === "abilities" && <Paths />}
         <Lore key={section} kind={section} />
       </section>
+    </div>
+  );
+}
+
+/** Archetypes (level 3) and classes (level 13) */
+function Paths() {
+  return (
+    <div className="paths">
+      <h3>Архетипы и классы</h3>
+      <p className="muted small">
+        Архетип выбирают при создании героя, на {CLASS_LEVEL}-м уровне — класс внутри архетипа.
+        Какие классы предложат, зависит от уже собранных способностей. Если Янтарный дух не подскажет за сутки, герой решит сам.
+      </p>
+      {HERO_ARCHETYPES.map((a) => (
+        <div key={a.id}>
+          <p><b>{a.name}</b> — {a.desc}</p>
+          <ul className="small">
+            {HERO_CLASSES.filter((c) => c.archetype === a.id).map((c) => (
+              <li key={c.id}><b>{c.name}</b> ({perkLabel(c)}): {c.desc} <span className="muted">Подходят способности: {c.keys.map((k) => ABILITIES[k]?.name ?? k).join(", ")}.</span></li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

@@ -131,7 +131,7 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   check("expedition ticket accepted", !ask("a", { op: "bill_create", type: "EXPEDITION", placeId: 2, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
   check("one ticket per hex", !!ask("b", { op: "bill_create", type: "EXPEDITION", placeId: 5, value: target, text: "Говорят, за Чащей растут шипы, которые цветут долгами. Проверим." }).error);
   check("legend ticket accepted", !ask("b", { op: "bill_create", type: "HEX_LEGEND", placeId: 2, value: knownCell, name: "Поляна Первой Ссоры",
-    text: "Здесь два туманника спорили, чей туман гуще, и спорят до сих пор." }).error);
+    text: "Здесь два эльфа спорили, чей туман гуще, и спорят до сих пор." }).error);
   const bills = (w6 as any).bills as any[];
   for (const b of bills) for (const k of ["c", "d", "e"]) ask(k, { op: "bill_vote", billId: b.id, vote: 1 });
   const k0 = knownCount(w6);

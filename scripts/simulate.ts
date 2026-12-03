@@ -32,7 +32,7 @@ for (let n = 0; n < heroes; n++) {
     }
     rows.push(`  день ${d}: ур. ${h.level}, золото ${h.gold}, заработано ${h.stats.goldEarned}, потрачено ${spent.total || 0}, боёв ${fights.n}, смертей ${h.stats.deaths}, заданий ${h.stats.quests}, сила снаряжения ${gearPower(h)}`);
   }
-  console.log(`${h.name} (${h.race}, ${h.archetype})`);
+  console.log(`${h.name} (${h.race}, ${h.archetype || "без архетипа"}, ${h.heroClass || "без класса"})`);
   console.log(rows.join("\n"));
   const hs = (h as any).stats.spent;
   if (hs) console.log("  траты:", JSON.stringify(hs));
