@@ -6,7 +6,7 @@ import { newHero, step, TICK_SEC, type HeroState } from "../api/_lib/engine.js";
 const end = Date.now();
 const hours = 30;
 let t = end - hours * 3600 * 1000;
-const h: HeroState = newHero("Мирра", "f", t, "ELF", "MAGICAL");
+const h: HeroState = newHero("Мирра", "f", t, "ELF");
 let best: HeroState | null = null;
 while (t < end) {
   t += TICK_SEC * 1000;
