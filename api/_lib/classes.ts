@@ -19,18 +19,18 @@ export interface HeroArchetype {
 
 export const HERO_ARCHETYPES: HeroArchetype[] = [
   {
-    id: "PHYSICAL", name: "Воин", phys: 0.75,
-    desc: "Дерётся оружием и кулаками: сильные удары, крепкое здоровье, броня потяжелее.",
+    id: "PHYSICAL", name: "Рубака", phys: 0.75,
+    desc: "Полагается на физическую силу: бьёт оружием и кулаками, крепок здоровьем и носит броню потяжелее.",
     pool: ["STRONG_HIT", "INSANE_STRIKE", "RUN_UP_PUSH", "BERSERK", "THICK", "STRONG", "CRITICAL_HIT", "MAGIC_MUSHROOM", "COMRADE", "COHERENCE", "THOUGHTFUL", "WALKER"],
   },
   {
-    id: "MAGICAL", name: "Маг", phys: 0.25,
-    desc: "Полагается на чары: огонь, яд, холод и лечение прямо посреди боя.",
+    id: "MAGICAL", name: "Кудесник", phys: 0.25,
+    desc: "Полагается на магическую силу: огонь, яд, холод и лечение прямо посреди боя.",
     pool: ["FIREBALL", "POISON_CLOUD", "FREEZING", "VAMPIRE_STRIKE", "REGENERATION", "MAGIC_MUSHROOM", "GIFTED", "OPEN_MINDED", "WITCHCRAFT", "SACREDNESS", "MAGE_MECHANICS", "HEALING"],
   },
   {
-    id: "NEUTRAL", name: "Ловкач", phys: 0.5,
-    desc: "Берёт хитростью и проворством: уклоняется, бьёт первым, выгодно торгуется и договаривается.",
+    id: "NEUTRAL", name: "Словоблуд", phys: 0.5,
+    desc: "Полагается на силу слова: заговаривает врагу зубы, уговаривает заказчиков платить больше и выторговывает лучшую цену.",
     pool: ["SIDESTEP", "NINJA", "FAST", "SPEEDUP", "CRITICAL_HIT", "HUCKSTER", "CHARISMA", "BUSINESSMAN", "DIPLOMATIC", "WANDERER", "PICKY", "THRIFTY", "DANDY"],
   },
 ];
@@ -54,27 +54,27 @@ export interface HeroClass {
 }
 
 export const HERO_CLASSES: HeroClass[] = [
-  // Воин
+  // Рубака
   { id: "BERSERKER", archetype: "PHYSICAL", name: "Берсерк", perk: "damage", mult: 1.1,
     desc: "Бьёт сильнее всех и тем злее, чем хуже дела.", keys: ["BERSERK", "INSANE_STRIKE", "MAGIC_MUSHROOM", "STRONG_HIT", "STRONG"] },
   { id: "GUARDIAN", archetype: "PHYSICAL", name: "Страж", perk: "health", mult: 1.15,
     desc: "Стоит до последнего: крепок, латает себя и сбивает врага с ног.", keys: ["THICK", "REGENERATION", "RUN_UP_PUSH", "STRONG"] },
   { id: "LEADER", archetype: "PHYSICAL", name: "Вожак", perk: "companion", mult: 1.25,
     desc: "Воюет не один: спутник при нём крепче и дерётся лучше.", keys: ["COMRADE", "COHERENCE", "THOUGHTFUL", "WALKER", "HEALING", "SOCIABILITY"] },
-  // Маг
+  // Кудесник
   { id: "BATTLEMAGE", archetype: "MAGICAL", name: "Боевой маг", perk: "damage", mult: 1.1,
     desc: "Жжёт, травит и морозит: всё, что умеет, направлено на врага.", keys: ["FIREBALL", "POISON_CLOUD", "FREEZING", "CRITICAL_HIT"] },
   { id: "HEALER", archetype: "MAGICAL", name: "Целитель", perk: "health", mult: 1.15,
     desc: "Лечит себя и спутника и забирает здоровье у противника.", keys: ["REGENERATION", "VAMPIRE_STRIKE", "HEALING", "WITCHCRAFT", "THICK"] },
   { id: "SAGE", archetype: "MAGICAL", name: "Мудрец", perk: "experience", mult: 1.1,
     desc: "Учится быстрее остальных и понимает даже духов и самосборов.", keys: ["GIFTED", "OPEN_MINDED", "MAGE_MECHANICS", "SACREDNESS", "SERVICE"] },
-  // Ловкач
+  // Словоблуд
   { id: "DUELIST", archetype: "NEUTRAL", name: "Дуэлянт", perk: "initiative", mult: 1.1,
-    desc: "Быстрее противника и почти неуловим: бьёт первым и уходит из-под удара.", keys: ["SIDESTEP", "NINJA", "FAST", "SPEEDUP", "CRITICAL_HIT"] },
+    desc: "Так заговаривает противнику зубы, что тот не успевает ни ударить, ни попасть.", keys: ["SIDESTEP", "NINJA", "FAST", "SPEEDUP", "CRITICAL_HIT"] },
   { id: "MERCHANT", archetype: "NEUTRAL", name: "Торговец", perk: "gold", mult: 1.1,
-    desc: "Из каждого дела выходит с прибылью: дороже продаёт, больше получает.", keys: ["HUCKSTER", "BUSINESSMAN", "PICKY", "THRIFTY", "DANDY", "ECONOMIC"] },
+    desc: "Уболтает любого торговца и заказчика: из каждого дела выходит с прибылью.", keys: ["HUCKSTER", "BUSINESSMAN", "PICKY", "THRIFTY", "DANDY", "ECONOMIC"] },
   { id: "WANDERER", archetype: "NEUTRAL", name: "Странник", perk: "speed", mult: 1.1,
-    desc: "Знает все дороги и умеет договориться с любым, кто на них встретится.", keys: ["WANDERER", "CHARISMA", "DIPLOMATIC", "SELFISH", "IMPROVISER", "WALKER"] },
+    desc: "Договорится с любым попутчиком, перевозчиком и стражником, поэтому всюду добирается быстрее.", keys: ["WANDERER", "CHARISMA", "DIPLOMATIC", "SELFISH", "IMPROVISER", "WALKER"] },
 ];
 
 export const archetypeById = (id: string | null | undefined) => HERO_ARCHETYPES.find((a) => a.id === id);

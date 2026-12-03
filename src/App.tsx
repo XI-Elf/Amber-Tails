@@ -381,7 +381,7 @@ function PickPanel({ h, onPick }: { h: HeroState; onPick: (o: Record<string, str
   const ticksLeft = Math.max(0, (h.pickDue ?? 0) - h.stats.ticks);
   const left = ticksLeft > 240 ? `${Math.ceil(ticksLeft / 240)} ч` : `${Math.max(1, Math.ceil(ticksLeft / 4))} мин`;
   if (!what) {
-    if (h.level < ARCHETYPE_LEVEL && !h.archetype) return <p className="muted small">На {ARCHETYPE_LEVEL}-м уровне герой выберет архетип: воин, маг или ловкач.</p>;
+    if (h.level < ARCHETYPE_LEVEL && !h.archetype) return <p className="muted small">На {ARCHETYPE_LEVEL}-м уровне герой выберет архетип: рубака, кудесник или словоблуд.</p>;
     if (h.level < CLASS_LEVEL) return <p className="muted small">На {CLASS_LEVEL}-м уровне откроется выбор класса: варианты зависят от собранных способностей.</p>;
     return null;
   }

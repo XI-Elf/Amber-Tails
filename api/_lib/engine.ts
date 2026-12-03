@@ -528,7 +528,7 @@ function gainExp(h: HeroState, amount: number, t: number) {
     if (h.level === ARCHETYPE_LEVEL || h.level === CLASS_LEVEL) {
       h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
       if (pendingPick(h)) log(h, t, "level", h.level === ARCHETYPE_LEVEL
-        ? `${h.name} ${v(h, "задумался", "задумалась")}, кем ${v(h, "ему", "ей")} быть дальше: воином, магом или ловкачом.`
+        ? `${h.name} ${v(h, "задумался", "задумалась")}, кем ${v(h, "ему", "ей")} быть дальше: рубакой, кудесником или словоблудом.`
         : `${h.name} ${v(h, "почувствовал", "почувствовала")}, что ${v(h, "готов", "готова")} выбрать класс.`, true);
     }
   }
