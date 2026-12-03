@@ -1,5 +1,5 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
-import { CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
+import { CARDS, combineCards, combinePlan, COMBINE_ERRORS, MAX_CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
   contentLevel, CONTENT_LEVEL_ABOVE, artifactEffect, bagSize, MOD, heroBattleAbilities } from "../api/_lib/engine.js";
 import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
 import { PERSONS, PLACES } from "../api/_lib/world.js";
@@ -296,6 +296,52 @@ for (let n = 0; n < 40; n++) {
   const d = newHero("Счастливчик", "m", 0);
   for (let i = 0; i < 240 * 2 * 400 && !drawnGift; i++) { step(d, T + i * 15000); drawnGift = d.cards.some((c) => CARDS[c].gift); if (d.cards.length > 15) d.cards.length = 0, d.cardMeta!.length = 0; }
   check("gift cards are never drawn at random", !drawnGift);
+}
+
+// N. Combining cards (The Tale get_combined_cards + reactors)
+{
+  const hand = (...ids: number[]) => { const h = newHero("Алхимик", "m", 0); h.cards = []; h.cardMeta = []; for (const id of ids) give(h, id); return h; };
+  const gold = (r: number) => cardId("AddGold", (c) => c.rarity === r);
+  const err = (h: HeroState, idx: number[]) => combineCards(h, idx, T);
+  // errors
+  check("combine: nothing", err(hand(gold(0)), []) === COMBINE_ERRORS.NO_CARDS);
+  check("combine: one common", err(hand(gold(0)), [0]) === COMBINE_ERRORS.COMBINE_1_COMMON);
+  check("combine: rarity mismatch", err(hand(gold(0), gold(1)), [0, 1]) === COMBINE_ERRORS.EQUAL_RARITY_REQUIRED);
+  check("combine: duplicate", err(hand(gold(1), gold(1)), [0, 0]) === COMBINE_ERRORS.DUPLICATE_IDS);
+  const leg = CARDS.map((_, i) => i).filter((i) => CARDS[i].rarity === 4 && !CARDS[i].gift && CARDS[i].effect !== "GetCompanion");
+  check("combine: three legendary", err(hand(leg[0], leg[1], leg[2]), [0, 1, 2]) === COMBINE_ERRORS.COMBINE_3_LEGENDARY);
+  check("combine: four of a kind", err(hand(gold(0), gold(0), gold(0), gold(0)), [0, 1, 2, 3]) === COMBINE_ERRORS.TOO_MANY_CARDS);
+  const gifts = CARDS.map((_, i) => i).filter((i) => CARDS[i].gift);
+  check("combine: gift cards refused", err(hand(gifts[0], gifts[1], gifts[2]), [0, 1, 2]) === COMBINE_ERRORS.GIFT);
+  // Simple3: 3 equal cards → the same effect one rarity up
+  { const h = hand(gold(0), gold(0), gold(0)); check("combine: Simple3", err(h, [0, 1, 2]) === null && h.cards.length === 1 && h.cards[0] === gold(1)); }
+  // Special: 3 short teleports → long teleport; 1 «судовая артель» → 9 emissary quests; 2 cancel quest → stop idleness
+  { const h = hand(...Array(3).fill(cardId("ShortTeleport"))); check("combine: Special teleport", err(h, [0, 1, 2]) === null && h.cards.join() === String(cardId("LongTeleport"))); }
+  { const h = hand(cardId("CreateClan")); check("combine: clan → 9 emissary quests", err(h, [0]) === null && h.cards.length === 9 && h.cards.every((c) => c === cardId("QuestForEmissary"))); }
+  { const h = hand(...Array(9).fill(cardId("QuestForEmissary"))); check("combine: 9 emissary quests → clan", err(h, [...Array(9).keys()]) === null && h.cards.join() === String(cardId("CreateClan"))); }
+  { const h = hand(cardId("CancelQuest"), cardId("CancelQuest")); check("combine: Special 2", err(h, [0, 1]) === null && h.cards.join() === String(cardId("StopIdleness"))); }
+  { const h = hand(cardId("QuestForPerson")); check("combine: person → 3 place quests", err(h, [0]) === null && h.cards.length === 3 && h.cards.every((c) => c === cardId("QuestForPlace"))); }
+  // fallbacks: 1 → lower rarity, 2 → same rarity other type, 3 → higher rarity
+  for (let n = 0; n < 200; n++) {
+    const a = hand(gold(2)); err(a, [0]);
+    check("combine 1: one rarity lower", a.cards.length === 1 && CARDS[a.cards[0]].rarity === 1 && !CARDS[a.cards[0]].gift);
+    const r = cardId("Regeneration"), k = cardId("InstantMonsterKill");
+    const b = hand(r, k); err(b, [0, 1]);
+    check("combine 2: same rarity, not the combined types", b.cards.length === 1 && CARDS[b.cards[0]].rarity === 0 && b.cards[0] !== r && b.cards[0] !== k);
+    const c = hand(gold(1), cardId("LongTeleport"), cardId("FreezeCompanion")); err(c, [0, 1, 2]);
+    check("combine 3: one rarity higher", c.cards.length === 1 && CARDS[c.cards[0]].rarity === 2 && !CARDS[c.cards[0]].gift);
+  }
+  // Same2 for companions: a new card of the same type, with a companion other than both
+  { const comp = cardId("GetCompanion", (c) => c.rarity === 1);
+    const h = hand(comp, comp); h.cardMeta![0] = { companionIdx: -5, name: "x" };
+    check("combine: Same2 companion", err(h, [0, 1]) === null && h.cards[0] === comp && typeof h.cardMeta![0]?.companionIdx === "number" && h.cardMeta![0]!.companionIdx >= 0); }
+  // the rest of the hand stays, the order of the others is kept, positions after removal are right
+  { const x = cardId("Regeneration"); const h = hand(gold(0), x, gold(0), x, gold(0));
+    check("combine keeps other cards", err(h, [0, 2, 4]) === null && h.cards.join() === [x, x, gold(1)].join()); }
+  // a full hand: 1 → 9 cards must fit
+  { const h = hand(...Array(MAX_CARDS).fill(cardId("Regeneration"))); h.cards[0] = cardId("CreateClan");
+    check("combine: hand full", err(h, [0]) === COMBINE_ERRORS.HAND_FULL && h.cards.length === MAX_CARDS); }
+  check("combinePlan has no side effects", (() => { const h = hand(gold(0), gold(0), gold(0)); combinePlan(h, [0, 1, 2]); return h.cards.length === 3; })());
 }
 
 console.log(`${passed} passed, ${failed} failed`);
