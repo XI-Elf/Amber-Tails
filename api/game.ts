@@ -1,4 +1,4 @@
-// Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "learn", ... }
+// Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "combine" | "learn", ... }
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
 import { createHash } from "node:crypto";
@@ -9,7 +9,7 @@ import { loadArena } from "./_lib/arenadb.js";
 import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
 import { getWorld } from "./_lib/world.js";
 import {
-  advance, bless, learnAbility, migrate, newHero, pickArchetype, pickClass, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
+  advance, bless, learnAbility, migrate, newHero, pickArchetype, pickClass, combineCards, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
 } from "./_lib/engine.js";
 
 // guild services of emissaries' events (task board, escort, companions support) read the shared world
@@ -24,7 +24,7 @@ const SECRET = process.env.GAME_SERVER_SECRET!;
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const authDb = createClient(URL, ANON, opts);
 const serviceDb = SERVICE ? createClient(URL, SERVICE, opts) : null;
-const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "learn", "pick", "politics"]);
+const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "combine", "learn", "pick", "politics"]);
 const MAX_BODY = 4096;
 
 // Cheap per-instance IP limiter in front of the auth call: 120 requests/min per IP.
@@ -108,6 +108,7 @@ export default async function handler(req: any, res: any) {
     if (action === "bless") actionError = bless(state, now);
     else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
+    else if (action === "combine") actionError = combineCards(state, body.indices, now);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
     else if (action === "pick") actionError = body.heroClass !== undefined
       ? pickClass(state, String(body.heroClass), now, true)
