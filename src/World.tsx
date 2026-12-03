@@ -1,12 +1,16 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import { supabase } from "./supabase";
 
-const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
+// peoples added by the heroes' update; used until their labels are in RACE_INFO
+const PEOPLES_FALLBACK: Record<string, string> = { WINGED: "крыланы", MYCO: "грибняки", ATTIC: "чердачники", ABYSS: "пучинники", WRITTEN_OFF: "списанные" };
+const RACE_NAMES: Record<string, string> = { ...PEOPLES_FALLBACK, ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
+const peoples = (races: Record<string, number>) =>
+  Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
@@ -49,7 +53,8 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
-          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_INFO[p.race]?.many ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -62,8 +67,12 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </tbody></table>
           <h4>Мастера</h4>
           <ul className="persons">
-            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%</li>)}
+            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%
+              {q.building && <> · постройка «{q.building.name}»</>}
+              {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
+            </li>)}
           </ul>
+          {p.exchanges.length > 0 && <><h4>Законы о ресурсах</h4><ul className="small">{p.exchanges.map((e) => <li key={e.bill}>№{e.bill}: {e.text}</li>)}</ul></>}
           <details>
             <summary className="small">Соответствие специализациям</summary>
             <ul className="small">
