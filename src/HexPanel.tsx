@@ -44,6 +44,7 @@ export default function HexPanel({ cell, ver, signedIn, onWorld }: {
           <tr><td>владения</td><td>{info.owner !== undefined ? PLACES[info.owner].name : "ничьи"}</td></tr>
           {info.development > 0 && <tr><td>освоенность</td><td>{info.development}%{info.developer !== undefined ? `, осваивает ${PLACES[info.developer].name}` : ""}</td></tr>}
           {info.roads.length > 0 && <tr><td>дороги</td><td>{info.roads.join(", ")}</td></tr>}
+          {info.building && <tr><td>постройка</td><td>«{info.building.name}», Мастер {info.building.personName} из {PLACES[info.building.place].forms[1]}</td></tr>}
           <tr><td>безопасность пути</td><td>{pct(info.safety)}</td></tr>
           <tr><td>скорость пути</td><td>{pct(info.transport)}</td></tr>
           {rec?.by !== undefined && <tr><td>открыта</td><td>{rec.bill ? "экспедицией" : "героями"} {PLACES[rec.by].forms[1]}{rec.at ? `, ${date(rec.at)}` : ""}</td></tr>}

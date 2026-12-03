@@ -127,6 +127,8 @@ export interface Quest {
   town?: string;
   /** card bonuses (The Tale: experience_bonus / power_bonus of the current quest) */
   expBonus?: number; powerBonus?: number;
+  /** quest experience multiplier bonus of the emissary's traits (EXPERIENCE_BONUS: «хитроумный» +2.0, «простоватый» −0.7) */
+  expMult?: number;
   target?: QuestTarget;
   /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
   placeId?: number; speed?: number; danger?: number; personId?: number;
@@ -175,6 +177,8 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** id of the last guild gift (politics.ts ClanGift) the hero has taken */
+  giftSeen?: number;
   /** quests: when each quest type was last started (ticks) and persons the hero harmed (ticks) */
   questHistory?: Record<string, number>; interfered?: Record<number, number>;
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
@@ -218,6 +222,15 @@ export const townRace = (town: string | undefined) => {
 };
 /** a people counts as "living in the town" when it makes up at least this share (cities are mixed since cities v2) */
 export const TOWN_RACE_SHARE = 0.25;
+/** Guild services from emissaries' events (politics.ts clanHooks): task board, escort, companions support, emissary quests. */
+export interface ClanHooks {
+  taskBoard(h: HeroState, placeId: number): boolean;
+  companionsSupport(h: HeroState, placeId: number): boolean;
+  fastTransport(h: HeroState, placeId: number): boolean;
+  emissaryQuest(h: HeroState, emissaryId: number): { error?: string; expBonus: number };
+}
+let clanHooks: ClanHooks | null = null;
+export function setClanHooks(x: ClanHooks | null) { clanHooks = x; }
 /** Queue an action for the shared world; the server applies it after saving the hero. */
 export function worldAct(h: HeroState, a: WorldAction) { (h.worldOutbox ??= []).push(a); }
 
@@ -1043,6 +1056,33 @@ function questPriorities(h: HeroState): [string, number][] {
   }
   return out;
 }
+/** Start a quest for a guild emissary (card «QuestForEmissary» or a free guild quest). Returns an error or null. */
+export function startEmissaryQuest(h: HeroState, t: number, emissaryId: number, harm: boolean): string | null {
+  if (!h.clanId) return "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
+  if (h.mode === "dead") return "Герой мёртв";
+  const em = getWorld().emissaries?.find((e) => e.id === emissaryId);
+  if (!em) return "Эмиссар не найден";
+  const check = clanHooks?.emissaryQuest(h, em.id) ?? { expBonus: 0 };
+  if (check.error) return check.error;
+  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
+  const kb = prepareQuest(h, target);
+  if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
+  if (h.mode === "fight" && h.monster) { h.monster.hp = 0; finishFight(h, t); }
+  h.quest = null; h.resting = false;
+  startQuest(h, t, kb, target);
+  if (check.expBonus) h.quest!.expMult = check.expBonus;
+  return null;
+}
+/** A gift from a guild event: «Слава Хранителей» gives a card; «Тёмные ритуалы» (adaptation of a day of subscription)
+ *  restore the Keeper's energy and give a card. */
+export function receiveGuildGift(h: HeroState, kind: "card" | "ritual", from: string, t: number) {
+  if (kind === "ritual") h.energy = MAX_ENERGY;
+  const c = drawCard();
+  const got = addCard(h, c);
+  log(h, t, "card", kind === "ritual"
+    ? `Тёмные ритуалы эмиссара ${from} принесли дар: силы Янтарного духа восстановлены${got ? `, выпала карта «${CARDS[c].title}»` : ""}.`
+    : `Слава Хранителей: эмиссар ${from} добыл для гильдии ${got ? `карту «${CARDS[c].title}»` : "карту, но рука уже полна"}.`, true);
+}
 /** quests.container.excluded_quests: the most recent half of the quest types is not offered again */
 function excludedQuests(h: HeroState, n: number) {
   return Object.entries(h.questHistory ?? {}).sort((a, b) => b[1] - a[1]).slice(0, Math.floor(n / 2)).map(([type]) => type);
@@ -1236,7 +1276,7 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   const places = new Set<number>();
   for (const p of participants(kb, info.uid)) { const pl = actorPlace(kb.actors[p.who]); if (pl !== undefined) places.add(pl); }
   const placeBonus = [...places].reduce((s, id) => s + placeAttr(id, "EXPERIENCE_BONUS"), 0);
-  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus))) + (q.expBonus || 0);
+  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus + (q.expMult || 0)))) + (q.expBonus || 0);
   q.expBonus = 0;
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
@@ -1342,6 +1382,15 @@ function endQuest(h: HeroState, t: number, q: Quest) {
 function runQuestTask(h: HeroState, t: number, q: Quest) {
   const task = q.task!;
   if (task.k === "move") {
+    // guild escort (FAST_TRANSPORTATION): leaving the emissary's city the hero is taken safely to the next city on the way
+    if (task.progress === 0 && task.from !== task.to && h.clanId && clanHooks?.fastTransport(h, task.from)) {
+      const r = route(task.from, task.to);
+      if (r.places.length > 1) {
+        const next = r.places[1], firstLeg = route(task.from, next).cells.length - 1;
+        task.progress = Math.min(task.length * task.stop - 1, task.length * firstLeg / Math.max(1, r.cells.length - 1));
+        log(h, t, "quest", `Люди гильдии сопроводили ${h.name} до ${placeForm(next, 1)} безопасной дорогой.`);
+      }
+    }
     let stepLen = moveSpeed(h) * task.speed;
     if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
       stepLen += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
@@ -1379,6 +1428,11 @@ function enterTownEffects(h: HeroState, t: number, id: number) {
   if (tax > 0) { h.gold -= tax; log(h, t, "town", `В городе ${h.town} действует пошлина: ${h.name} ${v(h, "отдал", "отдала")} ${tax} зол.`); }
   if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", `Целебный воздух ${placeForm(id, 1)} затянул все раны.`); }
   if (h.companion && rnd() < placeAttr(id, "COMPANION_REGEN_CHANCE")) healCompanion(h, Math.round(h.companion.maxHp * 0.25));
+  // guild companions support (COMPANIONS_SUPPORT event of an emissary in this city)
+  if (h.companion && h.companion.hp < h.companion.maxHp && h.clanId && clanHooks?.companionsSupport(h, id)) {
+    const got = healCompanion(h, BALANCE.COMPANIONS_HEAL_AMOUNT);
+    log(h, t, "companion", `Лекари гильдии подлатали ${h.companion.name}: +${got} здоровья.`);
+  }
 }
 function companionInTown(h: HeroState, t: number) {
   const c = h.companion;
@@ -1489,6 +1543,11 @@ function tickTown(h: HeroState, t: number) {
   }
   h.modeTicks += 1;
   const idle = Math.round(4 * compMult(h, "IDLELenght"));
+  // guild task board (TASK_BOARD_UPDATING): heroes of the guild don't sit idle near the emissary's city
+  if (h.modeTicks === 2 && h.clanId && !needRestInTown(h) && h.hp >= h.maxHp && clanHooks?.taskBoard(h, heroPlace(h).id)) {
+    log(h, t, "town", `На доске заданий гильдии для ${h.name} уже висит поручение.`);
+    newQuest(h, t); return;
+  }
   if (h.modeTicks >= idle && !needRestInTown(h) && (h.hp >= h.maxHp || rnd() < 0.1)) newQuest(h, t);
 }
 
@@ -1858,19 +1917,10 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`новое задание: ${h.quest!.title}.`); break;
     }
     case "QuestForEmissary": {
-      if (!h.clanId) return "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
-      if (!vVal) return "Эмиссар не найден";
-      if (h.mode === "dead") return "Герой мёртв";
-      const harm = vKey === "harm";
-      const em = /^\d+$/.test(vVal) ? getWorld().emissaries?.find((e) => e.id === Number(vVal)) : undefined;
-      if (!em) return "Эмиссар не найден";
-      const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
-      const kb = prepareQuest(h, target);
-      if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
-      killMonster();
-      h.quest = null; h.resting = false;
-      startQuest(h, t, kb, target);
-      say(`задание эмиссара гильдии: ${harm ? "навредить" : "помочь"}.`); break;
+      if (!vVal || !/^\d+$/.test(vVal)) return h.clanId ? "Эмиссар не найден" : "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров";
+      const err = startEmissaryQuest(h, t, Number(vVal), vKey === "harm");
+      if (err) return err;
+      say(`задание эмиссара гильдии: ${vKey === "harm" ? "навредить" : "помочь"}.`); break;
     }
     case "CreateClan": {
       if (h.clanId) return "Вы уже состоите в гильдии";
