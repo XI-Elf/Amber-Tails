@@ -7,7 +7,7 @@ import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
-  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexName, nearestKnown, TERRAIN_DESC,
+  EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
 export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, RACE_RELATIONS, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
@@ -709,6 +709,13 @@ export interface HexInfo {
   wild: string; wildName: string; development: number; developer?: number; owner?: number; region?: string; river?: string;
   roads: string[]; safety: number; transport: number; city?: number; frontier: boolean; reach?: number; record?: CellRecord;
 }
+/** Title of a hex in a sentence: its name, or terrain and coordinates while nobody has named it (The Tale style). */
+export function hexRef(cell: number, w = current): string {
+  const x = cell % MAP_W, y = Math.floor(cell / MAP_W);
+  return `«${w.cells?.[cell]?.name ?? PLACES.find((p) => p.x === x && p.y === y)?.name ?? hexTitle(x, y, TERRAIN_NAMES[baseTerrain(x, y)] ?? "")}»`;
+}
+/** Title of a hex for players: its name if it has one, otherwise terrain and coordinates (The Tale style). */
+export const hexLabel = (info: { name: string; terrainName: string; x: number; y: number }) => info.name || hexTitle(info.x, info.y, info.terrainName);
 /** Everything the world knows about one hex. */
 export function hexInfo(x: number, y: number, w = current): HexInfo {
   const index = cellIndex(x, y), known = isKnown(index, w), t = terrainAt(x, y, w), base = baseTerrain(x, y);
@@ -716,7 +723,7 @@ export function hexInfo(x: number, y: number, w = current): HexInfo {
   const city = PLACES.find((p) => p.x === x && p.y === y)?.id;
   const near = known ? null : nearestKnown(x, y, (i) => isKnown(i, w));
   const info: HexInfo = {
-    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : hexName(x, y)), terrain: t,
+    x, y, index, known, name: record?.name ?? (city !== undefined ? PLACES[city].name : ""), terrain: t,
     terrainName: TERRAIN_NAMES[t] ?? t, desc: TERRAIN_DESC[t] ?? "", wild: base, wildName: TERRAIN_NAMES[base] ?? base,
     development: known ? (w.land?.[index] ?? 0) : 0, roads: [], safety: 0, transport: 0, city, frontier: !!near && near.dist === 1,
     reach: near?.dist, record,
@@ -759,16 +766,18 @@ export function sendExpedition(w: WorldState, from: number, cell: number, billId
   target.legend = legend; target.author = author; target.legendAt = now;
   if (w === current) invalidate();
   const found = REGIONS.find((r) => isKnown(regionCell(r), w) && hexDist(x, y, ...cellAt(r.x, r.y)) <= 2);
-  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли «${hexName(x, y)}»${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
+  worldEvent(w, now, `Экспедиция из ${PLACES[from].forms[1]} по решению Книги Судеб дошла до земли ${hexRef(cell, w)}${found ? ` (${found.name})` : ""} и открыла ${opened} новых земель.`);
   return opened;
 }
 /** An accepted legend: the hex gets a players' name and story. */
 export function setHexLegend(w: WorldState, cell: number, name: string | undefined, legend: string, author: string, now = w.updatedAt): boolean {
   if (!isKnown(cell, w)) return false;
   const rec = ((w.cells ??= {})[cell] ??= {});
-  const old = rec.name ?? hexName(cell % MAP_W, Math.floor(cell / MAP_W));
+  const old = hexRef(cell, w), wasNamed = !!rec.name;
   if (name) rec.name = name;
   rec.legend = legend; rec.author = author; rec.legendAt = now;
-  worldEvent(w, now, name && name !== old ? `Книга Судеб: земля «${old}» отныне зовётся «${name}». ${legend}` : `Книга Судеб: легенда о земле «${old}». ${legend}`);
+  worldEvent(w, now, name && `«${name}»` !== old
+    ? (wasNamed ? `Книга Судеб: земля ${old} отныне зовётся «${name}». ${legend}` : `Книга Судеб: безымянная земля ${old} получила имя «${name}». ${legend}`)
+    : `Книга Судеб: легенда о земле ${old}. ${legend}`);
   return true;
 }

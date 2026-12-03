@@ -1,7 +1,7 @@
 // Living landscape checks: run with `npm test`. Plain assertions, no framework.
 import {
   addExplore, applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
-  removeRoad, roadCells, route, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
+  removeRoad, roadCells, route, hexLabel, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
   CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, RACE_RELATIONS, worldSummary,
 } from "../api/_lib/world.js";
 import { migrate, newHero } from "../api/_lib/engine.js";
@@ -100,11 +100,11 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   setWorld(w5);
   const c = PLACES[0];
   const info = hexInfo(c.x + 1, c.y);
-  check("hex has a name", info.name.length > 5 && info.known, info.name);
+  check("an unnamed hex has no name of its own", info.name === "" && info.known, info.name);
+  check("an unnamed hex is called by terrain and coordinates", hexLabel(info).toLowerCase() === `${info.terrainName} (${c.x + 1}, ${c.y})`.toLowerCase(), hexLabel(info));
   check("city hex is named after the city", hexInfo(c.x, c.y).name === c.name && hexInfo(c.x, c.y).city === 0);
   check("hex knows terrain, safety and transport", !!info.terrainName && info.safety > 0 && info.transport > 0);
   check("developed hex knows its developer", hexInfo(c.x + 1, c.y).development === 0 || hexInfo(c.x + 1, c.y).developer !== undefined);
-  check("names differ between hexes", new Set([0, 1, 2, 3, 4, 5].map((d) => hexInfo(c.x - d, c.y + 2).name)).size > 2);
   const road = currentRoads()[0], mid = roadCells(road, true)[2];
   check("hex on a road lists it", hexInfo(mid[0], mid[1]).roads.length > 0);
   const river = RIVERS[0].cells[3];
