@@ -122,6 +122,7 @@ for m, a in zip(mobs, amber_mobs):
     m[0], m[2], m[3] = a['name'], TYPE_LABEL.get(m[2], m[2]), a['loot']
 amber_heroes = json.load(open(os.path.join(A, 'heroes.json'), encoding='utf-8'))
 races = [[r[0], amber_heroes['races'].get(r[0], r[1])] for r in races]
+races += [[k, v] for k, v in amber_heroes['races'].items() if k not in {r[0] for r in races}]  # Amber Tails races
 archetypes = [[x[0], *amber_heroes['archetypes'].get(x[0], x[1:])] for x in archetypes]
 habits = amber_heroes['habits']
 donothing = amber_heroes['donothing']

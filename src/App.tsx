@@ -1,11 +1,11 @@
-import { RACE_INFO, raceTitle } from "../api/_lib/setting";
+import { RACE_GROUPS, RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
-  heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
+  heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
 import Knowledge from "./Knowledge";
@@ -184,7 +184,7 @@ function Game() {
           <div className="hero-tags">
             <span className="tag amber">{h.level}-й уровень</span>
             <span className="tag">{raceName(h)}</span>
-            <span className="tag teal">{ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]}</span>
+            <span className="tag teal" title="Класс героя">класс: {ARCHETYPES.find((a) => a[0] === h.archetype)?.[1]}</span>
           </div>
           <p className="muted">{modeLabel(h)}</p>
           <p className="muted small"><i>{habitText(h, "honor")} · {habitText(h, "peace")}</i></p>
@@ -357,11 +357,45 @@ function Explain({ items, list }: { items: { id: string; label: string; extra?: 
   );
 }
 
+function RacePicker({ race, gender, onPick }: { race: string; gender: "m" | "f"; onPick: (id: string) => void }) {
+  const r = RACE_INFO[race] ?? RACE_INFO.HUMAN;
+  const rel = RELIGIONS[RACE_RELIGION[race] ?? "PRAY"]?.[0];
+  return (
+    <div className="race-picker">
+      <h3 className="pick-title">Раса</h3>
+      {RACE_GROUPS.map(([g, title]) => (
+        <div key={g} className="race-group">
+          <p className="muted small race-group-title">{title}</p>
+          <div className="race-grid">
+            {RACES.filter(([id]) => RACE_INFO[id]?.group === g).map(([id]) => (
+              <button type="button" key={id} className={"race-btn" + (race === id ? " on" : "")} onClick={() => onPick(id)} aria-pressed={race === id}>
+                <b>{raceTitle(id, gender)}</b>
+                <span className="small">{RACE_INFO[id].tagline}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="race-detail">
+        <h4>{raceTitle(race, gender)} <span className="muted small">· {r.many}</span></h4>
+        <p className="small">{r.desc}</p>
+        <dl className="small">
+          <dt>Облик</dt><dd>{r.look}</dd>
+          <dt>Уклад</dt><dd>{r.culture}</dd>
+          <dt>Родные края</dt><dd>{r.home}</dd>
+          <dt>Особенность</dt><dd>{r.quirk}</dd>
+          <dt>В игре</dt><dd>Обряд: {rel}. Дорога в города своего народа для героя чуть короче.</dd>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "m" | "f"; race: string; archetype: string }) => void; err: string }) {
   const [name, setName] = useState("");
   const [gender, setGender] = useState<"m" | "f">("m");
   const [race, setRace] = useState("HUMAN");
-  const [archetype, setArchetype] = useState("NEUTRAL");
+  const archetype = "NEUTRAL"; // archetype is chosen later in the game, not at creation
   return (
     <section className="card narrow">
       <h2>Новый герой</h2>
@@ -372,14 +406,7 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
           <button type="button" className={gender === "m" ? "on" : ""} onClick={() => setGender("m")}>Герой</button>
           <button type="button" className={gender === "f" ? "on" : ""} onClick={() => setGender("f")}>Героиня</button>
         </div>
-        <div className="seg wrap">
-          {RACES.map(([id, n]) => <button type="button" key={id} title={RACE_INFO[id]?.desc} className={race === id ? "on" : ""} onClick={() => setRace(id)}>{raceTitle(id, gender)}</button>)}
-        </div>
-        <div className="seg wrap">
-          {ARCHETYPES.map(([id, n, d]) => <button type="button" key={id} title={d} className={archetype === id ? "on" : ""} onClick={() => setArchetype(id)}>{n}</button>)}
-        </div>
-        <p className="muted small">{RACE_INFO[race]?.desc}</p>
-        <p className="muted small">{ARCHETYPES.find((a) => a[0] === archetype)?.[2]}</p>
+        <RacePicker race={race} gender={gender} onPick={setRace} />
         {err && <p className="err">{err}</p>}
         <button className="primary">Отправить в мир</button>
       </form>
