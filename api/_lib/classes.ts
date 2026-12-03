@@ -31,7 +31,7 @@ export const HERO_ARCHETYPES: HeroArchetype[] = [
   {
     id: "NEUTRAL", name: "Словоблуд", phys: 0.5,
     desc: "Полагается на силу слова: заговаривает врагу зубы, уговаривает заказчиков платить больше и выторговывает лучшую цену.",
-    pool: ["SIDESTEP", "NINJA", "FAST", "SPEEDUP", "CRITICAL_HIT", "HUCKSTER", "CHARISMA", "BUSINESSMAN", "DIPLOMATIC", "WANDERER", "PICKY", "THRIFTY", "DANDY"],
+    pool: ["SIDESTEP", "CHARISMA", "DIPLOMATIC", "HUCKSTER", "BUSINESSMAN", "SELFISH", "IMPROVISER", "SOCIABILITY", "WANDERER", "PICKY", "THRIFTY", "DANDY", "FAST"],
   },
 ];
 
@@ -69,12 +69,12 @@ export const HERO_CLASSES: HeroClass[] = [
   { id: "SAGE", archetype: "MAGICAL", name: "Мудрец", perk: "experience", mult: 1.1,
     desc: "Учится быстрее остальных и понимает даже духов и самосборов.", keys: ["GIFTED", "OPEN_MINDED", "MAGE_MECHANICS", "SACREDNESS", "SERVICE"] },
   // Словоблуд
-  { id: "DUELIST", archetype: "NEUTRAL", name: "Дуэлянт", perk: "initiative", mult: 1.1,
-    desc: "Так заговаривает противнику зубы, что тот не успевает ни ударить, ни попасть.", keys: ["SIDESTEP", "NINJA", "FAST", "SPEEDUP", "CRITICAL_HIT"] },
-  { id: "MERCHANT", archetype: "NEUTRAL", name: "Торговец", perk: "gold", mult: 1.1,
-    desc: "Уболтает любого торговца и заказчика: из каждого дела выходит с прибылью.", keys: ["HUCKSTER", "BUSINESSMAN", "PICKY", "THRIFTY", "DANDY", "ECONOMIC"] },
-  { id: "WANDERER", archetype: "NEUTRAL", name: "Странник", perk: "speed", mult: 1.1,
-    desc: "Договорится с любым попутчиком, перевозчиком и стражником, поэтому всюду добирается быстрее.", keys: ["WANDERER", "CHARISMA", "DIPLOMATIC", "SELFISH", "IMPROVISER", "WALKER"] },
+  { id: "JESTER", archetype: "NEUTRAL", name: "Балагур", perk: "initiative", mult: 1.1,
+    desc: "Заговаривает врагу зубы прямо в бою: пока тот слушает байки, балагур успевает ударить первым.", keys: ["SIDESTEP", "IMPROVISER", "CHARISMA", "FAST", "SPEEDUP"] },
+  { id: "MERCHANT", archetype: "NEUTRAL", name: "Торгаш", perk: "gold", mult: 1.1,
+    desc: "Уболтает любого купца и заказчика: дороже продаёт, дешевле покупает и больше получает за работу.", keys: ["HUCKSTER", "BUSINESSMAN", "PICKY", "THRIFTY", "DANDY", "ECONOMIC"] },
+  { id: "DIPLOMAT", archetype: "NEUTRAL", name: "Дипломат", perk: "speed", mult: 1.1,
+    desc: "Договорится с любым стражником, перевозчиком и попутчиком, поэтому всюду проходит быстрее.", keys: ["DIPLOMATIC", "CHARISMA", "SELFISH", "SOCIABILITY", "WANDERER"] },
 ];
 
 export const archetypeById = (id: string | null | undefined) => HERO_ARCHETYPES.find((a) => a.id === id);
