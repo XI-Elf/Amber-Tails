@@ -1,6 +1,7 @@
 // Shared world persistence (stage 2): load the world row, catch it up hour by hour, apply heroes' outboxes.
 // Used by api/game.ts and api/world.ts. See supabase/migrations/0005_world.sql.
-import { applyWorldAction, initialWorld, setWorld, syncWorld, type WorldState } from "./world.js";
+import { applyWorldAction, initialWorld, PERSONS, setWorld, syncWorld, type Impact, type WorldState } from "./world.js";
+import { actionCity, limitScale, loadSpent, writeJournal, type Actor } from "./impacts.js";
 
 type Rpc = { rpc: (fn: string, args?: any) => PromiseLike<{ data: any; error: any }> };
 let cached: { w: WorldState; version: number; at: number } | null = null;
@@ -32,14 +33,33 @@ export async function loadWorld(db: Rpc, secret: string, now = Date.now(), fresh
   return cached;
 }
 
-/** Apply actions from a hero's outbox to the shared world with optimistic locking (3 tries). */
-export async function flushWorldActions(db: Rpc, secret: string, actions: any[] | undefined, now = Date.now()) {
+/**
+ * Apply actions from a hero's outbox to the shared world with optimistic locking (3 tries), then write what they did to
+ * the influence journal. With an actor the hero's daily limit per city applies (anti-abuse, see impacts.ts).
+ */
+export async function flushWorldActions(db: Rpc, secret: string, actions: any[] | undefined, now = Date.now(), actor?: Actor) {
   if (!actions?.length) return;
+  const spent = actor && actions.some((a) => a.kind === "power") ? await loadSpent(db, secret, actor.key) : null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { w, version } = await loadWorld(db, secret, now, attempt > 0);
     if (version < 0) return; // not migrated
-    for (const a of actions) applyWorldAction(w, a, now);
+    const used = new Map(spent ?? []);
+    const impacts: Impact[] = [];
+    for (const a of actions) {
+      let scale = 1;
+      const city = spent ? actionCity(a, (id) => PERSONS[id]?.place) : undefined;
+      if (city !== undefined) {
+        const before = used.get(city) ?? 0, req = Math.abs(Number(a.amount) || 0);
+        scale = limitScale(before, req, Number(a.level) || 1);
+        used.set(city, before + req);
+      }
+      impacts.push(...applyWorldAction(w, a, now, scale));
+    }
     const { data: ok } = await db.rpc("world_save", { p_state: w, p_version: version, p_secret: secret });
-    if (ok) { cached = { w, version: version + 1, at: now }; return; }
+    if (ok) {
+      cached = { w, version: version + 1, at: now };
+      if (actor) await writeJournal(db, secret, impacts, actor, now);
+      return;
+    }
   }
 }

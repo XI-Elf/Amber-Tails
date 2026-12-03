@@ -21,9 +21,13 @@ export interface WorldState extends PoliticsState, CityState {
   v: 1;
   /** layout of cities the ids refer to (CITY_LAYOUT); rows of the 16-city world (absent) are moved over by upgradeWorld */
   cities?: number;
-  /** political power of persons and places (The Tale: inner/outer power, here one number each) */
+  /** political power of persons and places from all heroes (The Tale: outer circle, «от народа») */
   personPower: Record<number, number>;
   placePower: Record<number, number>;
+  /** power from the inner circle (The Tale: «от ближнего круга»): heroes who have the Master in their preferences
+   *  (friend/enemy) or the city as their home. A Master's share is the mean of his inner and outer shares. */
+  personInner?: Record<number, number>;
+  placeInner?: Record<number, number>;
   /** city size and goods (economy), stability effects with expiry */
   size: Record<number, number>;
   goods: Record<number, number>;
@@ -138,11 +142,12 @@ export function powerFractions(powers: Record<number, number>): Record<number, n
   for (const i of ids) res[i] = total === 0 ? 1 / ids.length : (powers[i] - min) / total;
   return res;
 }
+/** storage.py PersonsPowerStorage: total fraction = (inner fraction + outer fraction) / 2 among the Masters of the city */
 export function personFraction(personId: number, w = current): number {
   const p = PERSONS[personId];
-  const powers: Record<number, number> = {};
-  for (const i of PLACES[p.place].persons) powers[i] = w.personPower[i] || 0;
-  return powerFractions(powers)[personId];
+  const outer: Record<number, number> = {}, inner: Record<number, number> = {};
+  for (const i of PLACES[p.place].persons) { outer[i] = w.personPower[i] || 0; inner[i] = w.personInner?.[i] || 0; }
+  return (powerFractions(outer)[personId] + powerFractions(inner)[personId]) / 2;
 }
 
 // ---------- city attributes = sum of effects (game/places/objects.py: _effects_generator) ----------
@@ -415,7 +420,9 @@ export function questDestination(from: number, rnd = Math.random): number {
 
 // ---------- actions that change the shared world (applied by the server, see api/game.ts) ----------
 export type WorldAction =
-  | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number; clanId?: string | null }
+  | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number; clanId?: string | null;
+      /** the Master is the hero's friend or enemy / the city is the hero's home: the power also goes to the inner circle */
+      inner?: boolean; home?: boolean; level?: number; source?: "quest" | "card" }
   | { kind: "stability"; town?: string; placeId?: number; delta: number }
   | { kind: "production"; town?: string; placeId?: number; delta: number }
   | PoliticsAction;
@@ -483,6 +490,7 @@ export function syncWorld(w: WorldState, now: number): boolean {
     }
     for (const k of Object.keys(w.personPower)) w.personPower[+k] *= POWER_REDUCE_FRACTION;
     for (const k of Object.keys(w.placePower)) w.placePower[+k] *= POWER_REDUCE_FRACTION;
+    for (const rec of [w.personInner, w.placeInner]) if (rec) for (const k of Object.keys(rec)) rec[+k] *= POWER_REDUCE_FRACTION;
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
     politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
@@ -504,23 +512,46 @@ function stepDemographics(w: WorldState) {
   if (w === current) invalidate();
 }
 
-/** Apply one action from a hero's outbox to the shared world. Returns a diary-friendly text or null. */
-export function applyWorldAction(w: WorldState, a: WorldAction, now: number): void {
+/**
+ * One record of the influence journal (The Tale: PowerImpact of tt_impacts). kind: 0 inner circle, 1 outer circle
+ * («от народа»), 5 emissary power; targetType: 1 city, 2 Master, 3 emissary. The server adds who and when (see impacts.ts).
+ */
+export interface Impact { kind: 0 | 1 | 5; targetType: 1 | 2 | 3; target: number; amount: number; requested: number; source: string }
+export const IMPACT_KIND_NAMES: Record<number, string> = { 0: "от ближнего круга", 1: "от народа", 5: "влияние эмиссара" };
+
+/** Apply one action from a hero's outbox to the shared world. Returns the impacts it made (for the journal).
+ *  `scale` (0..1) is the anti-abuse factor of the hero's daily limit on this target (see impacts.ts). */
+export function applyWorldAction(w: WorldState, a: WorldAction, now: number, scale = 1): Impact[] {
+  const out: Impact[] = [];
   const pid = a.kind === "power" || a.kind === "stability" || a.kind === "production" ? (a.placeId ?? (a.town ? placeByName(a.town)?.id : undefined)) : undefined;
   if (a.kind === "power") {
-    const amount = Number(a.amount) || 0;
+    const requested = Number(a.amount) || 0;
+    const amount = requested * scale;
+    const src = a.source ?? "quest";
+    // persons/logic.py tt_power_impacts: every impact goes to the outer circle, and to the inner one for heroes close to the target
+    const add = (targetType: 1 | 2, target: number, v: number, req: number, inner: boolean | undefined, source: string) => {
+      const outerRec = targetType === 2 ? w.personPower : w.placePower;
+      outerRec[target] = (outerRec[target] || 0) + v;
+      out.push({ kind: 1, targetType, target, amount: Math.round(v), requested: Math.round(req), source });
+      if (inner) {
+        const innerRec = targetType === 2 ? (w.personInner ??= {}) : (w.placeInner ??= {});
+        innerRec[target] = (innerRec[target] || 0) + v;
+        out.push({ kind: 0, targetType, target, amount: Math.round(v), requested: Math.round(req), source });
+      }
+    };
     // every quest or card for a city sends its people a little further into the unknown
     const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
     if (target !== undefined && PLACES[target] && amount) addExplore(w, target, explorePoints(amount), now);
     emissaryShare(w, a.clanId, target, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       // a Master's building doubles the power of quests for him; partners share in it, concurrents lose (persons/logic.py)
-      const total = amount * (1 + personPowerBonus(w, a.personId));
-      w.personPower[a.personId] = (w.personPower[a.personId] || 0) + total;
-      for (const [other, v] of socialImpacts(w, a.personId, total)) w.personPower[other] = (w.personPower[other] || 0) + v;
-      const place = PERSONS[a.personId].place;
-      w.placePower[place] = (w.placePower[place] || 0) + total;
-    } else if (pid !== undefined && PLACES[pid]) w.placePower[pid] = (w.placePower[pid] || 0) + amount;
+      const k = 1 + personPowerBonus(w, a.personId);
+      const total = amount * k;
+      add(2, a.personId, total, requested * k, a.inner, src);
+      for (const [other, v] of socialImpacts(w, a.personId, total))
+        add(2, other, v, total ? v * requested * k / total : 0, a.inner, v >= 0 ? "partner" : "concurrent");
+      add(1, PERSONS[a.personId].place, total, requested * k, a.home, src);
+    } else if (pid !== undefined && PLACES[pid]) add(1, pid, amount, requested, a.home, src);
   } else if (a.kind === "stability" && pid !== undefined && PLACES[pid]) {
     // The Tale: GiveStability adds a temporary effect for PLACE_STANDARD_EFFECT_LENGTH days
     w.effects.push({ place: pid, attr: "STABILITY", value: Number(a.delta) || 0, until: now + C.PLACE_STANDARD_EFFECT_LENGTH * 24 * HOUR, name: "Хранитель" });
@@ -529,8 +560,16 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number): vo
     // The Tale: KeepersGoods card adds goods to the city's stock
     w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
   }
-  else if (a.kind === "clan" || a.kind === "emissary" || a.kind === "bill") applyPolitics(w, a, now);
+  else if (a.kind === "clan" || a.kind === "emissary" || a.kind === "bill") {
+    applyPolitics(w, a, now);
+    // emissaries/logic.py: a hero's quest for an emissary is an EMISSARY_POWER impact
+    if (a.kind === "emissary" && a.op === "quest") {
+      const v = Math.round((a.action === "harm" ? -1 : 1) * (Number(a.amount) || 0));
+      out.push({ kind: 5, targetType: 3, target: Number(a.emissaryId), amount: v, requested: v, source: "quest" });
+    }
+  }
   if (w === current) invalidate();
+  return out;
 }
 
 /** Power a hero brings by finishing a quest for a city/person (quests/prototypes.py: base_quest_power × bonuses). */
