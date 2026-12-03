@@ -8,6 +8,7 @@
 // The static cities and Masters are in world_data.ts; changes live in the world row and are laid over them by
 // applyCityOverrides (called from setWorld), so every module keeps reading PLACES / PERSONS.
 import { PERSONS, PLACES, WORLD_BALANCE as C, type PersonDef, type PlaceDef } from "./world_data.js";
+import { registerPlaceName } from "./speech.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -93,6 +94,7 @@ export function applyCityOverrides(w: CityState) {
     if (!p) continue;
     const n = w.placeNames?.[b.id];
     p.name = n?.name ?? b.name; p.forms = n ? [...n.forms] : [...b.forms];
+    if (n) registerPlaceName(n.name, n.forms); // the diary declines the new name
     p.desc = w.descriptions?.[b.id] ?? b.desc;
     p.races = { ...(w.races?.[b.id] ?? b.races) };
     p.race = w.placeRace?.[b.id] ?? b.race;

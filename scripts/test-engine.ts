@@ -81,6 +81,7 @@ for (let n = 0; n < 40; n++) {
   check("…and the card brings it back", useCard(h, 0, T) === null && h.companion?.idx === 0);
   h.nextSpending = "INSTANT_HEAL"; // the starting spending is random and may already be EXPERIENCE
   check("ChangeItemOfExpenditure", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") === null && h.nextSpending === "EXPERIENCE");
+  check("ChangeItemOfExpenditure refuses the current goal", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") !== null);
   check("ChangePreference", useCard(h, give(h, cardId("ChangePreference")), T, "risk:VERY_HIGH") === null && h.prefs.risk === "VERY_HIGH");
 }
 
