@@ -3,18 +3,20 @@
 //   game/places/objects.py (city effects), game/places/modifiers.py (specializations), game/persons/objects.py and
 //   economic.xls (Masters' effects), game/map/storage (cell safety/transport), game/politic_power (power fractions).
 // The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
-import { ECONOMIC, LEGACY_NAMES, MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
+import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, RACE_RELATIONS, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
   madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
   EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexName, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
-export { MAP_H, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
+export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, RACE_RELATIONS, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
 export interface WorldState extends PoliticsState {
   v: 1;
+  /** layout of cities the ids refer to (CITY_LAYOUT); rows of the 16-city world (absent) are moved over by upgradeWorld */
+  cities?: number;
   /** political power of persons and places (The Tale: inner/outer power, here one number each) */
   personPower: Record<number, number>;
   placePower: Record<number, number>;
@@ -43,7 +45,7 @@ export interface WorldState extends PoliticsState {
 }
 
 export function initialWorld(now = 0): WorldState {
-  const w: WorldState = { v: 1, personPower: {}, placePower: {}, size: {}, goods: {}, effects: [], modifier: {}, updatedAt: now };
+  const w: WorldState = { v: 1, cities: CITY_LAYOUT, personPower: {}, placePower: {}, size: {}, goods: {}, effects: [], modifier: {}, updatedAt: now };
   for (const p of PLACES) { w.size[p.id] = p.size; w.goods[p.id] = Math.round(C.PLACE_GOODS_TO_LEVEL / 2); w.placePower[p.id] = 0; w.modifier[p.id] = null; }
   for (const p of PERSONS) w.personPower[p.id] = 0;
   return w;
@@ -60,7 +62,10 @@ export const placeById = (id: number | undefined): PlaceDef | undefined => (id =
 export const placeByName = (name: string): PlaceDef | undefined =>
   PLACES.find((p) => p.name === name) ?? (LEGACY_NAMES[name] !== undefined ? PLACES[LEGACY_NAMES[name]] : undefined);
 export const personById = (id: number | undefined): PersonDef | undefined => (id === undefined ? undefined : PERSONS[id]);
+/** the largest people of a city */
 export const placeRace = (id: number) => PLACES[id]?.race;
+/** shares of the peoples living in a city (sum 1) */
+export const placeRaces = (id: number): Record<string, number> => PLACES[id]?.races ?? (PLACES[id] ? { [PLACES[id].race]: 1 } : {});
 export const personsOf = (placeId: number) => PLACES[placeId].persons.map((i) => PERSONS[i]);
 /** genitive / prepositional form of a city name: 0 — им., 1 — род., 2 — предл. */
 export const placeForm = (id: number, f: 0 | 1 | 2) => PLACES[id].forms[f] || PLACES[id].name;
@@ -401,7 +406,7 @@ export function worldSummary() {
   return PLACES.map((p) => {
     const info = placeInfo(p.id);
     return {
-      id: p.id, name: p.name, x: p.x, y: p.y, race: p.race, size: info.size, modifier: info.modifier,
+      id: p.id, name: p.name, x: p.x, y: p.y, race: p.race, races: placeRaces(p.id), size: info.size, modifier: info.modifier,
       modifierName: MODIFIERS[info.modifier].name,
       attrs: Object.fromEntries(Object.entries(info.attrs).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
       effects: info.effects.map((e) => ({ ...e, value: Math.round(e.value * 1000) / 1000 })),
@@ -507,16 +512,19 @@ export function isKnown(i: number, w = current): boolean {
   if (!knownCache || knownCache.w !== w || knownCache.set.size !== (w.known?.length ?? 0)) knownCache = { w, set: new Set(w.known ?? []) };
   return knownCache.set.has(i);
 }
-const JUNK_RACES = new Set(["GOBLIN", "ORC"]);
+/** peoples that build junk yards around their homes; a city gets them when they make up at least 40% of it */
+const JUNK_RACES = new Set(["GOBLIN", "ORC", "MYCO"]);
+const junkCity = (id: number) => Object.entries(placeRaces(id)).reduce((s, [r, v]) => s + (JUNK_RACES.has(r) ? v : 0), 0) >= 0.4;
 function developers(w: WorldState): Developer[] {
   return PLACES.map((p) => {
     const b = baseInfo(p.id, w);
     const radius = b.eff.filter((e) => e.attr === "TERRAIN_RADIUS").reduce((s, e) => s + e.value, 0);
-    return { id: p.id, x: p.x, y: p.y, size: b.size, radius, junk: b.modifier === "CRAFT_CENTER" || JUNK_RACES.has(p.race) };
+    return { id: p.id, x: p.x, y: p.y, size: b.size, radius, junk: b.modifier === "CRAFT_CENTER" || junkCity(p.id) };
   });
 }
 /** Fill the landscape fields of a world saved before they existed: land starts settled around today's cities. */
 export function upgradeWorld(w: WorldState) {
+  if ((w.cities ?? 1) < CITY_LAYOUT) migrateCities(w);
   w.known ??= [];
   w.explore ??= {};
   w.events ??= [];
@@ -525,6 +533,69 @@ export function upgradeWorld(w: WorldState) {
     const { target } = devTargets(developers(w), (i) => isKnown(i, w));
     w.land = Object.fromEntries(target);
   }
+}
+/**
+ * Cities v2: the 16 cities of the first layout were merged into one city per region (see scripts/generate_landscape.py).
+ * Moves a world row saved with the old ids: a merged city takes the largest size, goods and peak of its parts, their
+ * political power and exploration together; Masters who stay keep their power; emissaries and laws move with their city;
+ * roads are laid anew between the remaining cities. Land developed by the vanished towns stays and slowly grows wild.
+ */
+export function migrateCities(w: WorldState) {
+  const n = PLACES.length, to = (o: number) => OLD_PLACE_TO_NEW[o];
+  const merge = (rec: Record<number, number> | undefined, how: "max" | "sum") => {
+    if (!rec) return rec;
+    const out: Record<number, number> = {};
+    for (const [k, v] of Object.entries(rec)) {
+      const id = to(Number(k));
+      if (id === undefined || typeof v !== "number") continue;
+      out[id] = out[id] === undefined ? v : how === "max" ? Math.max(out[id], v) : out[id] + v;
+    }
+    return out;
+  };
+  w.size = merge(w.size, "max") ?? {};
+  w.goods = merge(w.goods, "max") ?? {};
+  w.placePower = merge(w.placePower, "sum") ?? {};
+  w.explore = merge(w.explore, "sum");
+  w.peak = merge(w.peak, "max");
+  // the city that kept its name keeps its specialization
+  const modifier: Record<number, string | null> = {};
+  CITY_KEPT_FROM.forEach((o, id) => { modifier[id] = w.modifier?.[o] ?? null; });
+  w.modifier = modifier;
+  const personPower: Record<number, number> = {};
+  for (const [k, v] of Object.entries(w.personPower ?? {})) { const id = OLD_PERSON_TO_NEW[Number(k)]; if (id !== undefined && id >= 0) personPower[id] = v; }
+  w.personPower = personPower;
+  w.effects = (w.effects ?? []).filter((e) => to(e.place) !== undefined).map((e) => ({ ...e, place: to(e.place) }));
+  for (const rec of Object.values(w.cells ?? {})) if (rec.by !== undefined) rec.by = to(rec.by) ?? 0;
+  w.roads = ROADS.map((r) => ({ a: r.a, b: r.b, path: r.path }));
+  for (const e of w.emissaries ?? []) e.place = to(e.place) ?? 0;
+  for (const b of w.bills ?? []) {
+    b.place = to(b.place) ?? 0;
+    if ((b.type === "ROAD_CREATE" || b.type === "ROAD_DESTROY") && b.value !== undefined && to(Number(b.value)) !== undefined) b.value = String(to(Number(b.value)));
+  }
+  // guild protectorates and event tokens (politics): only those of the cities that kept their name stay
+  const kept = (o: number) => CITY_KEPT_FROM.indexOf(o);
+  const ww = w as any;
+  if (ww.protector) {
+    const out: Record<number, string> = {};
+    for (const [k, v] of Object.entries(ww.protector)) if (kept(Number(k)) >= 0) out[kept(Number(k))] = v as string;
+    ww.protector = out;
+  }
+  const moveToken = (key: string) => {
+    const [clan, place, ...rest] = key.split(":");
+    if (place === "" || place === undefined) return key;
+    const id = kept(Number(place));
+    return id >= 0 ? [clan, String(id), ...rest].join(":") : null;
+  };
+  if (Array.isArray(ww.tokens)) ww.tokens = ww.tokens.map(moveToken).filter((k: string | null) => k !== null);
+  else if (ww.tokens && typeof ww.tokens === "object")
+    ww.tokens = Object.fromEntries(Object.entries(ww.tokens).map(([k, v]) => [moveToken(k), v]).filter(([k]) => k !== null));
+  for (const p of PLACES) {
+    w.size[p.id] ??= p.size; w.goods[p.id] ??= Math.round(C.PLACE_GOODS_TO_LEVEL / 2); w.placePower[p.id] ??= 0;
+    for (const q of p.persons) w.personPower[q] ??= 0;
+  }
+  w.cities = CITY_LAYOUT;
+  worldEvent(w, w.updatedAt, `Городов на Уступе стало ${n}: малые города слились с соседями, и теперь в каждом крае один город, где живут бок о бок несколько народов.`);
+  if (w === current) invalidate();
 }
 /** One hour of land development: every cell moves towards what its city pulls it to (fast to build, slow to grow wild). */
 function stepLand(w: WorldState) {
