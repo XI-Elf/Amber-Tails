@@ -6,7 +6,11 @@ import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import { supabase } from "./supabase";
 
-const RACE_NAMES: Record<string, string> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many]));
+// peoples added by the heroes' update; used until their labels are in RACE_INFO
+const PEOPLES_FALLBACK: Record<string, string> = { WINGED: "крыланы", MYCO: "грибняки", ATTIC: "чердачники", ABYSS: "пучинники", WRITTEN_OFF: "списанные" };
+const RACE_NAMES: Record<string, string> = { ...PEOPLES_FALLBACK, ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
+const peoples = (races: Record<string, number>) =>
+  Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
 const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
@@ -49,7 +53,8 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
-          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {RACE_NAMES[p.race]} · {p.modifierName}</span></h3>
+          <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
