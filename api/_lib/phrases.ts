@@ -14,12 +14,12 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
   // ---------- birth, growth ----------
   HERO_BORN: [
     "[Hero], [race] родом из [town|рд], [проснулся|hero] с гудящей головой и твёрдым ощущением, что судьба [hero|дт] задолжала подвиг.",
-    "В [town|пр] [родился|hero] [hero] — [race], пока без долгов, но с большими планами на чужие.",
+    "[В|town] [town|пр] [родился|hero] [hero] — [race], пока без долгов, но с большими планами на чужие.",
     "[Hero] [вышел|hero] за ворота [town|рд], [вдохнул|hero] запах смолы и пемзы и [решил|hero], что пора становиться легендой.",
   ],
   LEVEL_UP: [
     "[Hero] [достиг|hero] [level]-го уровня! Здоровье восстановлено, получено очко способностей.",
-    "[level]-й уровень! [Hero] чувствует, как в [hero|пр] прибавилось и сил, и самомнения. Получено очко способностей.",
+    "[level]-й уровень! [Hero] чувствует, как [в|hero] [hero|пр] прибавилось и сил, и самомнения. Получено очко способностей.",
     "Янтарный дух ставит [hero|дт] отметку в книге судеб: [level]-й уровень. Раны затянулись, есть очко способностей.",
   ],
   ABILITY_LEARNED: [
@@ -41,17 +41,17 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "[Companion] [собрал|companion] пожитки: у [hero|рд] новый спутник.",
   ],
   COMPANION_JOINED: [
-    "К [hero|дт] [присоединился|companion] спутник: [companion] ([ctype]).",
+    "[К|hero] [hero|дт] присоединился новый спутник — [companion] ([ctype]).",
     "Теперь [hero] путешествует не [один|hero]: [companion] ([ctype]) [увязался|companion] следом.",
-    "[Companion] ([ctype]) [решил|companion], что с [hero|тв] веселее. Похоже, [hero] не против.",
+    "[Companion] ([ctype]) [решил|companion], что [с|hero] [hero|тв] веселее. Похоже, [hero] не против.",
   ],
   COMPANION_DIED: [
     "[Companion] [погиб|companion], защищая [hero|вн].",
     "[Companion] [пал|companion] в бою, прикрыв [hero|вн] собой.",
   ],
   COMPANION_STAYS_IN_TOWN: [
-    "[Companion] [решил|companion] остаться в [town|пр] и [покинул|companion] [hero|вн].",
-    "[Companion] [нашёл|companion] в [town|пр] занятие поспокойнее и [распрощался|companion] с [hero|тв].",
+    "[Companion] [решил|companion] остаться [в|town] [town|пр] и [покинул|companion] [hero|вн].",
+    "[Companion] [нашёл|companion] [в|town] [town|пр] занятие поспокойнее и [распрощался|companion] [с|hero] [hero|тв].",
   ],
   COMPANION_RELEASED: [
     "[Companion] [отпущен|companion] на все четыре стороны.",
@@ -65,7 +65,7 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "[Hero] [сдал|hero] запчасти бывшего спутника старьёвщику за [coins] [монета|coins|вн].",
   ],
   COMPANION_COHERENCE: [
-    "Слаженность с [companion|тв]: [value].",
+    "Слаженность [с|companion] [companion|тв]: [value].",
     "[Hero] и [companion] понимают друг друга всё лучше. Слаженность: [value].",
   ],
   COMPANION_EXORCISES: [
@@ -251,7 +251,7 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "Ворота [town|рд] скрипнули: [hero] снова в городе.",
   ],
   TOWN_TAX: [
-    "В [town|пр] действует пошлина: [hero] [отдал|hero] [coins] [монета|coins|вн].",
+    "[В|town] [town|пр] действует пошлина: [hero] [отдал|hero] [coins] [монета|coins|вн].",
     "Таможенник [town|рд] облегчил кошелёк [hero|рд] на [coins] [монета|coins|вн].",
   ],
   TOWN_RESORT: ["Целебный воздух [town|рд] затянул все раны."],
@@ -296,7 +296,7 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "Над головой [hero|рд] проплыл летучий остров. С него кто-то помахал рукой.",
     "[Hero] [поймал|hero] кусочек летучей пемзы и теперь не знает, куда его деть.",
     "Мимо прогрохотал живой громовой котёл. [Hero] на всякий случай [поздоровался|hero].",
-    "[Hero] [наступил|hero] в лужу смолы и полчаса отклеивал сапог.",
+    "[Hero] [наступил|hero] в лужу смолы и полчаса [отклеивал|hero] сапог.",
     "Облако над [hero|тв] подозрительно похоже на долговую расписку.",
     "[Hero] [прочитал|hero] на столбе объявление Туманной Канцелярии и ничего не [понял|hero].",
     "[Hero] [пожал|hero] руку придорожному пугалу. Пугало ответило тем же.",
@@ -306,7 +306,7 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     ["[Hero] и [companion] делят привал у костра.", ["companion"]],
     ["[Companion] [притащил|companion] откуда-то сушёную рыбу. Не спрашивай.", ["companion"]],
     ["[Hero] скучает без спутника.", ["no-companion"]],
-    ["[Hero] [разговорился|hero] сам с собой. Собеседник попался толковый.", ["no-companion"]],
+    ["[Hero] [разговорился|hero] [сам|hero] с собой. Собеседник попался толковый.", ["no-companion"]],
     ["[Hero] поправляет капюшон: туманникам ветер в уши — как песня.", ["race:ELF"]],
     ["[Hero] [подтянул|hero] швы на запасной руке. Всё держится.", ["race:ORC"]],
     ["[Hero] [приценился|hero] к придорожному камню. Нет, не купят.", ["race:GOBLIN"]],
