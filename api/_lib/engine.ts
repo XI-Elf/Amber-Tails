@@ -153,8 +153,12 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** arena: id of the last duel result taken from the arena inbox (arena.ts deliverArenaResults) */
+  pvpLast?: number;
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
-    spent?: Record<string, number>; broken?: number };
+    spent?: Record<string, number>; broken?: number;
+    /** arena (The Tale statistics.pvp_battles_1x1_*): rated duels, victories and draws */
+    pvp?: { battles: number; wins: number; draws: number } };
   diary: DiaryEntry[];
   /** Important events (quests done, levels, gear, deaths, cards…), newest last. Shown as «Дневник» with dates. */
   chronicle: DiaryEntry[];
@@ -1658,4 +1662,52 @@ export function vote(h: HeroState, option: 0 | 1): string | null {
   if (!c || c.picked !== undefined) return "Сейчас нет выбора в задании";
   c.vote = option;
   return null;
+}
+
+// ---------- arena (PvP 1×1, see arena.ts) ----------
+/** an important (chronicle) entry from another module, e.g. a duel result */
+export function addChronicle(h: HeroState, t: number, text: string) { log(h, t, "fight", text, true); }
+/** What a hero brings to the arena: a snapshot of the battle parameters (The Tale copies the hero into ArenaPvP1x1). */
+export interface DuelStats {
+  name: string; gender: Gender; race: string; archetype: string; level: number; maxHp: number;
+  /** basic damage per hit (Power.damage) and initiative */
+  atk: number; init: number;
+  /** battle abilities only */
+  abilities: Record<string, number>;
+  gear: number;
+  companion: { name: string; ability: string; block: number; strike: number } | null;
+}
+export function duelStats(h: HeroState): DuelStats {
+  const abilities: Record<string, number> = {};
+  for (const [id, l] of Object.entries(h.abilities)) if (ABILITIES[id]?.type === "BATTLE") abilities[id] = l;
+  const c = h.companion;
+  let companion: DuelStats["companion"] = null;
+  if (c) {
+    const key = c.abilities.find((a) => COMPANION_ABILITIES[a]?.kind.startsWith("BattleAbility:"));
+    companion = {
+      name: c.name,
+      ability: key ? COMPANION_ABILITIES[key].kind.split(":")[1] : "HIT",
+      block: (BALANCE.COMPANIONS_DEFEND_PROBABILITY ?? 0.1875) * (0.8 + 0.1 * c.dedication) * (1 + 0.004 * (c.coherence - 50)) * compMult(h, "CompanionBlockProbability"),
+      strike: (BALANCE.COMPANIONS_BATTLE_STRIKE_PROBABILITY || 0.05) * 3 * (1 + 0.2 * abilityLevel(h, "COMRADE")),
+    };
+  }
+  return { name: h.name, gender: h.gender, race: h.race, archetype: h.archetype, level: h.level, maxHp: h.maxHp,
+    atk: heroAttack(h), init: heroInitiative(h), abilities, gear: gearPower(h), companion };
+}
+/**
+ * The Tale ArenaPvP1x1.prepair_bot: a hero of the enemy's level with a random archetype, randomized
+ * abilities and equipment and a random companion. Our «отражение» is built the same way from a fresh hero.
+ */
+export function arenaBot(name: string, level: number, now: number): HeroState {
+  const race = pick(RACES)[0], archetype = pick(ARCHETYPES)[0];
+  const h = newHero(name, rnd() < 0.5 ? "m" : "f", now, race, archetype);
+  for (let l = 1; l < level; l++) {
+    h.level += 1; h.abilityPoints += 1;
+    const ch = abilityChoices(h);
+    if (ch.length) learnAbility(h, pick(ch), now, false);
+  }
+  recalcHero(h); h.hp = h.maxHp;
+  for (let s = 0; s < SLOTS.length; s++) { const a = rollArtifact(h, undefined, 0, { slots: [s] }); if (a) h.equipment[s] = a; }
+  giveCompanion(h, now, 0, 4);
+  return h;
 }

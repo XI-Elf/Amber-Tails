@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
 import { politicsRequest, syncHeroClan } from "./_lib/politics.js";
+import { deliverArenaResults } from "./_lib/arena.js";
+import { loadArena } from "./_lib/arenadb.js";
 import { advance, bless, learnAbility, migrate, newHero, TICK_SEC, useCard, vote, type Gender, type HeroState } from "./_lib/engine.js";
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
@@ -89,6 +91,8 @@ export default async function handler(req: any, res: any) {
     const memberKey = createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16);
     syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
+    // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
+    if (serviceDb) { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
     else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
