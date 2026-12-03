@@ -1,14 +1,16 @@
 // Amber Tails — stage 3 of the The Tale port: guilds (clans), emissaries and the Book of Fates (bills).
 // Ported from The Tale (https://github.com/the-tale), BSD-3-Clause — see NOTICE.md and docs/THE_TALE_PORT.md:
-//   tt_logic/clans/constants.py, tt_logic/emissaries/constants.py (all numbers below),
-//   game/emissaries/relations.py (abilities, event types and their costs), game/emissaries/events.py (event effects),
-//   game/emissaries/logic.py (damage to emissaries without power), game/bills (bill types, BILL_LIVE_TIME, MIN_VOTES_PERCENT).
-// Everything lives in the shared world row (WorldState.clans / emissaries / bills), so no new table is needed.
+//   tt_logic/clans/constants.py, tt_logic/emissaries/constants.py (all numbers below, level tables computed from them),
+//   clans/relations.py (UPGRADABLE_PROPERTIES), game/emissaries/relations.py (abilities, traits, all 20 event types),
+//   game/emissaries/events.py (event effects), game/emissaries/logic.py (traits, damage, clan experience),
+//   game/actions/prototypes.py (task board, escort, companions support for guild heroes), game/places (protectorate regions),
+//   game/bills (bill types, BILL_LIVE_TIME, MIN_VOTES_PERCENT).
+// Everything lives in the shared world row (WorldState.clans / emissaries / bills / ...), so no new table is needed.
 // Simplifications are marked "adaptation" and listed in docs/THE_TALE_PORT.md.
 import { RACE_INFO } from "./setting.js";
 import {
   baseQuestPower, buildRoad, expeditionError, isKnown, MODIFIERS, placeInfo, PLACES, removeRoad, sendExpedition, setHexLegend,
-  SPECIALIZATIONS, worldEvent, type WorldState,
+  SPECIALIZATIONS, worldEvent, currentRoads, type WorldState,
 } from "./world.js";
 import { MAP_H, MAP_W } from "./world_data.js";
 import { WORLD_BALANCE as C } from "./world_data.js";
@@ -24,31 +26,71 @@ export const PRICE_START_EVENT = 1000;
 export const PRICE_CREATE_EMISSARY = Math.trunc(21 * (1000 - PRICE_START_EVENT / EXPECTED_EVENT_LENGTH)); // 18000
 export const PRICE_MOVE_EMISSARY = PRICE_START_EVENT;
 export const PRICE_DISMISS_EMISSARY = PRICE_START_EVENT;
+const PRICE_START_EVENT_DELTA = 0.15;
 export const TOP_CARD_POINTS_BONUS = Math.trunc(0.1 * PRICE_START_EVENT);
 export const INITIAL_FIGHTERS_MAXIMUM = 5;
 export const INITIAL_EMISSARY_MAXIMUM = 2;
-export const INITIAL_POINTS_GAIN = Math.trunc(PRICE_CREATE_EMISSARY / 21); // per day
+export const INITIAL_FREE_QUESTS_MAXIMUM = 2; // a day
+export const INITIAL_POINTS_GAIN = Math.trunc(PRICE_CREATE_EMISSARY / 21); // 857 a day
 export const INITIAL_POINTS = PRICE_CREATE_EMISSARY + PRICE_START_EVENT;
 export const MAXIMUM_POINTS = 2 * PRICE_CREATE_EMISSARY;
+export const MAXIMUM_FREE_QUESTS = 10;
+const FIGHTERS_TO_EMISSARY = 5;
+export const POINTS_GAIN_INCREMENT_ON_LEVEL_UP = 85;
+export const EXPERIENCE_PER_EVENT = 1000; // a day
+/** clans/relations.py UPGRADABLE_PROPERTIES; experience tables = tt_logic _experience_levels(...) (computed with the original code) */
+export const CLAN_PROPERTIES: Record<string, { name: string; event: string; delta: number; experience: number[] }> = {
+  FIGHTERS_MAXIMUM: { name: "максимум членов гильдии", event: "LEVEL_UP_FIGHTERS_MAXIMUM", delta: 1, experience: [
+    12000, 13300, 14600, 16100, 17800, 19700, 21800, 24100, 26700, 29700, 32900, 36600, 40700, 45400, 50600, 56500, 63300, 70900, 79600,
+    89400, 100700, 113600, 128400, 145400, 165000, 187600, 213700, 243900, 278900, 319700, 367100, 422500, 487100, 562800, 651500, 755700,
+    878100, 1022200, 1192000, 1392400, 1629100, 1909000, 2240400, 2633000, 3098600] },
+  EMISSARIES_MAXIMUM: { name: "максимум эмиссаров", event: "LEVEL_UP_EMISSARIES_MAXIMUM", delta: 1,
+    experience: [28600, 50500, 91900, 174800, 351300, 752000, 1714800, 4136000] },
+  POINTS_GAIN: { name: "скорость прироста очков действия", event: "LEVEL_UP_POINTS_GANE", delta: POINTS_GAIN_INCREMENT_ON_LEVEL_UP, experience: [
+    28600, 34100, 40800, 48900, 58900, 71300, 86600, 105600, 129300, 158900, 196100, 242800, 301700, 376200, 470500, 590200, 742300, 936000,
+    1182900, 1498300] },
+  FREE_QUESTS_MAXIMUM: { name: "максимум свободных заданий", event: "LEVEL_UP_FREE_QUESTS_MAXIMUM", delta: 1,
+    experience: [28600, 50500, 91900, 174800, 351300, 752000, 1714800, 4136000] },
+};
 
 // ---------- tt_logic/emissaries/constants.py ----------
 export const MAXIMUM_HEALTH = 5000;
+const MAXIMUM_HEALTH_DELTA = 750;
 export const NORMAL_DAMAGE_TO_HEALTH = 1000;
+const DAMAGE_TO_HEALTH_DELTA = 100;
 const HEALTH_REGENERATION_MIN = Math.ceil(0.10 * NORMAL_DAMAGE_TO_HEALTH / 24);
 const HEALTH_REGENERATION_MAX = Math.ceil(0.35 * NORMAL_DAMAGE_TO_HEALTH / 24);
 export const EMISSARY_POWER_REDUCE_FRACTION = Math.pow(0.01, 1 / (4 * 7 * 24));
 const ATRIBUTE_MAXIMUM_DELTA = 2500;
 const NORMAL_ATTRIBUTE_MAXIMUM = 10000;
 const MAXIMUM_ATTRIBUTE_MAXIMUM = NORMAL_ATTRIBUTE_MAXIMUM + ATRIBUTE_MAXIMUM_DELTA;
-const ATTRIBUT_INCREMENT_DELTA = Math.ceil(NORMAL_ATTRIBUTE_MAXIMUM / (SIMULTANEOUS_EMISSARY_EVENTS * 365)); // per day of an event
+const ATTRIBUT_INCREMENT_DELTA = Math.ceil(NORMAL_ATTRIBUTE_MAXIMUM / (SIMULTANEOUS_EMISSARY_EVENTS * 365)); // 14 a day of an event
+const ATTRIBUT_INCREMENT_BUFF = 7;
+const QUEST_EXPERIENCE_BUFF = 2.0, QUEST_EXPERIENCE_DEBUFF = 0.7;
+const POSITIVE_TRAITS_NUMBER = 3, NEGATIVE_TRAITS_NUMBER = 2;
 const EVENT_POWER_FRACTION = 0.5;
+const EVENT_EXPERIENCE_BUFF = 0.25, EVENT_EXPERIENCE_DEBUFF = 0.25;
+const MIN_EXPERIENCE_PER_EVENT = Math.ceil(EXPERIENCE_PER_EVENT / 24 / 2); // 21 an hour
+const MAX_EXPERIENCE_PER_EVENT = Math.ceil(EXPERIENCE_PER_EVENT / 24 * 2); // 84 an hour
 const MIN_ACTION_POINTS_PER_EVENT = Math.trunc(0.5 * 1000 / 24);
 const MAX_ACTION_POINTS_PER_EVENT = Math.trunc(1.5 * 1000 / 24);
+const STANDART_LIMITED_TASK_POINTS_MINIMUM = Math.ceil(FIGHTERS_TO_EMISSARY / 2); // 3 a day
+const STANDART_LIMITED_TASK_POINTS_MAXIMUM = 3 * FIGHTERS_TO_EMISSARY; // 15 a day
+const RACE_PRESSURE_MODIFIER_MIN = 0.25, RACE_PRESSURE_MODIFIER_MAX = 2.0;
+/** sum of abilities an emissary needs to start «Переворот», and a guild needs for quests of other guilds' emissaries */
+export const ATTRIBUTES_FOR_PARTICIPATE_IN_PVP = 30 * SIMULTANEOUS_EMISSARY_EVENTS * ATTRIBUT_INCREMENT_DELTA; // 840
+export const TASK_BOARD_PLACES_NUMBER = 10;
+/** protectorate region of N cities gives events this bonus (PROTECTORAT_BONUSES) */
+export const PROTECTORAT_BONUSES = [0, 0.5, 0.75, 0.95, 1.15, 1.35, 1.5, 1.65, 1.8, 1.9, 2.0];
 const PLACE_EVENT_MIN_EFFECT_POWER = 0.25;
 const PLACE_EVENT_MAX_EFFECT_POWER = 1.25;
 export const PLACE_LEADERS_NUMBER = 3;
 /** politic_power MODIFIER_EMISSARY: share of a guild member's quest power that goes to the guild's emissary in that city */
 const MODIFIER_EMISSARY = 0.5;
+/** balance COMPANIONS_HEAL_AMOUNT */
+export const COMPANIONS_HEAL_AMOUNT = 20;
+/** conf CARD_RECEIVING_BY_EMISSARY_TIMEOUT / PREMIUM_RECEIVING_BY_EMISSARY_TIMEOUT: one gift per member in 12 hours */
+const GIFT_TIMEOUT = 12 * HOUR;
 
 // ---------- game/bills/conf.py ----------
 export const BILL_LIVE_TIME = 4 * DAY;
@@ -66,39 +108,143 @@ export const ABILITIES: Record<string, { name: string; profession: string }> = {
   RELIGIOUS_STUDIES: { name: "религиоведение", profession: "религиовед" },
   CULTURAL_SCIENCE: { name: "культурология", profession: "культуролог" },
 };
+/** ABILITY.event_name in the genitive plural: «экономических мероприятий» */
+const ABILITY_EVENT_GEN: Record<string, string> = {
+  ECONOMY: "экономических", WARFARE: "милитаристских", TECHNOLOGIES: "технологических", SOCIOLOGY: "общественных",
+  POLITICAL_SCIENCE: "политических", COVERT_OPERATIONS: "тайных", RELIGIOUS_STUDIES: "религиозных", CULTURAL_SCIENCE: "культурных",
+};
 
+// ---------- traits (relations.TRAIT): 3 positive and 2 negative, never two on the same attribute ----------
+export interface TraitDef { name: string; attr: string; delta: number; positive: boolean; desc: string }
+export const TRAITS: Record<string, TraitDef> = {};
+function trait(id: string, name: string, attr: string, delta: number, positive: boolean, desc: string) { TRAITS[id] = { name, attr, delta, positive, desc }; }
+trait("MAX_HEALTH__POSITIVE", "крепкий здоровьем", "MAX_HEALTH", MAXIMUM_HEALTH_DELTA, true, `максимум здоровья +${MAXIMUM_HEALTH_DELTA}`);
+trait("MAX_HEALTH__NEGATIVE", "болезненный", "MAX_HEALTH", -MAXIMUM_HEALTH_DELTA, false, `максимум здоровья −${MAXIMUM_HEALTH_DELTA}`);
+for (const [k, a] of Object.entries(ABILITIES)) {
+  trait(`GROW_${k}__POSITIVE`, `способный ${a.profession}`, `GROW__${k}`, ATTRIBUT_INCREMENT_BUFF, true, `скорость роста способности «${a.name}» +${ATTRIBUT_INCREMENT_BUFF}`);
+  trait(`GROW_${k}__NEGATIVE`, `слабый ${a.profession}`, `GROW__${k}`, -ATTRIBUT_INCREMENT_BUFF, false, `скорость роста способности «${a.name}» −${ATTRIBUT_INCREMENT_BUFF}`);
+  trait(`MAX_${k}__POSITIVE`, `гениальный ${a.profession}`, `MAX__${k}`, ATRIBUTE_MAXIMUM_DELTA, true, `максимум способности «${a.name}» +${ATRIBUTE_MAXIMUM_DELTA}`);
+  trait(`MAX_${k}__NEGATIVE`, `посредственный ${a.profession}`, `MAX__${k}`, -ATRIBUTE_MAXIMUM_DELTA, false, `максимум способности «${a.name}» −${ATRIBUTE_MAXIMUM_DELTA}`);
+}
+trait("DAMAGE__POSITIVE", "толстокожий", "DAMAGE_TO_HEALTH", -DAMAGE_TO_HEALTH_DELTA, true, `урон здоровью при покушении −${DAMAGE_TO_HEALTH_DELTA}`);
+trait("DAMAGE__NEGATIVE", "хрупкий", "DAMAGE_TO_HEALTH", DAMAGE_TO_HEALTH_DELTA, false, `урон здоровью при покушении +${DAMAGE_TO_HEALTH_DELTA}`);
+trait("POSITIVE_POWER__POSITIVE", "располагающий", "POSITIVE_POWER", MODIFIER_EMISSARY, true, "положительное влияние от заданий +50%");
+trait("POSITIVE_POWER__NEGATIVE", "отвратный", "POSITIVE_POWER", -MODIFIER_EMISSARY, false, "положительное влияние от заданий −50%");
+trait("NEGATIVE_POWER__POSITIVE", "осторожный", "NEGATIVE_POWER", -MODIFIER_EMISSARY, true, "негативное влияние от заданий −50%");
+trait("NEGATIVE_POWER__NEGATIVE", "доверчивый", "NEGATIVE_POWER", MODIFIER_EMISSARY, false, "негативное влияние от заданий +50%");
+trait("EXPERIENCE__POSITIVE", "хитроумный", "EXPERIENCE_BONUS", QUEST_EXPERIENCE_BUFF, true, "бонус к опыту от задания с участием эмиссара +200%");
+trait("EXPERIENCE__NEGATIVE", "простоватый", "EXPERIENCE_BONUS", -QUEST_EXPERIENCE_DEBUFF, false, "бонус к опыту от задания с участием эмиссара −70%");
+for (const [k, a] of Object.entries(ABILITIES)) {
+  trait(`AP_${k}__POSITIVE`, `экономный ${a.profession}`, `AP__${k}`, -PRICE_START_EVENT_DELTA, true, `цена ${ABILITY_EVENT_GEN[k]} мероприятий в очках действия −15%`);
+  trait(`AP_${k}__NEGATIVE`, `расточительный ${a.profession}`, `AP__${k}`, PRICE_START_EVENT_DELTA, false, `цена ${ABILITY_EVENT_GEN[k]} мероприятий в очках действия +15%`);
+}
+for (const [k, a] of Object.entries(ABILITIES)) {
+  trait(`PW_${k}__POSITIVE`, `авторитетный ${a.profession}`, `PW__${k}`, -PRICE_START_EVENT_DELTA, true, `цена ${ABILITY_EVENT_GEN[k]} мероприятий во влиянии −15%`);
+  trait(`PW_${k}__NEGATIVE`, `непопулярный ${a.profession}`, `PW__${k}`, PRICE_START_EVENT_DELTA, false, `цена ${ABILITY_EVENT_GEN[k]} мероприятий во влиянии +15%`);
+}
+trait("CLAN_EXPERIENCE__POSITIVE", "дальновидный", "CLAN_EXPERIENCE", EVENT_EXPERIENCE_BUFF, true, "опыт гильдии от мероприятий +25%");
+trait("CLAN_EXPERIENCE__NEGATIVE", "ветреный", "CLAN_EXPERIENCE", -EVENT_EXPERIENCE_DEBUFF, false, "опыт гильдии от мероприятий −25%");
+
+/** logic.generate_traits */
+export function generateTraits(rnd = Math.random): string[] {
+  const used = new Set<string>(), res: string[] = [];
+  for (const [n, positive] of [[POSITIVE_TRAITS_NUMBER, true], [NEGATIVE_TRAITS_NUMBER, false]] as const) {
+    for (let i = 0; i < n; i++) {
+      const allowed = Object.keys(TRAITS).filter((id) => TRAITS[id].positive === positive && !used.has(TRAITS[id].attr));
+      const id = allowed[Math.floor(rnd() * allowed.length)];
+      res.push(id); used.add(TRAITS[id].attr);
+    }
+  }
+  return res;
+}
+/** Emissary attributes = base values (objects.Emissary._effects_generator) + traits. */
+export function emissaryAttrs(e: { traits?: string[] }) {
+  const a: Record<string, number> = { MAX_HEALTH: MAXIMUM_HEALTH, DAMAGE_TO_HEALTH: NORMAL_DAMAGE_TO_HEALTH, POSITIVE_POWER: 1, NEGATIVE_POWER: 1,
+    CLAN_EXPERIENCE: 1, EXPERIENCE_BONUS: 0, MAXIMUM_SIMULTANEOUSLY_EVENTS: SIMULTANEOUS_EMISSARY_EVENTS };
+  for (const k of Object.keys(ABILITIES)) { a["MAX__" + k] = NORMAL_ATTRIBUTE_MAXIMUM; a["GROW__" + k] = ATTRIBUT_INCREMENT_DELTA; a["AP__" + k] = 0; a["PW__" + k] = 0; }
+  for (const t of e.traits ?? []) { const d = TRAITS[t]; if (d) a[d.attr] = (a[d.attr] || 0) + d.delta; }
+  return a;
+}
+
+// ---------- events (relations.EVENT_TYPE) ----------
 export interface EventDef {
   name: string; leaders: boolean; ap: number; power: number; abilities: string[];
-  /** what the event does every hour (description for the UI) */
-  desc: (raw: number) => string;
+  /** days an event lasts at minimum (BASE_CYCLE_LENGTH) and at most (max_event_length) */
+  cycle: number; max: number;
+  /** effects get the protectorate bonus (HAS_PROTECTORAT_BONUS) */
+  protectorat?: boolean;
+  /** tokens of a counted event a day: [min, max] (CountedMixin) */
+  tokens?: [number, number];
+  /** what the event does (description for the UI); bonus = protectorate bonus */
+  desc: (raw: number, bonus?: number) => string;
 }
-/** actual_value: left + ability_power × (right − left), ability_power = raw / MAXIMUM_ATTRIBUTE_MAXIMUM */
-const actual = (raw: number, left: number, right: number) => left + (raw / MAXIMUM_ATTRIBUTE_MAXIMUM) * (right - left);
+/** actual_value: (left + ability_power × (right − left)) × (1 + bonus), ability_power = raw / MAXIMUM_ATTRIBUTE_MAXIMUM */
+const actual = (raw: number, left: number, right: number, bonus = 0) => (left + (raw / MAXIMUM_ATTRIBUTE_MAXIMUM) * (right - left)) * (1 + bonus);
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const healthPerHour = (raw: number) => Math.ceil(actual(raw, HEALTH_REGENERATION_MIN, HEALTH_REGENERATION_MAX));
-const pointsPerHour = (raw: number) => Math.ceil(actual(raw, MIN_ACTION_POINTS_PER_EVENT, MAX_ACTION_POINTS_PER_EVENT));
-const PLACE_EVENTS: Record<string, { attr: string; value: (raw: number) => number; text: (v: number) => string }> = {
+const pointsPerHour = (raw: number, bonus = 0) => Math.ceil(actual(raw, MIN_ACTION_POINTS_PER_EVENT, MAX_ACTION_POINTS_PER_EVENT, bonus));
+const experiencePerHour = (raw: number) => Math.ceil(actual(raw, MIN_EXPERIENCE_PER_EVENT, MAX_EXPERIENCE_PER_EVENT));
+export const tokensPerDay = (type: string, raw: number, bonus = 0) => { const t = EVENTS[type].tokens!; return r4(actual(raw, t[0], t[1], bonus)); };
+const PLACE_EVENTS: Record<string, { attr: string; value: (raw: number, bonus: number) => number; text: (v: number) => string }> = {
   ARTISANS_SUPPORT: { attr: "PRODUCTION",
-    value: (raw) => Math.ceil(actual(raw, Math.ceil(PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_GOODS_BONUS), Math.ceil(PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_GOODS_BONUS))),
+    value: (raw, b) => Math.ceil(actual(raw, Math.ceil(PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_GOODS_BONUS), Math.ceil(PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_GOODS_BONUS), b)),
     text: (v) => `Увеличивает производство города на ${v}.` },
   PUBLIC_OPINION_MANAGEMENT: { attr: "STABILITY",
-    value: (raw) => Math.round(actual(raw, PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_STABILITY_UNIT, PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_STABILITY_UNIT) * 1e4) / 1e4,
+    value: (raw, b) => r4(actual(raw, PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_STABILITY_UNIT, PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_STABILITY_UNIT, b)),
     text: (v) => `Увеличивает стабильность города на ${(v * 100).toFixed(2)}%.` },
   PATRONAGE: { attr: "CULTURE",
-    value: (raw) => Math.round(actual(raw, PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_CULTURE_FROM_BEST_PERSON, PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_CULTURE_FROM_BEST_PERSON) * 1e4) / 1e4,
+    value: (raw, b) => r4(actual(raw, PLACE_EVENT_MIN_EFFECT_POWER * C.PLACE_CULTURE_FROM_BEST_PERSON, PLACE_EVENT_MAX_EFFECT_POWER * C.PLACE_CULTURE_FROM_BEST_PERSON, b)),
     text: (v) => `Увеличивает культуру города на ${(v * 100).toFixed(2)}%.` },
+  PATRIOTIC_PATRONAGE: { attr: "DEMOGRAPHICS_PRESSURE",
+    value: (raw, b) => r4(actual(raw, RACE_PRESSURE_MODIFIER_MIN, RACE_PRESSURE_MODIFIER_MAX, b)),
+    text: (v) => `Увеличивает давление расы эмиссара в городе на ${(v * 100).toFixed(2)}%.` },
 };
-/** game/emissaries/relations.py EVENT_TYPE: the events that work here (others need clan levels or currencies not ported yet) */
+const levelUp = (prop: string) => (_raw: number) => {
+  const p = CLAN_PROPERTIES[prop];
+  return `Увеличивает ${p.name} на ${p.delta}${prop === "POINTS_GAIN" ? " в день" : ""}. Тратит опыт гильдии (сейчас: ${p.experience.length} уровней, от ${p.experience[0]} опыта). Если отменить мероприятие или параметр уже вырос, опыт вернётся гильдии.`;
+};
+const ev = (name: string, leaders: boolean, ap: number, power: number, abilities: string[], desc: EventDef["desc"], extra: Partial<EventDef> = {}): EventDef =>
+  ({ name, leaders, ap, power, abilities, desc, cycle: 1, max: MAX_EVENT_LENGTH, ...extra });
+/** game/emissaries/relations.py EVENT_TYPE — all 20 events */
 export const EVENTS: Record<string, EventDef> = {
-  REST: { name: "Отдых", leaders: false, ap: 1.0, power: 1.0, abilities: ["TECHNOLOGIES", "COVERT_OPERATIONS"],
-    desc: (raw) => `Восстанавливает эмиссару ${healthPerHour(raw)} здоровья каждый час.` },
-  RESERVES_SEARCH: { name: "Поиск резервов", leaders: false, ap: 0.5, power: 1.5, abilities: ["ECONOMY", "TECHNOLOGIES"],
-    desc: (raw) => `Приносит гильдии дополнительно ${pointsPerHour(raw)} очков действий каждый час.` },
-  ARTISANS_SUPPORT: { name: "Поддержка ремесленников", leaders: true, ap: 1.5, power: 1.5, abilities: ["ECONOMY", "TECHNOLOGIES"],
-    desc: (raw) => PLACE_EVENTS.ARTISANS_SUPPORT.text(PLACE_EVENTS.ARTISANS_SUPPORT.value(raw)) },
-  PUBLIC_OPINION_MANAGEMENT: { name: "Управление общественным мнением", leaders: true, ap: 2.0, power: 2.0, abilities: ["SOCIOLOGY", "POLITICAL_SCIENCE"],
-    desc: (raw) => PLACE_EVENTS.PUBLIC_OPINION_MANAGEMENT.text(PLACE_EVENTS.PUBLIC_OPINION_MANAGEMENT.value(raw)) },
-  PATRONAGE: { name: "Меценатство", leaders: true, ap: 1.0, power: 1.0, abilities: ["ECONOMY", "CULTURAL_SCIENCE"],
-    desc: (raw) => PLACE_EVENTS.PATRONAGE.text(PLACE_EVENTS.PATRONAGE.value(raw)) },
+  REST: ev("Отдых", false, 1.0, 1.0, ["TECHNOLOGIES", "COVERT_OPERATIONS"], (raw) => `Восстанавливает эмиссару ${healthPerHour(raw)} здоровья каждый час.`),
+  DISMISS: ev("Увольнение", false, 0.5, 0.0, ["POLITICAL_SCIENCE"], () => "Увольняет эмиссара. Вернуть эмиссара после увольнения нельзя.", { max: 1 }),
+  RELOCATION: ev("Релокация", false, 2.0, 2.0, ["WARFARE", "COVERT_OPERATIONS"],
+    () => `По завершении мероприятия эмиссар перемещается в указанный город, его влияние становится равным ${expectedPowerPerDay()}. Все активные мероприятия эмиссара автоматически отменяются.`, { cycle: 2, max: 2 }),
+  RENAME: ev("Смена легенды", false, 1.0, 0.5, ["COVERT_OPERATIONS"], () => "Изменяет имя эмиссара.", { max: 1 }),
+  LEVEL_UP_POINTS_GANE: ev("Оптимизация делопроизводства", false, 1.0, 0.5, ["ECONOMY"], levelUp("POINTS_GAIN"), { max: 1 }),
+  LEVEL_UP_FIGHTERS_MAXIMUM: ev("Работа с кадрами", false, 1.0, 0.5, ["SOCIOLOGY"], levelUp("FIGHTERS_MAXIMUM"), { max: 1 }),
+  LEVEL_UP_EMISSARIES_MAXIMUM: ev("Расширение влияния", false, 1.0, 0.5, ["POLITICAL_SCIENCE"], levelUp("EMISSARIES_MAXIMUM"), { max: 1 }),
+  LEVEL_UP_FREE_QUESTS_MAXIMUM: ev("Привлечение добровольцев", false, 1.0, 0.5, ["SOCIOLOGY"], levelUp("FREE_QUESTS_MAXIMUM"), { max: 1 }),
+  TRAINING: ev("Учения", false, 1.5, 1.5, ["WARFARE", "POLITICAL_SCIENCE"], (raw) => `Приносит гильдии дополнительно ${experiencePerHour(raw)} опыта каждый час.`),
+  RESERVES_SEARCH: ev("Поиск резервов", false, 0.5, 1.5, ["ECONOMY", "TECHNOLOGIES"],
+    (raw, b = 0) => `Приносит гильдии дополнительно ${pointsPerHour(raw, b)} очков действий каждый час.`, { protectorat: true }),
+  TASK_BOARD_UPDATING: ev("Обновление доски заданий", false, 0.5, 0.5, ["SOCIOLOGY", "POLITICAL_SCIENCE"],
+    (raw, b = 0) => `Герои гильдии не бездельничают в городе и ${TASK_BOARD_PLACES_NUMBER - 1} ближайших городах: сразу получают новое задание. Срабатываний в сутки: ${tokensPerDay("TASK_BOARD_UPDATING", raw, b)}.`,
+    { protectorat: true, tokens: [FIGHTERS_TO_EMISSARY, 5 * FIGHTERS_TO_EMISSARY] }),
+  FAST_TRANSPORTATION: ev("Организация сопровождения", false, 1.0, 2.0, ["WARFARE", "COVERT_OPERATIONS"],
+    (raw, b = 0) => `Предоставляет героям гильдии безопасный путь до следующего города. Срабатываний в сутки: ${tokensPerDay("FAST_TRANSPORTATION", raw, b)}.`,
+    { protectorat: true, tokens: [STANDART_LIMITED_TASK_POINTS_MINIMUM, STANDART_LIMITED_TASK_POINTS_MAXIMUM] }),
+  COMPANIONS_SUPPORT: ev("Поддержка спутников", false, 1.5, 1.0, ["TECHNOLOGIES", "SOCIOLOGY", "RELIGIOUS_STUDIES"],
+    (raw, b = 0) => `Лечит спутников героев гильдии при посещении города на ${COMPANIONS_HEAL_AMOUNT} здоровья. Срабатываний в сутки: ${tokensPerDay("COMPANIONS_SUPPORT", raw, b)}.`,
+    { protectorat: true, tokens: [STANDART_LIMITED_TASK_POINTS_MINIMUM, STANDART_LIMITED_TASK_POINTS_MAXIMUM] }),
+  ARTISANS_SUPPORT: ev("Поддержка ремесленников", true, 1.5, 1.5, ["ECONOMY", "TECHNOLOGIES"],
+    (raw, b = 0) => PLACE_EVENTS.ARTISANS_SUPPORT.text(PLACE_EVENTS.ARTISANS_SUPPORT.value(raw, b)), { protectorat: true }),
+  PUBLIC_OPINION_MANAGEMENT: ev("Управление общественным мнением", true, 2.0, 2.0, ["SOCIOLOGY", "POLITICAL_SCIENCE"],
+    (raw, b = 0) => PLACE_EVENTS.PUBLIC_OPINION_MANAGEMENT.text(PLACE_EVENTS.PUBLIC_OPINION_MANAGEMENT.value(raw, b)), { protectorat: true }),
+  PATRONAGE: ev("Меценатство", true, 1.0, 1.0, ["ECONOMY", "CULTURAL_SCIENCE"],
+    (raw, b = 0) => PLACE_EVENTS.PATRONAGE.text(PLACE_EVENTS.PATRONAGE.value(raw, b)), { protectorat: true }),
+  PATRIOTIC_PATRONAGE: ev("Патриотическая протекция", true, 1.0, 1.0, ["ECONOMY", "SOCIOLOGY", "CULTURAL_SCIENCE"],
+    (raw, b = 0) => PLACE_EVENTS.PATRIOTIC_PATRONAGE.text(PLACE_EVENTS.PATRIOTIC_PATRONAGE.value(raw, b)), { protectorat: true }),
+  GLORY_OF_THE_KEEPERS: ev("Слава Хранителей", true, 2.0, 2.0, ["RELIGIOUS_STUDIES", "CULTURAL_SCIENCE"],
+    (raw, b = 0) => `Случайный игрок гильдии периодически получает карту судьбы. Срабатываний в сутки: ${tokensPerDay("GLORY_OF_THE_KEEPERS", raw, b)}. Хранитель не получает от мероприятий больше одной карты за 12 часов.`,
+    { protectorat: true, tokens: [1, FIGHTERS_TO_EMISSARY] }),
+  REVOLUTION: ev("Переворот", true, 5.0, 10.0, ["WARFARE", "SOCIOLOGY", "POLITICAL_SCIENCE", "COVERT_OPERATIONS"],
+    () => `Делает гильдию эмиссара протектором города. Проваливается, если к концу мероприятия эмиссар не среди лидеров города, у него нет влияния или его влияние меньше, чем у эмиссара нынешней гильдии-протектора. Начать может только эмиссар с суммой способностей не меньше ${ATTRIBUTES_FOR_PARTICIPATE_IN_PVP}.`,
+    { cycle: 7, max: 7 }),
+  DARK_RITUALS: ev("Тёмные ритуалы", true, 2.5, 5.0, ["COVERT_OPERATIONS", "RELIGIOUS_STUDIES"],
+    (raw) => `Только в городе-протекторате гильдии. Случайный игрок гильдии периодически получает тёмный дар: Янтарный дух полностью восстанавливает силы и дарит карту. Срабатываний в сутки: ${tokensPerDay("DARK_RITUALS", raw)}. Не чаще раза в 12 часов на Хранителя.`,
+    { tokens: [0.5, 1.5] }),
 };
 
 export const BILL_TYPES: Record<string, string> = {
@@ -119,28 +265,72 @@ export interface Clan {
   members: Record<string, string>;
   /** action points (The Tale CURRENCY.ACTION_POINTS) */
   points: number;
+  /** guild experience (CURRENCY.EXPERIENCE) and levels of the upgradable properties */
+  exp?: number;
+  levels?: Record<string, number>;
+  /** free quests left today (CURRENCY.FREE_QUESTS) */
+  freeQuests?: number;
+  /** when each member last got a gift from an event (member key -> time) */
+  giftAt?: Record<string, number>;
 }
-export interface EmissaryEvent { type: string; start: number; until: number; raw: number }
+export interface EmissaryEvent {
+  type: string; start: number; until: number; raw: number;
+  /** event data: relocation target, new name, level being raised and experience reserved for it */
+  place?: number; name?: string; level?: number; exp?: number;
+}
 export interface Emissary {
   id: number; clan: string; name: string; gender: "m" | "f"; race: string; place: number; createdAt: number;
   health: number; maxHealth: number; power: number; abilities: Record<string, number>; events: EmissaryEvent[];
+  traits?: string[];
 }
 export interface Bill {
   id: number; type: string; place: number; value?: string; text?: string; name?: string;
   author: string; authorName: string; createdAt: number; endsAt: number;
   votes: Record<string, 1 | -1>; state: "voting" | "accepted" | "rejected"; resolvedAt?: number; result?: string;
 }
-export interface PoliticsState { clans?: Record<string, Clan>; emissaries?: Emissary[]; bills?: Bill[]; nextId?: number }
+/** A present for one member of a guild from an emissary's event (cards, dark gifts); the hero picks it up on next visit. */
+export interface ClanGift { id: number; member: string; kind: "card" | "ritual"; t: number; from: string }
+export interface PoliticsState {
+  clans?: Record<string, Clan>; emissaries?: Emissary[]; bills?: Bill[]; nextId?: number;
+  /** guild that holds a protectorate over a city (place attribute CLAN_PROTECTOR) */
+  protector?: Record<number, string>;
+  /** counted events' tokens: "clan:place:EVENT" (or "clan::EVENT" for guild-wide ones) -> tokens */
+  tokens?: Record<string, number>;
+  gifts?: ClanGift[];
+}
 
 /** Actions for the shared world that come from heroes (engine cards) or from the /api/game "politics" request. */
 export type PoliticsAction = { kind: "clan" | "emissary" | "bill"; op?: string; [k: string]: any };
 
 type W = WorldState & PoliticsState;
 const nextId = (w: W) => (w.nextId = (w.nextId ?? 1) + 1) - 1;
-export const clansOf = (w: W) => (w.clans ??= {});
-export const emissariesOf = (w: W) => (w.emissaries ??= []);
+function normClan(c: Clan) { c.exp ??= 0; c.levels ??= {}; c.freeQuests ??= INITIAL_FREE_QUESTS_MAXIMUM; c.giftAt ??= {}; return c; }
+function normEmissary(e: Emissary) {
+  if (!e.traits) { e.traits = generateTraits(); e.maxHealth = emissaryAttrs(e).MAX_HEALTH; e.health = Math.min(e.health, e.maxHealth); }
+  return e;
+}
+export const clansOf = (w: W) => { w.clans ??= {}; for (const c of Object.values(w.clans)) normClan(c); return w.clans; };
+export const emissariesOf = (w: W) => { w.emissaries ??= []; for (const e of w.emissaries) normEmissary(e); return w.emissaries; };
 export const billsOf = (w: W) => (w.bills ??= []);
 export const clanLabel = (c: Clan) => `[${c.abbr}] ${c.name}`;
+export const clanLevel = (c: Clan, prop: string) => c.levels?.[prop] ?? 0;
+export const fightersMaximum = (c: Clan) => INITIAL_FIGHTERS_MAXIMUM + clanLevel(c, "FIGHTERS_MAXIMUM");
+export const emissariesMaximum = (c: Clan) => INITIAL_EMISSARY_MAXIMUM + clanLevel(c, "EMISSARIES_MAXIMUM");
+export const pointsGain = (c: Clan) => INITIAL_POINTS_GAIN + clanLevel(c, "POINTS_GAIN") * POINTS_GAIN_INCREMENT_ON_LEVEL_UP;
+export const freeQuestsMaximum = (c: Clan) => INITIAL_FREE_QUESTS_MAXIMUM + clanLevel(c, "FREE_QUESTS_MAXIMUM");
+/** experience the next level of a property costs, or null at the maximum */
+export function levelUpCost(c: Clan, prop: string): number | null {
+  const l = clanLevel(c, prop), table = CLAN_PROPERTIES[prop].experience;
+  return l < table.length ? table[l] : null;
+}
+const propOfEvent = (type: string) => Object.keys(CLAN_PROPERTIES).find((p) => CLAN_PROPERTIES[p].event === type);
+const abilitiesTotal = (e: Emissary) => Object.values(e.abilities).reduce((s, v) => s + v, 0);
+/** emissary.can_participate_in_pvp */
+export const canParticipateInPvp = (e: Emissary) => abilitiesTotal(e) >= ATTRIBUTES_FOR_PARTICIPATE_IN_PVP;
+/** a guild may do quests for other guilds' emissaries once one of its emissaries is strong enough (can_clan_participate_in_pvp) */
+export const canClanParticipateInPvp = (w: W, clanId: string) => emissariesOf(w).some((e) => e.clan === clanId && canParticipateInPvp(e));
+/** The Tale expected_power_per_day. Adaptation: the power of one level-5 quest a day, not 5 premium players' quests. */
+export const expectedPowerPerDay = () => baseQuestPower(5);
 
 /** Place rating among emissaries by power (The Tale place_rating_position < PLACE_LEADERS_NUMBER). */
 export function isPlaceLeader(w: W, e: Emissary) {
@@ -151,40 +341,162 @@ const rawAbility = (e: Emissary, type: string) => {
   const ab = EVENTS[type].abilities;
   return Math.ceil(ab.reduce((s, a) => s + (e.abilities[a] || 0), 0) / ab.length);
 };
-/** Action points to start an event (action_points_cost; trait modifiers are not ported). */
-export const eventPointsCost = (type: string) => Math.ceil(PRICE_START_EVENT * EVENTS[type].ap);
-/** Emissary power per day of an event. Adaptation: The Tale's expected_power_per_day assumes 5 active guild members
- *  with premium card speed; here it is the power of one level-5 quest, so a small guild can keep events running. */
-export const eventPowerCost = (type: string, days: number) => Math.ceil(baseQuestPower(5) * EVENTS[type].power * EVENT_POWER_FRACTION) * days;
+const traitCost = (e: Emissary | undefined, type: string, prefix: "AP__" | "PW__") => {
+  if (!e) return 0;
+  const a = emissaryAttrs(e);
+  return EVENTS[type].abilities.reduce((s, ab) => s + (a[prefix + ab] || 0), 0);
+};
+/** Action points to start an event (action_points_cost with the emissary's thrifty/wasteful traits). */
+export const eventPointsCost = (type: string, e?: Emissary) => Math.ceil(PRICE_START_EVENT * EVENTS[type].ap * (1 + traitCost(e, type, "AP__")));
+/** Emissary power for an event (power_cost = power_for_day_cost × days). See expectedPowerPerDay for the adaptation. */
+export const eventPowerCost = (type: string, days: number, e?: Emissary) =>
+  Math.ceil(expectedPowerPerDay() * EVENTS[type].power * EVENT_POWER_FRACTION * (1 + traitCost(e, type, "PW__"))) * days;
+/** allowed lengths of an event in days (period_choices) */
+export const eventDays = (type: string) => { const d = EVENTS[type], r: number[] = []; for (let x = d.cycle; x <= d.max; x += d.cycle) r.push(x); return r; };
+
+// ---------- protectorates: cities of one guild joined by roads form a region (places/storage.clans_regions) ----------
+export function protectoratRegion(w: W, placeId: number): number[] {
+  const clan = w.protector?.[placeId];
+  if (!clan) return [placeId];
+  const seen = new Set([placeId]), queue = [placeId];
+  const roads = currentRoads(w);
+  while (queue.length) {
+    const u = queue.pop()!;
+    for (const r of roads) {
+      const v = r.a === u ? r.b : r.b === u ? r.a : -1;
+      if (v >= 0 && !seen.has(v) && w.protector?.[v] === clan) { seen.add(v); queue.push(v); }
+    }
+  }
+  return [...seen];
+}
+/** emissary.protectorat_event_bonus: only in the guild's own protectorate region */
+export function protectoratBonus(w: W, e: Emissary) {
+  if (w.protector?.[e.place] !== e.clan) return 0;
+  return PROTECTORAT_BONUSES[Math.min(PROTECTORAT_BONUSES.length - 1, protectoratRegion(w, e.place).length)];
+}
+const eventBonus = (w: W, e: Emissary, type: string) => (EVENTS[type].protectorat ? protectoratBonus(w, e) : 0);
+const tokenKey = (clan: string, place: number | null, type: string) => `${clan}:${place ?? ""}:${type}`;
+const GUILD_WIDE = new Set(["GLORY_OF_THE_KEEPERS", "DARK_RITUALS"]);
+const tokenKeyFor = (e: Emissary, type: string) => tokenKey(e.clan, GUILD_WIDE.has(type) ? null : e.place, type);
 
 // ---------- hourly step (called from syncWorld) ----------
 export function politicsHour(w: W, t: number) {
-  for (const c of Object.values(clansOf(w))) c.points = Math.min(MAXIMUM_POINTS, c.points + INITIAL_POINTS_GAIN / 24);
+  const clans = clansOf(w);
+  const newDay = Math.floor(t / HOUR) % 24 === 0;
+  for (const c of Object.values(clans)) {
+    c.points = Math.min(MAXIMUM_POINTS, c.points + pointsGain(c) / 24);
+    if (newDay) c.freeQuests = freeQuestsMaximum(c); // clans_reset_free_quests
+  }
   const ems = emissariesOf(w);
-  for (const e of ems) {
+  for (const e of [...ems]) {
+    const attrs = emissaryAttrs(e);
+    e.maxHealth = attrs.MAX_HEALTH;
     e.power *= EMISSARY_POWER_REDUCE_FRACTION;
-    e.events = e.events.filter((ev) => ev.until > t);
-    for (const ev of e.events) {
-      // abilities used by an event grow by ATTRIBUT_INCREMENT_DELTA a day (up to the normal maximum)
-      for (const a of EVENTS[ev.type]?.abilities ?? []) e.abilities[a] = Math.min(NORMAL_ATTRIBUTE_MAXIMUM, (e.abilities[a] || 0) + ATTRIBUT_INCREMENT_DELTA / 24);
-      if (ev.type === "REST") e.health = Math.min(e.maxHealth, e.health + healthPerHour(ev.raw));
-      const clan = clansOf(w)[e.clan];
-      if (ev.type === "RESERVES_SEARCH" && clan) clan.points = Math.min(MAXIMUM_POINTS, clan.points + pointsPerHour(ev.raw));
+    const clan = clans[e.clan];
+    for (const ev of [...e.events]) {
+      if (!ems.includes(e)) break; // dismissed by an event that just finished
+      if (ev.until <= t) { finishEvent(w, e, ev, t); continue; }
+      const def = EVENTS[ev.type];
+      if (!def) continue;
+      // abilities used by an event grow by the emissary's grow speed a day, up to its maximum (Abilities.grow)
+      for (const a of def.abilities) e.abilities[a] = Math.min(attrs["MAX__" + a], (e.abilities[a] || 0) + attrs["GROW__" + a] / 24);
+      // every running event brings the guild experience (logic.add_clan_experience)
+      if (clan) clan.exp = (clan.exp ?? 0) + EXPERIENCE_PER_EVENT * attrs.CLAN_EXPERIENCE / 24;
+      eventStep(w, e, ev, t);
     }
   }
   // once a day: emissaries without power get hurt (logic.damage_emissaries), dead ones leave the game
-  if (Math.floor(t / HOUR) % 24 === 0) {
-    for (const e of ems) if (e.power <= 0) e.health = Math.max(0, e.health - NORMAL_DAMAGE_TO_HEALTH);
+  if (newDay) {
+    for (const e of ems) if (e.power <= 0) e.health = Math.max(0, e.health - emissaryAttrs(e).DAMAGE_TO_HEALTH);
     for (const e of ems.filter((x) => x.health <= 0)) {
-      const c = clansOf(w)[e.clan];
-      worldEvent(w, t, `Эмиссар ${e.name}${c ? ` гильдии ${clanLabel(c)}` : ""} погиб в ${PLACES[e.place].forms[2] || PLACES[e.place].name}: без поддержки горожан он не пережил покушений.`);
+      const c = clans[e.clan];
+      worldEvent(w, t, `Эмиссар ${e.name}${c ? ` гильдии ${clanLabel(c)}` : ""} погиб в ${PLACES[e.place]?.forms[2] || PLACES[e.place]?.name || "городе"}: без поддержки горожан он не пережил покушений.`);
+      removeEmissary(w, e, t);
     }
-    w.emissaries = ems.filter((x) => x.health > 0);
   }
+  // a guild that left the game loses its protectorates
+  for (const [p, c] of Object.entries(w.protector ?? {})) if (!clans[c] || !PLACES[+p]) delete w.protector![+p];
+  w.gifts = (w.gifts ?? []).filter((g) => g.t > t - 7 * DAY).slice(-200);
   syncEmissaryEffects(w);
   for (const b of billsOf(w)) if (b.state === "voting" && b.endsAt <= t) resolveBill(w, b, t);
   // keep the book short: resolved bills stay visible for 30 days
   w.bills = billsOf(w).filter((b) => b.state === "voting" || (b.resolvedAt ?? 0) > t - 30 * DAY).slice(-60);
+}
+
+/** on_step of an event, once an hour */
+function eventStep(w: W, e: Emissary, ev: EmissaryEvent, t: number) {
+  const clan = clansOf(w)[e.clan];
+  const def = EVENTS[ev.type];
+  if (ev.type === "REST") e.health = Math.min(e.maxHealth, e.health + healthPerHour(ev.raw));
+  else if (ev.type === "RESERVES_SEARCH" && clan) clan.points = Math.min(MAXIMUM_POINTS, clan.points + pointsPerHour(ev.raw, eventBonus(w, e, ev.type)));
+  else if (ev.type === "TRAINING" && clan) clan.exp = (clan.exp ?? 0) + experiencePerHour(ev.raw);
+  else if (def.tokens) {
+    // the guild-wide gift events work only while the emissary leads in its city (and dark rituals only in a protectorate)
+    if (def.leaders && !isPlaceLeader(w, e)) return;
+    if (ev.type === "DARK_RITUALS" && w.protector?.[e.place] !== e.clan) return;
+    const key = tokenKeyFor(e, ev.type);
+    const tokens = (w.tokens ??= {});
+    tokens[key] = (tokens[key] || 0) + tokensPerDay(ev.type, ev.raw, eventBonus(w, e, ev.type)) / 24;
+    if (GUILD_WIDE.has(ev.type) && clan) {
+      while (tokens[key] >= 1) {
+        const allowed = Object.keys(clan.members).filter((m) => (clan.giftAt![m] ?? 0) + GIFT_TIMEOUT < t);
+        if (!allowed.length) break;
+        const member = allowed[Math.floor(Math.random() * allowed.length)];
+        clan.giftAt![member] = t;
+        tokens[key] -= 1;
+        (w.gifts ??= []).push({ id: nextId(w), member, kind: ev.type === "DARK_RITUALS" ? "ritual" : "card", t, from: `${e.name} [${clan.abbr}]` });
+      }
+    }
+  }
+}
+
+/** on_finish of an event */
+function finishEvent(w: W, e: Emissary, ev: EmissaryEvent, t: number) {
+  e.events = e.events.filter((x) => x !== ev);
+  const clan = clansOf(w)[e.clan];
+  const prop = propOfEvent(ev.type);
+  if (prop && clan) {
+    const max = CLAN_PROPERTIES[prop].experience.length;
+    if (clanLevel(clan, prop) !== ev.level || clanLevel(clan, prop) >= max) clan.exp = (clan.exp ?? 0) + (ev.exp ?? 0); // rolled back
+    else {
+      clan.levels![prop] = clanLevel(clan, prop) + 1;
+      worldEvent(w, t, `Гильдия ${clanLabel(clan)}: ${CLAN_PROPERTIES[prop].name} растёт до уровня ${clan.levels![prop]}.`);
+    }
+  } else if (ev.type === "RENAME" && ev.name) {
+    const old = e.name; e.name = ev.name;
+    worldEvent(w, t, `Эмиссар ${old}${clan ? ` гильдии ${clanLabel(clan)}` : ""} сменил легенду и теперь зовётся ${e.name}.`);
+  } else if (ev.type === "RELOCATION" && ev.place !== undefined && PLACES[ev.place]) {
+    e.events = [];
+    e.place = ev.place; e.power = expectedPowerPerDay();
+    worldEvent(w, t, `Эмиссар ${e.name}${clan ? ` гильдии ${clanLabel(clan)}` : ""} перебрался в ${PLACES[ev.place].name}.`);
+  } else if (ev.type === "DISMISS") {
+    if (clan) worldEvent(w, t, `Гильдия ${clanLabel(clan)} отозвала эмиссара ${e.name}.`);
+    removeEmissary(w, e, t);
+  } else if (ev.type === "REVOLUTION") revolution(w, e, t);
+  syncEmissaryEffects(w);
+}
+/** on_cancel: a level-up gives the experience back */
+function cancelEvent(w: W, e: Emissary, ev: EmissaryEvent) {
+  e.events = e.events.filter((x) => x !== ev);
+  const clan = clansOf(w)[e.clan];
+  if (propOfEvent(ev.type) && clan) clan.exp = (clan.exp ?? 0) + (ev.exp ?? 0);
+}
+function removeEmissary(w: W, e: Emissary, _t: number) {
+  for (const ev of [...e.events]) cancelEvent(w, e, ev);
+  w.emissaries = emissariesOf(w).filter((x) => x.id !== e.id);
+}
+/** events.Revolution.on_finish */
+function revolution(w: W, e: Emissary, t: number) {
+  const clan = clansOf(w)[e.clan];
+  const place = PLACES[e.place];
+  const label = clan ? `«${clan.name}»` : "";
+  const prot = w.protector?.[e.place];
+  const fail = () => worldEvent(w, t, `Эмиссар ${e.name} из гильдии ${label} не смог установить протекторат над ${place.forms[2] || place.name}.`);
+  if (prot === e.clan) { worldEvent(w, t, `Эмиссар ${e.name} из гильдии ${label} подтвердил протекторат над ${place.forms[2] || place.name}.`); return; }
+  if (!isPlaceLeader(w, e) || e.power <= 0) return fail();
+  for (const x of emissariesOf(w)) if (x.place === e.place && x.clan === prot && e.power < x.power) return fail();
+  (w.protector ??= {})[e.place] = e.clan;
+  worldEvent(w, t, `Эмиссар ${e.name} из гильдии ${label} установил протекторат над ${place.forms[2] || place.name}.`);
 }
 
 /** Place effects of running events of leading emissaries (PlaceEffectEvent.sync_effect). */
@@ -196,7 +508,8 @@ export function syncEmissaryEffects(w: W) {
     for (const ev of e.events) {
       const pe = PLACE_EVENTS[ev.type];
       if (!pe) continue;
-      w.effects.push({ place: e.place, attr: pe.attr, value: pe.value(ev.raw), until: ev.until,
+      const attr = ev.type === "PATRIOTIC_PATRONAGE" ? `DEMOGRAPHICS_PRESSURE_${e.race}` : pe.attr;
+      w.effects.push({ place: e.place, attr, value: pe.value(ev.raw, eventBonus(w, e, ev.type)), until: ev.until,
         name: `эмиссар [${clan?.abbr ?? "?"}] ${e.name}`, em: e.id } as any);
     }
   }
@@ -208,6 +521,7 @@ function resolveBill(w: W, b: Bill, t: number) {
   const accepted = yes > 0 && yes / (yes + no) >= MIN_VOTES_PERCENT;
   b.resolvedAt = t;
   const p = PLACES[b.place];
+  if (!p) { b.state = "rejected"; b.result = "город исчез с карты"; return; }
   if (!accepted) { b.state = "rejected"; b.result = `«за» ${yes}, «против» ${no}`; return; }
   b.state = "accepted";
   let ok = true;
@@ -225,6 +539,29 @@ function resolveBill(w: W, b: Bill, t: number) {
 }
 
 // ---------- applying actions to the world (server, after the hero is saved) ----------
+/** Why an emissary can't start an event now (null if it can). Shared by the request check and by applying it. */
+export function eventError(w: W, e: Emissary, type: string, days: number, data: { place?: number; name?: string } = {}): string | null {
+  const def = EVENTS[type];
+  const clan = clansOf(w)[e.clan];
+  if (!def || !clan) return "Неизвестное мероприятие";
+  if (!eventDays(type).includes(days)) return `Длительность «${def.name}»: ${eventDays(type).join(", ")} дн.`;
+  if (e.events.length >= emissaryAttrs(e).MAXIMUM_SIMULTANEOUSLY_EVENTS) return `Эмиссар ведёт не больше ${SIMULTANEOUS_EMISSARY_EVENTS} мероприятий одновременно`;
+  if (e.events.some((x) => x.type === type)) return "Это мероприятие уже идёт";
+  if (clan.points < eventPointsCost(type, e)) return `Нужно ${eventPointsCost(type, e)} очков действий`;
+  if (e.power < eventPowerCost(type, days, e)) return `Нужно ${eventPowerCost(type, days, e)} влияния эмиссара`;
+  const prop = propOfEvent(type);
+  if (prop) {
+    const cost = levelUpCost(clan, prop);
+    if (cost === null) return "Этот параметр гильдии уже достиг максимума";
+    if ((clan.exp ?? 0) < cost) return `Нужно ${cost} опыта гильдии (есть ${Math.floor(clan.exp ?? 0)})`;
+  }
+  if (type === "RELOCATION" && (data.place === undefined || !PLACES[data.place] || data.place === e.place)) return "Выберите другой город";
+  if (type === "RENAME" && (!data.name || data.name.length < 3)) return "Новое имя эмиссара: от 3 до 30 символов";
+  if (type === "REVOLUTION" && !canParticipateInPvp(e)) return `Нужна сумма способностей эмиссара не меньше ${ATTRIBUTES_FOR_PARTICIPATE_IN_PVP}`;
+  if (type === "DARK_RITUALS" && w.protector?.[e.place] !== e.clan) return "Тёмные ритуалы проводят только в городе-протекторате гильдии";
+  return null;
+}
+
 export function applyPolitics(w: W, a: PoliticsAction, now: number) {
   const clans = clansOf(w);
   if (a.kind === "clan") {
@@ -233,14 +570,21 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
       if (!/^c[0-9a-z]{4,20}$/.test(id) || clans[id] || !a.leader) return;
       const name = cleanText(a.name, 40), abbr = cleanText(a.abbr, 5);
       if (name.length < 3 || abbr.length < 2) return;
-      clans[id] = { id, name, abbr, createdAt: now, leader: String(a.leader), members: { [String(a.leader)]: cleanText(a.hero, 24) || "?" }, points: INITIAL_POINTS };
+      clans[id] = normClan({ id, name, abbr, createdAt: now, leader: String(a.leader), members: { [String(a.leader)]: cleanText(a.hero, 24) || "?" }, points: INITIAL_POINTS });
       worldEvent(w, now, `Основана гильдия ${clanLabel(clans[id])}.`);
     } else if (a.op === "points") {
       const c = clans[String(a.clanId)];
       if (c) c.points = Math.min(MAXIMUM_POINTS, c.points + Math.max(0, Math.min(10 * TOP_CARD_POINTS_BONUS, Number(a.amount) || 0)));
     } else if (a.op === "join") {
       const c = clans[String(a.clanId)];
-      if (c && Object.keys(c.members).length < INITIAL_FIGHTERS_MAXIMUM) c.members[String(a.member)] = cleanText(a.hero, 24) || "?";
+      if (c && Object.keys(c.members).length < fightersMaximum(c)) c.members[String(a.member)] = cleanText(a.hero, 24) || "?";
+    } else if (a.op === "free_quest") {
+      const c = clans[String(a.clanId)];
+      if (c) c.freeQuests = Math.max(0, (c.freeQuests ?? 0) - 1);
+    } else if (a.op === "service") {
+      // a guild hero used a counted service (task board, escort, companions support): one token less
+      const key = String(a.key);
+      if (w.tokens?.[key] !== undefined) w.tokens[key] = Math.max(0, w.tokens[key] - 1);
     } else if (a.op === "leave") {
       const c = clans[String(a.clanId)];
       if (!c) return;
@@ -250,7 +594,8 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
         if (next) c.leader = next;
         else {
           delete clans[c.id];
-          w.emissaries = emissariesOf(w).filter((e) => e.clan !== c.id);
+          for (const e of emissariesOf(w).filter((x) => x.clan === c.id)) removeEmissary(w, e, now);
+          for (const [p, cl] of Object.entries(w.protector ?? {})) if (cl === c.id) delete w.protector![+p];
           worldEvent(w, now, `Гильдия ${clanLabel(c)} распалась, её эмиссары покинули города.`);
           syncEmissaryEffects(w);
         }
@@ -262,46 +607,43 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
     const em = emissariesOf(w).find((e) => e.id === Number(a.emissaryId));
     const clan = em ? clans[em.clan] : clans[String(a.clanId)];
     if (!a.op || a.op === "quest") {
-      // quest for an emissary: help brings power, harm takes it and wounds (attempt on the emissary)
+      // quest for an emissary: help brings power, harm takes it and wounds (attempt on the emissary);
+      // traits change how much (POSITIVE_POWER / NEGATIVE_POWER)
       if (!em) return;
+      const attrs = emissaryAttrs(em);
       const amount = Math.abs(Number(a.amount) || baseQuestPower(1));
-      if (a.action === "harm") { em.power -= amount; em.health = Math.max(0, em.health - NORMAL_DAMAGE_TO_HEALTH / 10); }
-      else em.power += amount;
+      if (a.action === "harm") { em.power -= amount * attrs.NEGATIVE_POWER; em.health = Math.max(0, em.health - attrs.DAMAGE_TO_HEALTH / 10); }
+      else em.power += amount * attrs.POSITIVE_POWER;
     } else if (a.op === "create") {
-      if (!clan || clan.points < PRICE_CREATE_EMISSARY || emissariesOf(w).filter((e) => e.clan === clan.id).length >= INITIAL_EMISSARY_MAXIMUM) return;
+      if (!clan || clan.points < PRICE_CREATE_EMISSARY || emissariesOf(w).filter((e) => e.clan === clan.id).length >= emissariesMaximum(clan)) return;
       const place = Number(a.placeId);
       if (!PLACES[place]) return;
       clan.points -= PRICE_CREATE_EMISSARY;
       const abilities: Record<string, number> = {};
-      // adaptation: The Tale rolls traits; here each ability starts at a random value up to ATRIBUTE_MAXIMUM_DELTA
-      for (const k of Object.keys(ABILITIES)) abilities[k] = Math.floor(Math.random() * ATRIBUTE_MAXIMUM_DELTA);
+      for (const k of Object.keys(ABILITIES)) abilities[k] = 0; // INITIAL_ATTRIBUTE_VALUE
+      const traits = generateTraits();
+      const maxHealth = emissaryAttrs({ traits }).MAX_HEALTH;
       const e: Emissary = { id: nextId(w), clan: clan.id, name: cleanText(a.name, 30) || "Безымянный", gender: a.gender === "f" ? "f" : "m",
-        race: RACE_INFO[a.race] ? a.race : "HUMAN", place, createdAt: now, health: MAXIMUM_HEALTH, maxHealth: MAXIMUM_HEALTH, power: 0, abilities, events: [] };
+        race: RACE_INFO[a.race] ? a.race : "HUMAN", place, createdAt: now, health: maxHealth, maxHealth, power: expectedPowerPerDay(), abilities, events: [], traits };
       emissariesOf(w).push(e);
       worldEvent(w, now, `Гильдия ${clanLabel(clan)} прислала в ${PLACES[place].name} эмиссара: ${e.name}.`);
     } else if (a.op === "event" && em && clan) {
-      const type = String(a.event), days = Math.max(1, Math.min(MAX_EVENT_LENGTH, Math.round(Number(a.days) || 1)));
-      if (!EVENTS[type] || em.events.length >= SIMULTANEOUS_EMISSARY_EVENTS || em.events.some((x) => x.type === type)) return;
-      const ap = eventPointsCost(type), pw = eventPowerCost(type, days);
-      if (clan.points < ap || em.power < pw) return;
-      clan.points -= ap; em.power -= pw;
-      em.events.push({ type, start: now, until: now + days * DAY, raw: rawAbility(em, type) });
+      const type = String(a.event), days = Math.round(Number(a.days) || EVENTS[type]?.cycle || 1);
+      const data = { place: a.placeId === undefined ? undefined : Number(a.placeId), name: a.name ? cleanText(a.name, 30) : undefined };
+      if (eventError(w, em, type, days, data)) return;
+      clan.points -= eventPointsCost(type, em); em.power -= eventPowerCost(type, days, em);
+      const ev: EmissaryEvent = { type, start: now, until: now + days * DAY, raw: rawAbility(em, type) };
+      if (type === "RELOCATION") ev.place = data.place;
+      if (type === "RENAME") ev.name = data.name;
+      const prop = propOfEvent(type);
+      if (prop) { ev.level = clanLevel(clan, prop); ev.exp = levelUpCost(clan, prop)!; clan.exp = (clan.exp ?? 0) - ev.exp; }
+      em.events.push(ev);
+      // counted events give one token ahead so the effect starts at once (BaseCountedEvent.after_create)
+      if (EVENTS[type].tokens && !GUILD_WIDE.has(type)) { const k = tokenKeyFor(em, type); (w.tokens ??= {})[k] = (w.tokens[k] || 0) + 1; }
+      if (type === "REVOLUTION") worldEvent(w, now, `Эмиссар ${em.name} из гильдии «${clan.name}» пытается установить протекторат над ${PLACES[em.place].forms[2] || PLACES[em.place].name}.`);
       syncEmissaryEffects(w);
     } else if (a.op === "stop" && em) {
-      em.events = em.events.filter((x) => x.type !== a.event);
-      syncEmissaryEffects(w);
-    } else if (a.op === "move" && em && clan) {
-      const place = Number(a.placeId);
-      if (!PLACES[place] || place === em.place || clan.points < PRICE_MOVE_EMISSARY) return;
-      clan.points -= PRICE_MOVE_EMISSARY;
-      em.place = place; em.events = []; em.power = 0;
-      worldEvent(w, now, `Эмиссар ${em.name} гильдии ${clanLabel(clan)} перебрался в ${PLACES[place].name}.`);
-      syncEmissaryEffects(w);
-    } else if (a.op === "dismiss" && em && clan) {
-      if (clan.points < PRICE_DISMISS_EMISSARY) return;
-      clan.points -= PRICE_DISMISS_EMISSARY;
-      w.emissaries = emissariesOf(w).filter((e) => e.id !== em.id);
-      worldEvent(w, now, `Гильдия ${clanLabel(clan)} отозвала эмиссара ${em.name}.`);
+      for (const ev of em.events.filter((x) => x.type === a.event)) cancelEvent(w, em, ev);
       syncEmissaryEffects(w);
     }
     return;
@@ -325,6 +667,55 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
 export function emissaryShare(w: W, clanId: string | null | undefined, placeId: number | undefined, amount: number) {
   if (!clanId || placeId === undefined) return;
   for (const e of emissariesOf(w)) if (e.clan === clanId && e.place === placeId) e.power += amount * MODIFIER_EMISSARY;
+}
+
+// ---------- services of guild events for heroes (engine hooks, see setClanHooks in engine.ts) ----------
+type HeroLike = { clanId?: string | null; worldOutbox?: any[] };
+/** tokens of a service still free for this hero: world tokens minus the uses already queued in the hero's outbox */
+function serviceFree(w: W, h: HeroLike, key: string) {
+  const pending = (h.worldOutbox ?? []).filter((a) => a.kind === "clan" && a.op === "service" && a.key === key).length;
+  return (w.tokens?.[key] ?? 0) - pending >= 1;
+}
+function useService(w: W, h: HeroLike, type: string, places: (e: Emissary) => boolean): number | null {
+  if (!h.clanId) return null;
+  for (const e of emissariesOf(w)) {
+    if (e.clan !== h.clanId || !e.events.some((x) => x.type === type) || !places(e)) continue;
+    const key = tokenKeyFor(e, type);
+    if (!serviceFree(w, h, key)) continue;
+    (h.worldOutbox ??= []).push({ kind: "clan", op: "service", key });
+    return e.place;
+  }
+  return null;
+}
+/** the 10 cities nearest to a city (places_logic.task_board_places), itself included */
+export function taskBoardPlaces(placeId: number): number[] {
+  const p = PLACES[placeId];
+  if (!p) return [];
+  return [...PLACES].sort((a, b) => Math.abs(a.x - p.x) + Math.abs(a.y - p.y) - (Math.abs(b.x - p.x) + Math.abs(b.y - p.y)) || a.id - b.id)
+    .slice(0, TASK_BOARD_PLACES_NUMBER).map((x) => x.id);
+}
+export function clanHooks(getWorld: () => WorldState) {
+  const w = () => getWorld() as W;
+  return {
+    /** ActionIdlenessPrototype.find_task_board_place: the idle hero gets a quest at once */
+    taskBoard: (h: HeroLike, placeId: number) => useService(w(), h, "TASK_BOARD_UPDATING", (e) => taskBoardPlaces(e.place).includes(placeId)) !== null,
+    /** ActionInPlace: companions support heals the companion in the city */
+    companionsSupport: (h: HeroLike, placeId: number) => useService(w(), h, "COMPANIONS_SUPPORT", (e) => e.place === placeId) !== null,
+    /** ActionMoveTo.try_to_teleport_with_clan: escort to the next city on the way */
+    fastTransport: (h: HeroLike, placeId: number) => useService(w(), h, "FAST_TRANSPORTATION", (e) => e.place === placeId) !== null,
+    /** card «QuestForEmissary» / free guild quest: is the hero allowed to work for this emissary, and the experience bonus of its traits */
+    emissaryQuest: (h: HeroLike, emissaryId: number): { error?: string; expBonus: number } => {
+      const e = emissariesOf(w()).find((x) => x.id === emissaryId);
+      if (!e) return { error: "Эмиссар не найден", expBonus: 0 };
+      if (h.clanId && e.clan !== h.clanId && !canClanParticipateInPvp(w(), h.clanId))
+        return { error: `Ваша гильдия пока не может выполнять задания чужих эмиссаров: нужен эмиссар с суммой способностей не меньше ${ATTRIBUTES_FOR_PARTICIPATE_IN_PVP}`, expBonus: 0 };
+      return { expBonus: emissaryAttrs(e).EXPERIENCE_BONUS };
+    },
+  };
+}
+/** Gifts from guild events waiting for this member (newer than what the hero already took). */
+export function giftsFor(w: W, key: string, seen: number) {
+  return (w.gifts ?? []).filter((g) => g.member === key && g.id > seen);
 }
 
 // ---------- requests from the player (/api/game action "politics"), validated against the current world ----------
@@ -367,8 +758,10 @@ function billError(w: W, a: PoliticsAction): string | null {
   return null;
 }
 
-/** Validate a player's request and turn it into world actions; may change the hero's guild. */
-export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record<string, any>, now: number): { error?: string; actions?: PoliticsAction[] } {
+/** Validate a player's request and turn it into world actions; may change the hero's guild.
+ *  `quest` asks the server to start a free guild quest for the hero (engine startEmissaryQuest). */
+export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record<string, any>, now: number):
+  { error?: string; actions?: PoliticsAction[]; quest?: { emissaryId: number; harm: boolean } } {
   const op = String(body.op || "");
   const clans = clansOf(w);
   const myClan = h.clanId ? clans[h.clanId] : undefined;
@@ -388,7 +781,7 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
       if (h.clanId) return { error: "Вы уже состоите в гильдии" };
       const c = clans[String(body.clanId)];
       if (!c) return { error: "Гильдия не найдена" };
-      if (Object.keys(c.members).length >= INITIAL_FIGHTERS_MAXIMUM) return { error: `В гильдии уже ${INITIAL_FIGHTERS_MAXIMUM} участников` };
+      if (Object.keys(c.members).length >= fightersMaximum(c)) return { error: `В гильдии уже ${fightersMaximum(c)} участников` };
       h.clanId = c.id;
       return { actions: [{ kind: "clan", op: "join", clanId: c.id, member: key, hero: h.name }] };
     }
@@ -397,35 +790,37 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
       const id = h.clanId; h.clanId = null;
       return { actions: [{ kind: "clan", op: "leave", clanId: id, member: key }] };
     }
+    case "clan_quest": {
+      // free guild quest (CURRENCY.FREE_QUESTS): a member takes a quest for an emissary without a card, a few a day per guild
+      if (!myClan) return { error: "Вы должны быть членом гильдии, чтобы выполнять задания эмиссаров" };
+      if ((myClan.freeQuests ?? 0) < 1) return { error: "Исчерпан лимит свободных заданий гильдии, попробуйте завтра" };
+      if (!em) return { error: "Эмиссар не найден" };
+      if (em.clan !== myClan.id && !canClanParticipateInPvp(w, myClan.id))
+        return { error: `Ваша гильдия пока не может выполнять задания чужих эмиссаров: нужен эмиссар с суммой способностей не меньше ${ATTRIBUTES_FOR_PARTICIPATE_IN_PVP}` };
+      if (h.mode === "dead") return { error: "Герой мёртв" };
+      return { actions: [{ kind: "clan", op: "free_quest", clanId: myClan.id }], quest: { emissaryId: em.id, harm: body.harm === true || body.action === "harm" } };
+    }
     case "emissary_create": {
       if (!leader) return { error: "Только глава гильдии распоряжается эмиссарами" };
       if (myClan!.points < PRICE_CREATE_EMISSARY) return { error: `Нужно ${PRICE_CREATE_EMISSARY} очков действий` };
-      if (emissariesOf(w).filter((e) => e.clan === myClan!.id).length >= INITIAL_EMISSARY_MAXIMUM) return { error: `У гильдии может быть не больше ${INITIAL_EMISSARY_MAXIMUM} эмиссаров` };
+      if (emissariesOf(w).filter((e) => e.clan === myClan!.id).length >= emissariesMaximum(myClan!)) return { error: `У гильдии может быть не больше ${emissariesMaximum(myClan!)} эмиссаров` };
       const name = cleanText(body.name, 30);
       if (name.length < 3) return { error: "Имя эмиссара: от 3 до 30 символов" };
       if (!PLACES[Number(body.placeId)]) return { error: "Город не найден" };
       return { actions: [{ kind: "emissary", op: "create", clanId: myClan!.id, name, gender: body.gender === "f" ? "f" : "m", race: RACE_INFO[body.race] ? body.race : h.race, placeId: Number(body.placeId) }] };
     }
-    case "emissary_event": case "emissary_stop": case "emissary_move": case "emissary_dismiss": {
+    case "emissary_event": case "emissary_stop": case "emissary_move": case "emissary_dismiss": case "emissary_rename": {
       if (!leader) return { error: "Только глава гильдии распоряжается эмиссарами" };
       if (!em || em.clan !== myClan!.id) return { error: "Эмиссар не найден" };
-      if (op === "emissary_event") {
-        const type = String(body.event), days = Math.max(1, Math.min(MAX_EVENT_LENGTH, Math.round(Number(body.days) || 1)));
-        if (!EVENTS[type]) return { error: "Неизвестное мероприятие" };
-        if (em.events.length >= SIMULTANEOUS_EMISSARY_EVENTS) return { error: `Эмиссар ведёт не больше ${SIMULTANEOUS_EMISSARY_EVENTS} мероприятий одновременно` };
-        if (em.events.some((x) => x.type === type)) return { error: "Это мероприятие уже идёт" };
-        if (myClan!.points < eventPointsCost(type)) return { error: `Нужно ${eventPointsCost(type)} очков действий` };
-        if (em.power < eventPowerCost(type, days)) return { error: `Нужно ${eventPowerCost(type, days)} влияния эмиссара` };
-        return { actions: [{ kind: "emissary", op: "event", emissaryId: em.id, event: type, days }] };
-      }
       if (op === "emissary_stop") return { actions: [{ kind: "emissary", op: "stop", emissaryId: em.id, event: String(body.event) }] };
-      if (op === "emissary_move") {
-        if (!PLACES[Number(body.placeId)] || Number(body.placeId) === em.place) return { error: "Выберите другой город" };
-        if (myClan!.points < PRICE_MOVE_EMISSARY) return { error: `Нужно ${PRICE_MOVE_EMISSARY} очков действий` };
-        return { actions: [{ kind: "emissary", op: "move", emissaryId: em.id, placeId: Number(body.placeId) }] };
-      }
-      if (myClan!.points < PRICE_DISMISS_EMISSARY) return { error: `Нужно ${PRICE_DISMISS_EMISSARY} очков действий` };
-      return { actions: [{ kind: "emissary", op: "dismiss", emissaryId: em.id }] };
+      // relocation, dismissal and renaming are events too (RELOCATION, DISMISS, RENAME)
+      const type = op === "emissary_move" ? "RELOCATION" : op === "emissary_dismiss" ? "DISMISS" : op === "emissary_rename" ? "RENAME" : String(body.event);
+      if (!EVENTS[type]) return { error: "Неизвестное мероприятие" };
+      const days = Math.round(Number(body.days) || EVENTS[type].cycle);
+      const data = { place: body.placeId === undefined ? undefined : Number(body.placeId), name: body.name ? cleanText(body.name, 30) : undefined };
+      const err = eventError(w, em, type, days, data);
+      if (err) return { error: err };
+      return { actions: [{ kind: "emissary", op: "event", emissaryId: em.id, event: type, days, placeId: data.place, name: data.name }] };
     }
     case "bill_create": {
       if (h.level < MIN_LEVEL_BILL) return { error: `Вносить законы в Книгу Судеб можно с ${MIN_LEVEL_BILL}-го уровня` };
@@ -449,5 +844,5 @@ export function syncHeroClan(w: W, h: { clanId?: string | null }, key: string) {
   const c = clansOf(w)[h.clanId];
   if (!c) { h.clanId = null; return; }
   // the join was refused because the guild filled up meanwhile
-  if (!c.members[key] && Object.keys(c.members).length >= INITIAL_FIGHTERS_MAXIMUM) h.clanId = null;
+  if (!c.members[key] && Object.keys(c.members).length >= fightersMaximum(c)) h.clanId = null;
 }
