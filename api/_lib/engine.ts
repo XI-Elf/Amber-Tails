@@ -3,7 +3,7 @@
 // Mechanics and data are ported from The Tale (https://github.com/the-tale), BSD-3-Clause — see NOTICE.md
 // and docs/THE_TALE_PORT.md for what is ported and how.
 import {
-  ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
+  ABILITIES, ARCHETYPES, ARTIFACT_EFFECTS, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
 import { CITY_LAYOUT, getWorld, heroPlace, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
@@ -16,7 +16,7 @@ import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TE
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 import { ARCHETYPE_LEVEL, archetypeById, abilityWeight, bestArchetype, CLASS_LEVEL, classById, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel, type PerkKind } from "./classes.js";
 export { ARCHETYPE_LEVEL, CLASS_LEVEL, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel };
-export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
+export { ABILITIES, ARCHETYPES, ARTIFACT_EFFECTS, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
 export const MAX_CATCHUP_TICKS = Math.floor((3 * 24 * 3600) / TICK_SEC); // 3 days
@@ -77,6 +77,38 @@ export const RISK_LEVELS: [string, string, number, number, number][] = [
   ["LOW", "низкий", 1.15, 0.85, -1], ["VERY_LOW", "очень низкий", 1.3, 0.7, -2],
 ];
 const risk = (h: HeroState) => RISK_LEVELS.find((r) => r[0] === h.prefs.risk) ?? RISK_LEVELS[2];
+/** heroes.relations.COMPANION_DEDICATION: [id, title, block_multiplier, heal_spending_priority] */
+export const COMPANION_DEDICATIONS: [string, string, number, number][] = [
+  ["EGOISM", "эгоизм", 1 + B.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA, 0.75], ["NORMAL", "нейтралитет", 1, 1],
+  ["ALTRUISM", "альтруизм", 1 - B.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA, 1.25],
+  ["EVERY_MAN_FOR_HIMSELF", "каждый сам за себя", 1 - B.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA, 0],
+];
+const dedication = (h: HeroState) => COMPANION_DEDICATIONS.find((d) => d[0] === h.prefs.dedication) ?? COMPANION_DEDICATIONS[1];
+/** heroes.relations.COMPANION_EMPATHY: how strongly the companion's traits change the hero's */
+export const COMPANION_EMPATHIES: [string, string][] = [["EGOCENTRIC", "эгоцентрик"], ["ORDINAL", "обыкновенный"], ["EMPATH", "эмпат"]];
+const COMPANION_EMPATHY_MULT: Record<string, number> = { EGOCENTRIC: 1 - B.COMPANIONS_HABITS_DELTA, ORDINAL: 1, EMPATH: 1 + B.COMPANIONS_HABITS_DELTA };
+/** companions.relations.DEDICATION.block_multiplier by the companion's dedication 0..4 */
+const COMPANION_BLOCK_BY_DEDICATION = [1 - B.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA, 1 - B.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA / 2,
+  1, 1 + B.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA / 2, 1 + B.COMPANIONS_BLOCK_MULTIPLIER_COMPANION_DEDICATION_DELTA];
+
+// ---------- level of generated content ----------
+/**
+ * Monsters, loot, rewards and quests are not cut to the hero's level: their level is drawn from 1 … hero level +
+ * CONTENT_LEVEL_ABOVE, and levels close to the hero's are only somewhat more likely (weight 1 + BIAS × e^-((L-lvl)/SPREAD)²).
+ * The hero keeps the best item he finds, so the range above his level is limited to keep gear growth in check.
+ * Amber Tails rule, not The Tale's.
+ */
+export const CONTENT_LEVEL_BIAS = 8, CONTENT_LEVEL_SPREAD = 5, CONTENT_LEVEL_ABOVE = 10;
+export function contentLevel(h: { level: number }): number {
+  const top = h.level + CONTENT_LEVEL_ABOVE;
+  let total = 0;
+  const w: number[] = [];
+  for (let l = 1; l <= top; l++) { const x = 1 + CONTENT_LEVEL_BIAS * Math.exp(-(((l - h.level) / CONTENT_LEVEL_SPREAD) ** 2)); w.push(x); total += x; }
+  let r = rnd() * total;
+  for (let l = 1; l <= top; l++) { r -= w[l - 1]; if (r <= 0) return l; }
+  return top;
+}
+
 /** heroes.relations.RELIGION_TYPE: [id, title, period, amount, length] in units of ACTION_RELIGION_* ; race → base type (game.relations.RACE) */
 export const RELIGIONS: Record<string, [string, number, number, number]> = {
   PRAY: ["молитва", 1, 1, 1], SACRIFICE: ["жертвоприношение", 2, 2, 2], INCENSE: ["благовония", 4, 4, 4],
@@ -94,7 +126,7 @@ export const SPENDINGS: [string, string, number, number][] = [
 ];
 /** spend_amount × buy_price (HUCKSTER makes every spending cheaper) */
 export const spendingPrice = (h: HeroState) => Math.max(1, Math.round(normalActionPrice(h.level) * (SPENDINGS.find((s) => s[0] === h.nextSpending)?.[3] ?? 1)
-  * (1 + nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
+  * Math.max(0.1, 1 + MOD.buy(h)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
 
 export type Gender = "m" | "f";
 export type Mode = "town" | "travel" | "fight" | "return" | "dead";
@@ -103,9 +135,9 @@ export type DiaryKind =
   | "companion" | "ability" | "card" | "collection" | "habit";
 
 export interface Item { name: string; price: number }
-/** rarity: 0 обычный, 1 редкий, 2 эпический (The Tale artifacts RARITY); integrity — прочность */
-export interface Artifact { name: string; slot: number; power: number; phys: number; rarity?: number; integrity?: number; maxIntegrity?: number }
-export interface Effects { rage: number[]; miss: number[]; init: number[]; dot: number[]; stun: number }
+/** rarity: 0 обычный, 1 редкий, 2 эпический (The Tale artifacts RARITY); integrity — прочность; id — index in ARTIFACTS (its rare/epic effect) */
+export interface Artifact { name: string; id?: number; slot: number; power: number; phys: number; rarity?: number; integrity?: number; maxIntegrity?: number }
+export interface Effects { rage: number[]; miss: number[]; init: number[]; dot: number[]; stun: number; first?: number }
 export interface Monster {
   name: string; type: string; mob: number; level: number; hp: number; maxHp: number; atk: number;
   abilities: Record<string, number>; fx: Effects;
@@ -137,11 +169,15 @@ export interface Quest {
   target?: QuestTarget;
   /** world: destination city and travel factors of the road (speed and battle chance multipliers) */
   placeId?: number; speed?: number; danger?: number; personId?: number;
+  /** level of the quest's content (contentLevel): reward and prey follow it, not the hero's level */
+  level?: number;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string;
   /** a Master the hero is friends / at odds with (person ids): quests to help or to harm them */
-  friend?: number | null; enemy?: number | null }
+  friend?: number | null; enemy?: number | null;
+  /** heroes.relations COMPANION_DEDICATION / COMPANION_EMPATHY */
+  dedication?: string; empathy?: string }
 /** Actions for the shared world (world.ts), applied by the server after the hero is saved; production = KeepersGoods */
 export type WorldAction = WorldActionBase | { kind: "production"; town?: string; placeId?: number; delta: number };
 /** `from` is set on "away" summaries: the start of the period they cover. */
@@ -286,10 +322,26 @@ export function habitText(h: HeroState, kind: "honor" | "peace") {
   return list[i][h.gender === "f" ? 1 : 0];
 }
 const habitSign = (x: number) => (x < BORDERS[2] ? -1 : x >= BORDERS[3] ? 1 : 0);
+/** game/habits.py HabitBase.change: growth away from zero × HABITS_INCREASE, movement back × HABITS_DECREASE */
 function changeHabit(h: HeroState, kind: "honor" | "peace", delta: number) {
-  const mult = lvlParam(ABILITIES.OPEN_MINDED?.params.HABIT_MULTIPLIER, h.abilities.OPEN_MINDED || 0, 1) || 1;
+  const raw = h.habits[kind];
+  if ((raw > 0 && delta > 0) || (raw < 0 && delta < 0)) delta *= MOD.habitsIncrease(h);
+  else if ((raw < 0 && delta > 0) || (raw > 0 && delta < 0)) delta *= MOD.habitsDecrease(h);
   const border = BALANCE.HABITS_BORDER;
-  h.habits[kind] = clamp(h.habits[kind] + delta * (h.abilities.OPEN_MINDED ? mult : 1), -border, border);
+  h.habits[kind] = clamp(raw + delta, -border, border);
+}
+/** interval index 0..6 (LEFT_3 … NEUTRAL … RIGHT_3); a clouded mind (artifact effect) picks a random one each time (heroes/habits.py) */
+function habitInterval(h: HeroState, kind: "honor" | "peace") {
+  return MOD.cloudedMind(h) ? rint(0, 6) : clamp(habitIndex(h.habits[kind]), 0, 6);
+}
+/** habitIs(h, "honor", 2): RIGHT_2 or RIGHT_3; habitIs(h, "honor", -3): LEFT_3 */
+function habitIs(h: HeroState, kind: "honor" | "peace", level: number) {
+  const i = habitInterval(h, kind);
+  return level > 0 ? i >= 3 + level : i <= 3 + level;
+}
+/** heroes.objects.update_habits for sources with correlation_requirements = False: works only against the current sign */
+function habitTowards(h: HeroState, kind: "honor" | "peace", delta: number) {
+  if (h.habits[kind] * delta < 0) changeHabit(h, kind, delta);
 }
 
 // ---------- abilities ----------
@@ -348,10 +400,26 @@ export function learnAbility(h: HeroState, id: string, t: number, byPlayer: bool
   return null;
 }
 
-// ---------- companion effects ----------
+// ---------- companion effects (game/companions/abilities/effects.py) ----------
+/** companions.abilities.relations.EFFECT.metatype: which hero ability (WALKER / COMRADE / ECONOMIC / IMPROVISER) strengthens an effect */
+const COMP_METATYPE: Record<string, string> = {
+  Speed: "TRAVEL", BattleProbability: "TRAVEL", RestLenght: "TRAVEL", IDLELenght: "TRAVEL", CompanionTeleport: "TRAVEL", CompanionFly: "TRAVEL",
+  MagicDamageBonus: "BATTLE", PhysicDamageBonus: "BATTLE", Initiative: "BATTLE", LootProbability: "BATTLE", CompanionDamageProbability: "BATTLE",
+  CompanionExorcist: "BATTLE", CompanionBlockProbability: "BATTLE",
+  QuestMoneyReward: "MONEY", CompanionStealMoney: "MONEY", CompanionStealItem: "MONEY", CompanionEat: "MONEY", CompanionEatDiscount: "MONEY",
+  CompanionDrinkArtifact: "MONEY", Huckster: "MONEY",
+  PoliticsPower: "OTHER", CompanionSayWisdom: "OTHER", CompanionExpPerHeal: "OTHER", DoubleReligionProfit: "OTHER", CompanionEatCorpses: "OTHER",
+  CompanionRegenerate: "OTHER", EtherealMagnet: "OTHER",
+};
+const METATYPE_ABILITY: Record<string, string> = { TRAVEL: "WALKER", BATTLE: "COMRADE", MONEY: "ECONOMIC", OTHER: "IMPROVISER" };
+const compMeta = (kind: string) => (kind.startsWith("BattleAbility:") ? "BATTLE" : COMP_METATYPE[kind]);
+/** heroes.abilities.companions: the hero's level of the ability that improves this kind of companion effects (0..5) */
+const compLevel = (h: HeroState, kind: string) => { const m = compMeta(kind); return m ? abilityLevel(h, METATYPE_ABILITY[m]) : 0; };
+/** effects.aprox(left, right, level) */
+const aprox = (l: number, r: number, level: number) => l + ((r - l) / 5) * level;
 function compEff(h: HeroState, kind: string): number[][] {
   const c = h.companion;
-  if (!c) return [];
+  if (!c || c.hp <= 0) return [];
   const res: number[][] = [];
   for (const a of c.abilities) {
     const e = COMPANION_ABILITIES[a];
@@ -359,20 +427,24 @@ function compEff(h: HeroState, kind: string): number[][] {
   }
   return res;
 }
-/** value of a (min,max) companion effect at the current coherence, multiplied over all matching abilities */
+/** Multiplier effects: value × aprox(left, right, level) for every matching companion trait */
 function compMult(h: HeroState, kind: string, def = 1): number {
-  const c = h.companion;
   let m = def;
-  for (const args of compEff(h, kind)) {
-    const [a, b = a] = args;
-    m *= a + (b - a) * (c!.coherence / 100);
-  }
+  const lvl = compLevel(h, kind);
+  for (const [a, b = a] of compEff(h, kind)) m *= aprox(a, b, lvl);
+  return m;
+}
+/** Summand effects: value + aprox(left, right, level) */
+function compSum(h: HeroState, kind: string, def = 0): number {
+  let m = def;
+  const lvl = compLevel(h, kind);
+  for (const [a, b = a] of compEff(h, kind)) m += aprox(a, b, lvl);
   return m;
 }
 function compHas(h: HeroState, kind: string) { return compEff(h, kind).length > 0; }
-function companionBagBonus(h: HeroState) { return compEff(h, "MaxBagSize").reduce((s, a) => s + a[0], 0); }
+/** heroes.logic_accessors max_bag_size: MAX_BAG_SIZE + THRIFTY + companion traits + artifacts */
 export function bagSize(h: HeroState) {
-  return 10 + Math.floor(h.level / 3) + nb(h, "THRIFTY", "MAX_BAG_SIZE_MODIFIER", 0) + companionBagBonus(h);
+  return B.MAX_BAG_SIZE + nb(h, "THRIFTY", "MAX_BAG_SIZE_MODIFIER", 0) + compSum(h, "MaxBagSize") + effN(h, "BAG") + 3 * effN(h, "GREAT_BAG");
 }
 function recalcCompanion(h: HeroState) {
   const c = h.companion;
@@ -398,8 +470,9 @@ function giveCompanion(h: HeroState, t: number, minRarity = 0, maxRarity = 4) {
 function loseCompanion(h: HeroState, t: number, why: string) {
   const c = h.companion!;
   log(h, t, "companion", why);
-  if (c.abilities.includes("дорогой")) {
-    const g = 20 * h.level;
+  // CompanionSpareParts: coins = normal_action_price × (sum of spending price fractions)
+  if (c.abilities.some((a) => COMPANION_ABILITIES[a]?.kind === "CompanionSpareParts")) {
+    const g = Math.round(normalActionPrice(h.level) * SPENDINGS.reduce((sum, x) => sum + x[3], 0) / SPENDINGS.length);
     gainGold(h, g);
     log(h, t, "companion", `От спутника остались ценные запчасти: +${g} зол.`);
   }
@@ -410,7 +483,7 @@ function loseCompanion(h: HeroState, t: number, why: string) {
 function companionCoherence(h: HeroState, amount: number, t: number) {
   const c = h.companion;
   if (!c) return;
-  let speed = compMult(h, "CoherenceSpeed", 1);
+  let speed = MOD.coherenceExperience(h);
   const type = c.type;
   const living = LIVING_BEINGS.has(beingCode(type));
   const construct = beingCode(type) === "CONSTRUCT";
@@ -428,6 +501,89 @@ function healCompanion(h: HeroState, amount: number) {
   const before = c.hp;
   c.hp = Math.min(c.maxHp, c.hp + amount);
   return c.hp - before;
+}
+
+// ---------- hero attribute modifiers (heroes/logic_accessors.py: abilities, habits, equipment, companion) ----------
+const ART_BY_NAME = new Map(ARTIFACTS.map((x, i) => [x[0], i] as const));
+/** game/artifacts/objects.py _effect(): a rare artifact has its rare effect, an epic one its epic effect, a normal one none */
+export function artifactEffect(a: Artifact | null | undefined): string | null {
+  if (!a || !a.rarity) return null;
+  const id = a.id ?? ART_BY_NAME.get(a.name);
+  if (id === undefined || !ARTIFACTS[id]) return null;
+  return ARTIFACTS[id][a.rarity >= 2 ? 5 : 4];
+}
+/** how many equipped artifacts have this effect (effects of several artifacts stack) */
+function effN(h: HeroState, effect: string) { let n = 0; for (const a of h.equipment) if (artifactEffect(a) === effect) n++; return n; }
+const effPow = (h: HeroState, effect: string, m: number) => Math.pow(m, effN(h, effect));
+/** HUCKSTER._sell_bonus(level) with MAX_MONEY_ABILITIES_BONUS = 1.5 */
+const HUCKSTER_MAX_BUY: number = (ABILITIES.HUCKSTER?.params.BUY_BONUS ?? [-0.125]).slice(-1)[0];
+const huckSellBonus = (level: number) => ((((1 + HUCKSTER_MAX_BUY) * 1.5 - B.INCOME_ARTIFACTS_FRACTION) / B.INCOME_LOOT_FRACTION - 1) / 5) * level;
+/** CHARISMA.money_bonus */
+function charismaBonus(level: number) {
+  if (!level) return 0;
+  const artifactsInDay = B.ARTIFACTS_LOOT_PER_DAY + B.EXPECTED_QUESTS_IN_DAY;
+  const qf = B.EXPECTED_QUESTS_IN_DAY / artifactsInDay;
+  const total = ((1.5 - B.INCOME_LOOT_FRACTION) / B.INCOME_ARTIFACTS_FRACTION - (1 - qf)) / qf;
+  return (level * (total - 1)) / 5;
+}
+/** artifact ability effects (ADDITIONAL_ABILITIES): the ability at its top level */
+const EFFECT_ABILITY: Record<string, string> = Object.fromEntries(Object.entries(ARTIFACT_EFFECTS).filter(([, e]) => e.ability).map(([k, e]) => [k, e.ability!]));
+/** hero battle abilities with the ones artifacts give (max level) */
+export function heroBattleAbilities(h: HeroState): Record<string, number> {
+  const res = { ...h.abilities };
+  for (const a of h.equipment) {
+    const id = EFFECT_ABILITY[artifactEffect(a) ?? ""];
+    if (id && ABILITIES[id]) res[id] = Math.max(res[id] || 0, ABILITIES[id].maxLevel);
+  }
+  return res;
+}
+export const MOD = {
+  physic: (h: HeroState) => compMult(h, "PhysicDamageBonus") * effPow(h, "PHYSICAL_DAMAGE", 1.02) * effPow(h, "GREAT_PHYSICAL_DAMAGE", 1.1),
+  magic: (h: HeroState) => compMult(h, "MagicDamageBonus") * effPow(h, "MAGICAL_DAMAGE", 1.02) * effPow(h, "GREAT_MAGICAL_DAMAGE", 1.1),
+  /** companion battle traits raise initiative by aprox(STRIKE/2, STRIKE) each (BaseBattleAbility) */
+  initiative: (h: HeroState) => battleAttr(heroBattleAbilities(h), "FAST") * compMult(h, "Initiative") * perk(h, "initiative")
+    * compBattleKinds(h).reduce((m) => m * (1 + aprox(B.COMPANIONS_BATTLE_STRIKE_PROBABILITY / 2, B.COMPANIONS_BATTLE_STRIKE_PROBABILITY, abilityLevel(h, "COMRADE"))), 1)
+    * effPow(h, "INITIATIVE", 1.02) * effPow(h, "GREAT_INITIATIVE", 1.1),
+  health: (h: HeroState) => battleAttr(h.abilities, "THICK") * perk(h, "health") * effPow(h, "HEALTH", 1.02) * effPow(h, "GREAT_HEALTH", 1.1),
+  experience: (h: HeroState) => nb(h, "GIFTED", "EXPERIENCE_MULTIPLIER", 1) * perk(h, "experience") * effPow(h, "EXPERIENCE", 1.02) * effPow(h, "GREAT_EXPERIENCE", 1.1),
+  speed: (h: HeroState) => perk(h, "speed") * nb(h, "WANDERER", "SPEED_MULTIPLIER", 1) * compMult(h, "Speed") * effPow(h, "SPEED", 1.02) * effPow(h, "GREAT_SPEED", 1.1),
+  restLength: (h: HeroState) => compMult(h, "RestLenght") * effPow(h, "REST_LENGTH", 0.5),
+  resurrectLength: (h: HeroState) => effPow(h, "RESURRECT_LENGTH", 0.75),
+  idleLength: (h: HeroState) => compMult(h, "IDLELenght") * effPow(h, "IDLE_LENGTH", 0.75),
+  /** BUY_PRICE summand (negative = cheaper) */
+  buy: (h: HeroState) => nb(h, "HUCKSTER", "BUY_BONUS", 0) + compHuckster(h, 0) + (HUCKSTER_MAX_BUY / 2) * effN(h, "CONVICTION"),
+  /** SELL_PRICE summand */
+  sell: (h: HeroState) => huckSellBonus(abilityLevel(h, "HUCKSTER")) + compHuckster(h, 2) + (huckSellBonus(5) / 2) * effN(h, "CHARM"),
+  doubleReligion: (h: HeroState) => compSum(h, "DoubleReligionProfit") + 0.2 * effN(h, "PEACE_OF_MIND") + 0.05 * effN(h, "CONCENTRATION"),
+  bonusArtifactPower: (h: HeroState) => effN(h, "SPECIAL_AURA"),
+  /** GARGOYLE at its top level: incoming damage × 0.875 */
+  incomingDamage: (h: HeroState) => effPow(h, "ASTRAL_BARRIER", 0.875),
+  coherenceExperience: (h: HeroState) => compMult(h, "CoherenceSpeed") * effPow(h, "ESPRIT", 1.25),
+  fear: (h: HeroState) => B.KILL_BEFORE_BATTLE_PROBABILITY * effN(h, "TERRIBLE_VIEW"),
+  cloudedMind: (h: HeroState) => effN(h, "CLOUDED_MIND") > 0,
+  rare: (h: HeroState) => nb(h, "PICKY", "PROBABILITY", 1) * effPow(h, "LUCK_OF_STRANGER", 2),
+  epic: (h: HeroState) => nb(h, "PICKY", "PROBABILITY", 1) * effPow(h, "LUCK_OF_HERO", 2),
+  habitsIncrease: (h: HeroState) => nb(h, "OPEN_MINDED", "HABIT_MULTIPLIER", 1) * effPow(h, "IDEOLOGICAL", 2),
+  habitsDecrease: (h: HeroState) => effPow(h, "FORTITUDE", 0.5),
+  safeIntegrity: (h: HeroState) => 0.25 * effN(h, "UNBREAKABLE"),
+  /** politic power bonus: DIPLOMATIC (MODIFIER_HERO_ABILITIES × level / 5), companion KNOWN / CAD, artifacts (MODIFIER_HERO_ARTIFACTS_*) */
+  power: (h: HeroState) => Math.max(0, 3.0 * abilityLevel(h, "DIPLOMATIC") / 5 + compSum(h, "PoliticsPower") + 0.2 * effN(h, "POWER") + 0.6 * effN(h, "GREAT_POWER")),
+  /** QUEST_MONEY_REWARD summand: CHARISMA and companion traits */
+  questMoney: (h: HeroState) => charismaBonus(abilityLevel(h, "CHARISMA")) + compSum(h, "QuestMoneyReward"),
+  /** CHARACTER_QUEST_PRIORITY: 1 + SELFISH + companion CONTACT */
+  characterQuests: (h: HeroState) => compSum(h, "EtherealMagnet", 1 + nb(h, "SELFISH", "MULTIPLIER", 0)),
+  loot: (h: HeroState) => compMult(h, "LootProbability") * (habitIs(h, "peace", 2) ? B.HABIT_LOOT_PROBABILITY_MODIFIER : 1),
+};
+/** companion Huckster trait: args [buyLeft, buyRight, sellLeft, sellRight] */
+function compHuckster(h: HeroState, off: 0 | 2) {
+  const lvl = compLevel(h, "Huckster");
+  return compEff(h, "Huckster").reduce((s, a) => s + aprox(a[off], a[off + 1], lvl), 0);
+}
+/** battle abilities of the companion's traits (BattleAbility:HIT …) */
+function compBattleKinds(h: HeroState): string[] {
+  const c = h.companion;
+  if (!c || c.hp <= 0) return [];
+  return c.abilities.map((a) => COMPANION_ABILITIES[a]?.kind).filter((k): k is string => !!k && k.startsWith("BattleAbility:")).map((k) => k.split(":")[1]);
 }
 
 // ---------- creation ----------
@@ -544,6 +700,7 @@ export function migrate(h: any): HeroState {
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
   if ((h.contentV ?? 0) < 1) renameContent(h);
+  for (const a of (h.equipment ?? []) as (Artifact | null)[]) if (a && a.id === undefined && ART_BY_NAME.has(a.name)) a.id = ART_BY_NAME.get(a.name);
   if ((h.cities ?? 1) < CITY_LAYOUT) moveToCitiesV2(h);
   if ((h.classV ?? 0) < 1) migrateClasses(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
@@ -562,11 +719,11 @@ export function migrate(h: any): HeroState {
 // ---------- progression ----------
 /** max health from level and THICK (recomputed whenever level or abilities change) */
 function recalcHero(h: HeroState) {
-  h.maxHp = Math.round(hpOnLevel(h.level) * battleAttr(h.abilities, "THICK") * perk(h, "health"));
+  h.maxHp = Math.round(hpOnLevel(h.level) * MOD.health(h));
   h.hp = Math.min(h.hp, h.maxHp);
 }
 function gainExp(h: HeroState, amount: number, t: number) {
-  h.exp += Math.round(amount * nb(h, "GIFTED", "EXPERIENCE_MULTIPLIER", 1) * perk(h, "experience"));
+  h.exp += Math.round(amount * MOD.experience(h));
   while (h.exp >= expToNext(h.level)) {
     h.exp -= expToNext(h.level);
     h.level += 1;
@@ -648,7 +805,9 @@ function initIntegrity(a: Artifact) {
   a.maxIntegrity = Math.round(B.ARTIFACT_MAX_INTEGRITY * mult * (1 + (rnd() * 2 - 1) * B.ARTIFACT_MAX_INTEGRITY_DELTA));
   a.integrity = a.maxIntegrity;
 }
-const RARITY_POWER = [1, 1.25, 1.5];
+/** artifacts.relations.RARITY: preference_rating (how much the hero values it) and cost multiplier; rarity does not add power */
+const RARITY_RATING = [1, 1.5, 2];
+const RARITY_COST = [1, 3, 9];
 const RARITY_NAME = ["", "редкий", "эпический"];
 /** artifact_power_interval: normal power of an artifact at a level ± ARTIFACT_POWER_DELTA */
 function powerInterval(lvl: number): [number, number] {
@@ -660,38 +819,48 @@ function powerInterval(lvl: number): [number, number] {
  * Roll an artifact. better = The Tale better_artifact_power_randomized (shop / cards: always above the usual range).
  * rarity: forced rarity (cards), otherwise rare/epic by chance (PICKY raises it).
  */
-function rollArtifact(h: HeroState, pool?: number[], powerBonus = 0, opts: { better?: boolean; rarity?: number; slots?: number[] } = {}): Artifact | null {
+function rollArtifact(h: HeroState, pool?: number[], powerBonus = 0, opts: { better?: boolean; rarity?: number; slots?: number[]; level?: number } = {}): Artifact | null {
   const prefer = archetypePhys(h);
-  let ids = (pool && pool.length ? pool : ARTIFACTS.map((_, i) => i)).filter((i) => ARTIFACTS[i][1] <= h.level + 5);
-  if (opts.slots) { const sl = opts.slots; ids = ARTIFACTS.map((_, i) => i).filter((i) => sl.includes(ARTIFACTS[i][2]) && ARTIFACTS[i][1] <= h.level + 5); }
+  // loot and rewards come from the whole world (contentLevel); shop purchases and cards keep the hero's level
+  const level = opts.level ?? (opts.better ? h.level : contentLevel(h));
+  const fit = (i: number) => ARTIFACTS[i][1] <= level + 5;
+  let ids = (pool && pool.length ? pool : ARTIFACTS.map((_, i) => i)).filter(fit);
+  if (!ids.length && pool) ids = ARTIFACTS.map((_, i) => i).filter(fit);
+  if (opts.slots) { const sl = opts.slots; ids = ARTIFACTS.map((_, i) => i).filter((i) => sl.includes(ARTIFACTS[i][2]) && fit(i)); }
   const id = weighted(ids, (i) => 1.5 - Math.abs(ARTIFACTS[i][3] - prefer));
   if (id === null) return null;
   const [name, , slot, phys] = ARTIFACTS[id];
-  const picky = nb(h, "PICKY", "PROBABILITY", 1);
-  const rarity = opts.rarity ?? (rnd() < 0.005 * picky ? 2 : rnd() < 0.05 * picky ? 1 : 0);
+  // artifacts.storage generate_artifact: EPIC_ARTIFACT_PROBABILITY / RARE_ARTIFACT_PROBABILITY × hero modifiers (PICKY, luck effects)
+  const rarity = opts.rarity ?? (rnd() < B.EPIC_ARTIFACT_PROBABILITY * MOD.epic(h) ? 2 : rnd() < B.RARE_ARTIFACT_PROBABILITY * MOD.rare(h) ? 1 : 0);
   let power: number;
   if (opts.better) {
-    const base = normalArtifactPower(h.level);
+    const base = normalArtifactPower(level);
     const d = Math.max(Math.floor(base * B.ARTIFACT_POWER_DELTA), B.ARTIFACT_BETTER_MIN_POWER_DELTA);
     power = rint(base + 1, base + 1 + 2 * d);
   } else {
-    const [lo, hi] = powerInterval(h.level);
+    const [lo, hi] = powerInterval(level);
     power = rint(lo, hi);
   }
-  const a: Artifact = { name, slot, phys, rarity, power: Math.max(1, Math.round(power * RARITY_POWER[rarity]) + powerBonus) };
+  // SPECIAL_AURA: +1 power to every artifact the hero receives
+  const a: Artifact = { id, name, slot, phys, rarity, power: Math.max(1, power + powerBonus + MOD.bonusArtifactPower(h)) };
   initIntegrity(a);
   return a;
 }
-const artifactLabel = (a: Artifact) => `${a.name}${a.rarity ? ` (${RARITY_NAME[a.rarity]})` : ""}`;
-const sellPrice = (h: HeroState, a: Artifact) => Math.max(1, Math.round(a.power * 8 * (1 + 0.5 * (a.rarity || 0)) * Math.max(0.2, (a.integrity ?? 1) / (a.maxIntegrity || 1))));
+const artifactLabel = (a: Artifact) => `${a.name}${a.rarity ? ` (${RARITY_NAME[a.rarity]}${artifactEffect(a) ? `: ${ARTIFACT_EFFECTS[artifactEffect(a)!]?.name ?? ""}` : ""})` : ""}`;
+const sellPrice = (h: HeroState, a: Artifact) => Math.max(1, Math.round(a.power * 8 * RARITY_COST[a.rarity || 0] * Math.max(0.2, (a.integrity ?? 1) / (a.maxIntegrity || 1))));
+/** artifact.preference_rating: power valued by rarity */
+const preferenceRating = (a: Artifact) => a.power * RARITY_RATING[a.rarity || 0];
 /** Equip if better than the current one; the old item goes to the bag to be sold (The Tale: unequipped artifact is sold). */
 function tryEquip(h: HeroState, a: Artifact, t: number, how: string, force = false): boolean {
   const cur = h.equipment[a.slot];
-  if (!force && cur && cur.power >= a.power) return false;
+  if (!force && cur && preferenceRating(cur) >= preferenceRating(a)) return false;
   if (!force && cur && h.prefs.favorite === a.slot) return false; // favourite item is never replaced
   h.equipment[a.slot] = a;
   if (cur && h.inventory.length < bagSize(h)) h.inventory.push({ name: cur.name, price: sellPrice(h, cur) });
   log(h, t, "loot", `${h.name} ${how}: ${artifactLabel(a)} (${SLOTS[a.slot]}, сила ${a.power})${cur ? ` вместо «${cur.name}»` : ""}.`, true);
+  const frac = h.maxHp > 0 ? h.hp / h.maxHp : 1;
+  recalcHero(h); // health effects of the new item
+  if (h.mode !== "dead") h.hp = Math.max(1, Math.min(h.maxHp, Math.round(h.maxHp * frac)));
   return true;
 }
 /** heroes.equipment_methods.sharp_artifact: +1 power (preferred slot first), max integrity −4% */
@@ -703,7 +872,7 @@ function sharpArtifact(h: HeroState, a?: Artifact | null): Artifact | null {
   if (!target) {
     const pref = h.prefs.slot !== null ? h.equipment[h.prefs.slot] : null;
     const cands = [...(pref ? [pref] : []), ...own.sort(() => rnd() - 0.5)];
-    target = cands.find((x) => x.power < max * RARITY_POWER[x.rarity || 0]) ?? pick(own); // all at maximum: sharpen anyway (force)
+    target = cands.find((x) => x.power < max) ?? pick(own); // all at maximum: sharpen anyway (force)
   }
   if (!target) return null;
   target.power += 1;
@@ -731,8 +900,10 @@ function repairArtifact(h: HeroState): Artifact | null {
 /** actions.prototypes process_artifact_breaking (after every battle) */
 function wearArtifacts(h: HeroState, t: number) {
   const expected = normalArtifactPower(h.level);
+  const safe = MOD.safeIntegrity(h);
   for (const a of h.equipment) {
     if (!a || a.integrity === undefined) continue;
+    if (rnd() < safe) continue; // UNBREAKABLE: the item does not wear this time
     let d = B.ARTIFACT_INTEGRITY_DAMAGE_PER_BATTLE * Math.pow(a.power / expected, 2);
     if (h.prefs.favorite === a.slot) d *= B.ARTIFACT_INTEGRITY_DAMAGE_FOR_FAVORITE_ITEM;
     a.integrity = Math.max(0, a.integrity - d);
@@ -741,7 +912,7 @@ function wearArtifacts(h: HeroState, t: number) {
   const normalTotal = h.level * (B.POWER_PER_LVL + B.POWER_TO_LVL);
   if (rnd() > B.ARTIFACTS_BREAKS_PER_BATTLE * Math.pow(total / normalTotal, 2)) return;
   const list = artifactsToBreak(h);
-  if (!list.length) return;
+  if (!list.length || rnd() < safe) return;
   const a = weighted(list, (x) => 1 - integrityFraction(x))!;
   const [p0, p1] = B.ARTIFACT_BREAK_POWER_FRACTIONS, [i0, i1] = B.ARTIFACT_BREAK_INTEGRITY_FRACTIONS;
   a.power = Math.max(1, Math.floor(a.power * (1 - (p0 + rnd() * (p1 - p0)))) - 1);
@@ -764,47 +935,70 @@ export function heroAttack(h: HeroState) {
   const expectedLevel = heroPower(h) / (B.POWER_PER_LVL + B.POWER_TO_LVL);
   const base = damageToMobPerHit(expectedLevel);
   const phys = archetypePhys(h);
-  const comp = phys * compMult(h, "PhysicDamageBonus") + (1 - phys) * compMult(h, "MagicDamageBonus");
+  const comp = phys * MOD.physic(h) + (1 - phys) * MOD.magic(h);
   return Math.max(1, Math.round(base * comp * battleAttr(h.abilities, "STRONG") * perk(h, "damage")));
 }
 /** The Tale has no armour: equipment only makes the hero hit harder (and so take fewer hits). Kept for the UI. */
 export const heroDefense = (_h: HeroState) => 0;
-const heroInitiative = (h: HeroState) => battleAttr(h.abilities, "FAST") * compMult(h, "Initiative") * perk(h, "initiative");
+const heroInitiative = (h: HeroState) => MOD.initiative(h);
 
 function mobAbilityLevel(level: number) { return clamp(1 + Math.floor(level / 10), 1, 5); }
-function spawnMonster(h: HeroState): Monster {
-  const fits = MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level);
-  const fresh = fits.filter((i) => MOBS[i][1] >= h.level - 15);
-  const mob = pick(fresh.length >= 5 ? fresh : fits);
-  const level = h.level; // The Tale: the mob always has the hero's level
+/**
+ * Any monster of the world can meet the hero: the monster's level comes from contentLevel() (slightly more often near
+ * the hero's), the kind is one whose own level fits it, the monster's strength follows its level
+ * (The Tale scales mob_hp_to_lvl / expected_damage_to_hero_per_hit by the mob level).
+ */
+function spawnMonster(h: HeroState, level = contentLevel(h)): Monster {
+  const fits = MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= level);
+  const fresh = fits.filter((i) => MOBS[i][1] >= level - 15);
+  const mob = pick(fresh.length >= 5 ? fresh : fits.length ? fits : MOBS.map((_, i) => i));
   const abilities: Record<string, number> = { HIT: 1 };
   for (const id of MOBS[mob][5]) abilities[id] = ABILITIES[id].maxLevel === 1 ? 1 : mobAbilityLevel(level);
   const maxHp = Math.round(mobHpToLevel(level) * battleAttr(abilities, "THICK", "EXTRA_THICK", "THIN", "EXTRA_THIN"));
   const atk = damageToHeroPerHit(level) * battleAttr(abilities, "STRONG", "EXTRA_STRONG", "WEAK", "EXTRA_WEAK");
   return { name: MOBS[mob][0], type: MOBS[mob][2], mob, level, hp: maxHp, maxHp, atk, abilities, fx: emptyFx() };
 }
+/** mobs.storage.mob_type_fraction: share of monsters of this kind */
+const TYPE_FRACTION: Record<string, number> = {};
+for (const m of MOBS) TYPE_FRACTION[beingCode(m[2])] = (TYPE_FRACTION[beingCode(m[2])] || 0) + 1 / MOBS.length;
+const typeFraction = (code: string) => TYPE_FRACTION[code] || 1 / MOBS.length;
+/** how many levels above his own the hero is ready to fight, by risk level */
+const DANGER_GAP: Record<string, number> = { VERY_HIGH: 8, HIGH: 5, NORMAL: 3, LOW: 1, VERY_LOW: 0 };
+export const FLEE_PROBABILITY = 0.25;
+/** in a fight with a stronger monster the hero runs at this share of health (× risk level rest threshold) */
+export const FLEE_HEALTH_FRACTION = 0.2;
+/** chance per tick to run away once health is that low */
+export const FLEE_IN_FIGHT_PROBABILITY = 0.25;
 function mobInitiative(m: Monster) { return battleAttr(m.abilities, "FAST", "EXTRA_FAST", "SLOW", "EXTRA_SLOW"); }
 
-function startFight(h: HeroState, t: number) {
-  const m = spawnMonster(h);
-  if (compHas(h, "CompanionExorcist") && ["DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < compMult(h, "CompanionExorcist", 1) * 0.5) {
-    log(h, t, "companion", `${h.companion!.name} изгоняет встречного: ${m.name}.`);
-    return;
+/** actions.prototypes ActionBattlePvE1x1Prototype._create: the ways a meeting can end before the battle starts */
+function startFight(h: HeroState, t: number, forced?: Monster) {
+  const m = forced ?? spawnMonster(h);
+  const code = beingCode(m.type);
+  const say = (text: string, kind: DiaryKind = "fight") => log(h, t, kind, text);
+  if (habitIs(h, "honor", -3) && rnd() < B.KILL_BEFORE_BATTLE_PROBABILITY) { // KILL_BEFORE_BATTLE (LEFT_3 honor)
+    say(`${h.name} без лишних слов ${v(h, "прикончил", "прикончила")} врага (${m.name}), пока тот не опомнился.`);
+    h.monster = m; h.prevMode = h.mode; h.mode = "fight"; m.hp = 0; finishFight(h, t); return;
   }
-  if (habitSign(h.habits.peace) > 0 && rnd() < BALANCE.PEACEFULL_BATTLE_PROBABILITY * 4) {
-    log(h, t, "habit", `${h.name} и ${m.name} мирно расходятся: ${habitText(h, "peace")} не ищет драки.`);
-    return;
+  if (code === "BIPED" && habitIs(h, "peace", 3) && rnd() < B.PEACEFULL_BATTLE_PROBABILITY / typeFraction("BIPED")) { // PEACEFULL_BATTLE
+    say(`${h.name} и ${m.name} мирно расходятся: ${habitText(h, "peace")} не ищет драки.`, "habit"); return;
+  }
+  if (rnd() < MOD.fear(h)) { say(`${m.name} видит ${h.name} и в ужасе убегает, не дожидаясь боя.`); return; }
+  if (h.companion && compHas(h, "CompanionExorcist") && ["DEMON", "ELEMENTAL"].includes(code) && rnd() < compMult(h, "CompanionExorcist")) {
+    say(`${h.companion.name} изгоняет встречного: ${m.name}.`, "companion");
+    h.monster = m; h.prevMode = h.mode; h.mode = "fight"; m.hp = 0; finishFight(h, t); return;
+  }
+  // Amber Tails: monsters are not cut to the hero's level, so the hero slips away from one that is far too strong
+  if (!forced && m.level > h.level + (DANGER_GAP[h.prefs.risk] ?? 3) && rnd() < FLEE_PROBABILITY) {
+    say(`${h.name} ${v(h, "заметил", "заметила")} издали ${m.name} (ур. ${m.level}) и благоразумно ${v(h, "обошёл", "обошла")} стороной.`); return;
   }
   h.monster = m;
   h.heroFx = emptyFx();
   h.prevMode = h.mode;
   h.mode = "fight";
-  log(h, t, "fight", `На пути — ${m.name} (${m.type}, ур. ${m.level}). ${h.name} вступает в бой!`);
-  if (rnd() < BALANCE.KILL_BEFORE_BATTLE_PROBABILITY) {
-    m.hp = 0;
-    log(h, t, "fight", `${h.name} ${v(h, "сразил", "сразила")} врага первым же ударом.`);
-    finishFight(h, t);
-  }
+  say(`На пути — ${m.name} (${m.type}, ур. ${m.level}). ${h.name} вступает в бой!`);
+  // first strike: aggressive heroes (peacefulness LEFT_2/3) hit before the battle begins (BattleContext.use_first_strike)
+  if (habitIs(h, "peace", -2)) h.heroFx.first = 1;
 }
 
 type Side = { name: string; hp: () => number; maxHp: () => number; dmg: (x: number) => void; heal: (x: number) => void;
@@ -822,12 +1016,24 @@ function strike(h: HeroState, att: Side, def: Side, mult: number, t: number, ver
     dmg *= B.DAMAGE_CRIT_MULTIPLIER;
     if (verbose) log(h, t, "fight", `${att.name}: критический удар!`);
   }
+  // honor LEFT_2/3 crits more against intelligent bipeds, RIGHT_2/3 against monsters (MONSTER_TYPE_BATTLE_CRIT_MAX_CHANCE / mob_type_fraction)
+  if (att.isHero && h.monster) {
+    const code = beingCode(h.monster.type);
+    const hunt = (habitIs(h, "honor", -2) && code === "BIPED") || (habitIs(h, "honor", 2) && code === "MONSTER");
+    if (hunt && rnd() < B.MONSTER_TYPE_BATTLE_CRIT_MAX_CHANCE / typeFraction(code)) {
+      dmg *= B.DAMAGE_CRIT_MULTIPLIER;
+      if (verbose) log(h, t, "fight", `${att.name} знает, куда бить: критический удар!`);
+    }
+  }
+  if (def.isHero) dmg *= MOD.incomingDamage(h);
   if (att.fx.miss.length && rnd() < att.fx.miss.shift()!) return 0;
   if (def.abilities.NINJA && rnd() < lvlParam(ABILITIES.NINJA.params.MISS_PROBABILITY, def.abilities.NINJA)) return 0;
   // companion blocks a strike aimed at the hero
   if (def.isHero && h.companion) {
-    const base = BALANCE.COMPANIONS_DEFEND_PROBABILITY ?? 0.1875;
-    const p = base * (0.8 + 0.1 * h.companion.dedication) * (1 + 0.004 * (h.companion.coherence - 50)) * compMult(h, "CompanionBlockProbability");
+    // companion.defend_in_battle_probability × hero.companion_block_probability_multiplier (The Tale)
+    const c0 = h.companion;
+    const defend = (1 + ((c0.coherence / B.COMPANIONS_MAX_COHERENCE - 0.5) / 0.5) * B.COMPANIONS_BLOCK_MULTIPLIER_COHERENCE_DELTA) * B.COMPANIONS_DEFEND_PROBABILITY;
+    const p = defend * (COMPANION_BLOCK_BY_DEDICATION[c0.dedication] ?? 1) * dedication(h)[2] * compMult(h, "CompanionBlockProbability");
     if (rnd() < p) {
       const c = h.companion;
       if (rnd() < compMult(h, "CompanionDamageProbability")) {
@@ -911,7 +1117,7 @@ function tickFight(h: HeroState, t: number) {
   const m = h.monster!;
   const hero: Side = {
     name: h.name, hp: () => h.hp, maxHp: () => h.maxHp, dmg: (x) => { h.hp -= x; }, heal: (x) => { h.hp = Math.min(h.maxHp, h.hp + x); },
-    basic: () => heroAttack(h), abilities: h.abilities, fx: h.heroFx, isHero: true,
+    basic: () => heroAttack(h), abilities: heroBattleAbilities(h), fx: h.heroFx, isHero: true,
   };
   const mob: Side = {
     name: m.name, hp: () => m.hp, maxHp: () => m.maxHp, dmg: (x) => { m.hp -= x; }, heal: (x) => { m.hp = Math.min(m.maxHp, m.hp + x); },
@@ -923,12 +1129,21 @@ function tickFight(h: HeroState, t: number) {
   // extra action for the much faster side
   if (hi > mi * 1.2 && rnd() < hi / mi - 1) order.push([hero, mob]);
   if (mi > hi * 1.2 && rnd() < mi / hi - 1) order.push([mob, hero]);
-  // companion strike
-  if (h.companion && rnd() < (BALANCE.COMPANIONS_BATTLE_STRIKE_PROBABILITY || 0.05) * 3 * (1 + 0.2 * abilityLevel(h, "COMRADE"))) {
-    const key = h.companion.abilities.find((a) => COMPANION_ABILITIES[a]?.kind.startsWith("BattleAbility:"));
-    const ab = key ? COMPANION_ABILITIES[key].kind.split(":")[1] : "HIT";
-    const comp: Side = { ...hero, name: h.companion.name, abilities: { [ab]: 1 }, fx: emptyFx(), isHero: false, heal: () => undefined, dmg: () => undefined };
-    useAbility(h, ab, comp, mob, t);
+  // aggressive heroes strike first (BattleContext first strike)
+  if (h.heroFx.first) { h.heroFx.first = 0; order.unshift([hero, mob]); }
+  // companion battle traits: each one strikes with COMPANIONS_BATTLE_STRIKE_PROBABILITY per turn, damage of a normal hit at the hero's level
+  for (const ab of compBattleKinds(h)) {
+    if (!h.companion || rnd() >= B.COMPANIONS_BATTLE_STRIKE_PROBABILITY * TT_TURNS_PER_TICK) continue;
+    const comp: Side = { ...hero, name: h.companion.name, basic: () => damageToMobPerHit(h.level), abilities: { [ab]: 1 }, fx: emptyFx(), isHero: false, heal: () => undefined, dmg: () => undefined };
+    useAbility(h, ABILITIES[ab] ? ab : "HIT", comp, mob, t);
+  }
+  // Amber Tails: monsters are not cut to the hero's level, so a hero losing to a stronger one runs away (no reward)
+  if (m.level > h.level && m.hp > h.hp && h.hp < h.maxHp * FLEE_HEALTH_FRACTION * risk(h)[2] && rnd() < FLEE_IN_FIGHT_PROBABILITY) {
+    log(h, t, "fight", `${h.name} понимает, что ${m.name} не по зубам, и ${v(h, "сбежал", "сбежала")} с поля боя.`);
+    h.monster = null; h.heroFx = emptyFx();
+    h.mode = h.prevMode === "fight" || h.prevMode === "dead" ? (h.quest ? "travel" : "return") : h.prevMode;
+    if (h.mode === "travel" && !h.quest) h.mode = "return";
+    return;
   }
   for (const [a, d] of order) {
     if (!h.monster) return;
@@ -942,7 +1157,7 @@ function tickFight(h: HeroState, t: number) {
 }
 
 /** The Tale: the hero dies, lies dead TURNS_TO_RESURRECT × level turns, then rises with full health and goes on with the quest. */
-export const resurrectTicks = (h: HeroState) => ttTicks(B.TURNS_TO_RESURRECT * h.level);
+export const resurrectTicks = (h: HeroState) => ttTicks(B.TURNS_TO_RESURRECT * h.level * MOD.resurrectLength(h));
 function heroDies(h: HeroState, t: number, killer: string) {
   h.hp = 0;
   h.stats.deaths += 1;
@@ -953,26 +1168,33 @@ function heroDies(h: HeroState, t: number, killer: string) {
   h.modeTicks = resurrectTicks(h);
 }
 
+/** rewards of a monster of another level: closer to its level, but not below half or above 1.5× of the hero's */
+const levelShare = (h: HeroState, level: number) => clamp(level / h.level, 0.5, 1.5);
 function finishFight(h: HeroState, t: number) {
   const m = h.monster!;
   h.stats.kills += 1;
-  const gold = rint(1, 4) * m.level;
+  const share = levelShare(h, m.level);
+  const gold = Math.max(1, Math.round(rint(1, 4) * h.level * share));
+  let exp = Math.round((4 + h.level * 3) * share);
+  // EXP_FOR_KILL: the most aggressive heroes sometimes learn from a kill (peacefulness LEFT_3)
+  if (habitIs(h, "peace", -3) && rnd() < B.EXP_FOR_KILL_PROBABILITY) exp += ttExp(h, B.EXP_FOR_KILL * (1 + (rnd() * 2 - 1) * B.EXP_FOR_KILL_DELTA));
   gainGold(h, gold);
-  log(h, t, "fight", `Победа над врагом: ${m.name}. +${4 + m.level * 3} опыта, +${gold} зол.`);
-  gainExp(h, 4 + m.level * 3, t);
+  log(h, t, "fight", `Победа над врагом: ${m.name}. +${exp} опыта, +${gold} зол.`);
+  gainExp(h, exp, t);
   companionCoherence(h, 0.01, t);
-  if (h.companion && compHas(h, "CompanionEatCorpses") && !["CONSTRUCT", "UNDEAD", "DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < 0.3) {
-    const x = healCompanion(h, 5);
+  // CompanionEatCorpses: not constructs, undead, demons and elementals
+  if (h.companion && compHas(h, "CompanionEatCorpses") && !["CONSTRUCT", "UNDEAD", "DEMON", "ELEMENTAL"].includes(beingCode(m.type))
+    && rnd() < B.COMPANIONS_EATEN_CORPSES_PER_BATTLE * compMult(h, "CompanionEatCorpses") * TICKS_PER_FIGHT) {
+    const x = healCompanion(h, Math.round(B.COMPANIONS_HEAL_AMOUNT * B.COMPANIONS_EATEN_CORPSES_HEAL_AMOUNT));
     if (x) log(h, t, "companion", `${h.companion.name} подкрепляется трофеем (+${x} здоровья).`);
   }
-  const lootMult = compMult(h, "LootProbability") * (habitSign(h.habits.peace) < 0 ? 1.2 : 1);
-  if (rnd() < 0.06) {
-    const a = rollArtifact(h, MOBS[m.mob][4]);
+  if (rnd() < ARTIFACT_LOOT_PROBABILITY * MOD.loot(h)) {
+    const a = rollArtifact(h, MOBS[m.mob][4], 0, { level: Math.round((m.level + contentLevel(h)) / 2) });
     if (a && !tryEquip(h, a, t, `${v(h, "добыл", "добыла")} артефакт`) && h.inventory.length < bagSize(h)) {
-      h.inventory.push({ name: a.name, price: a.power * 8 });
-      log(h, t, "loot", `${h.name} ${v(h, "добыл", "добыла")} артефакт «${a.name}», но свой лучше. Пойдёт на продажу.`);
+      h.inventory.push({ name: a.name, price: sellPrice(h, a) });
+      log(h, t, "loot", `${h.name} ${v(h, "добыл", "добыла")} артефакт «${artifactLabel(a)}», но свой лучше. Пойдёт на продажу.`);
     }
-  } else if (rnd() < (BALANCE.GET_LOOT_PROBABILITY || 0.5) * 1.2 * lootMult) findLoot(h, t, m);
+  } else if (rnd() < (BALANCE.GET_LOOT_PROBABILITY || 0.5) * 1.2 * MOD.loot(h)) findLoot(h, t, m);
   if (h.quest?.fighting) { h.quest.fighting = false; h.quest.alive = true; }
   wearArtifacts(h, t);
   h.monster = null;
@@ -982,6 +1204,10 @@ function finishFight(h: HeroState, t: number) {
   // The Tale: SACRIFICE religion is performed right after a battle
   if (h.prefs.religion === "SACRIFICE" && needReligion(h)) startReligion(h, t);
 }
+/** our pace: a battle is ~1 tick, The Tale per-battle chances are kept per battle */
+const TICKS_PER_FIGHT = 1;
+/** our pace: an artifact drops from 6% of monsters (The Tale ARTIFACTS_LOOT_PER_DAY is tuned to its much longer levels) */
+export const ARTIFACT_LOOT_PROBABILITY = 0.06;
 
 // ---------- loot / potions ----------
 /** Potions are left from older versions: the hero drinks the ones he has instead of resting; they are no longer sold. */
@@ -993,8 +1219,10 @@ function tryPotion(h: HeroState, t: number): boolean {
   return true;
 }
 function findLoot(h: HeroState, t: number, from?: Monster) {
-  const pool = from ? MOBS[from.mob][3] : MOBS[pick(MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level))][3];
-  const item: Item = { name: pick(pool), price: rint(2, 6) * (from ? from.level : h.level) };
+  const lvl = from ? from.level : contentLevel(h);
+  const fits = MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= lvl);
+  const pool = from ? MOBS[from.mob][3] : MOBS[pick(fits.length ? fits : [0])][3];
+  const item: Item = { name: pick(pool), price: Math.max(1, Math.round(rint(2, 6) * h.level * levelShare(h, lvl))) };
   if (h.inventory.length >= bagSize(h)) {
     if (!from) log(h, t, "loot", `${h.name} ${v(h, "нашёл", "нашла")} ${item.name}, но сумка уже полна.`);
     return;
@@ -1004,7 +1232,7 @@ function findLoot(h: HeroState, t: number, from?: Monster) {
 }
 
 // ---------- rest (The Tale ActionRest) ----------
-const restLength = (h: HeroState) => ttTicks(B.HEAL_LENGTH) * compMult(h, "RestLenght");
+const restLength = (h: HeroState) => ttTicks(B.HEAL_LENGTH) * MOD.restLength(h);
 /**
  * Our one deliberate deviation in combat: with The Tale's threshold (rest below 25% health) a hero practically
  * never dies — a single fight takes 12–20% of health (measured by scripts/simulate.ts). Heroes here push on longer
@@ -1052,7 +1280,7 @@ function religionTick(h: HeroState, t: number): boolean {
   if (h.religionLeft > 0) return true;
   h.lastReligion = h.stats.ticks;
   const r = religion(h);
-  const mult = compHas(h, "DoubleReligionProfit") && rnd() < compMult(h, "DoubleReligionProfit", 1) ? 2 : 1;
+  const mult = rnd() < MOD.doubleReligion(h) ? 2 : 1;
   const exp = ttExp(h, r[2] * B.ACTION_RELIGION_EXPERIENCE * mult);
   const energy = r[2] * mult; // the older The Tale gave Keeper energy for the same ceremony
   h.energy = Math.min(MAX_ENERGY, h.energy + energy);
@@ -1073,6 +1301,13 @@ function pathModifier(h: HeroState, town: string) {
   let m = 1;
   if ((townRaces(town)?.[h.race] ?? 0) >= TOWN_RACE_SHARE) m -= B.PATH_MODIFIER_MINOR_DELTA;
   if (h.prefs.place === town) m -= B.PATH_MODIFIER_NORMAL_DELTA;
+  // friend's city is closer, enemy's and a city with a tax are further
+  const placeId = placeByName(town)?.id;
+  if (placeId !== undefined) {
+    if (h.prefs.friend != null && PERSONS[h.prefs.friend]?.place === placeId) m -= B.PATH_MODIFIER_NORMAL_DELTA;
+    if (h.prefs.enemy != null && PERSONS[h.prefs.enemy]?.place === placeId) m += B.PATH_MODIFIER_NORMAL_DELTA;
+    if (placeAttr(placeId, "TAX") > 0) m += B.PATH_MODIFIER_MAJOR_DELTA;
+  }
   return Math.max(B.PATH_MINIMUM_COST_MULTIPLIER, m);
 }
 const QUEST_ID: Record<string, string> = Object.fromEntries(QUEST_RECORDS.map((r) => [r.type, r.id]));
@@ -1124,7 +1359,8 @@ function questWorld(h: HeroState): QWorld {
 /** heroes.objects.get_quests_priorities + modify_quest_priority */
 function questPriorities(h: HeroState): [string, number][] {
   const here = heroPlace(h).id;
-  const character = 1 + 2 * nb(h, "SELFISH", "MULTIPLIER", 0);
+  // CHARACTER_QUEST_PRIORITY: SELFISH and a companion's CONTACT trait
+  const character = compSum(h, "EtherealMagnet", 1 + 2 * nb(h, "SELFISH", "MULTIPLIER", 0));
   const out: [string, number][] = [];
   for (const r of QUEST_RECORDS) {
     let ok = r.kind === "NORMAL";
@@ -1133,7 +1369,9 @@ function questPriorities(h: HeroState): [string, number][] {
     if (r.type === "help_friend") ok = h.prefs.friend != null && PERSONS[h.prefs.friend]?.place !== here;
     if (r.type === "interfere_enemy") ok = h.prefs.enemy != null && PERSONS[h.prefs.enemy]?.place !== here;
     if (r.type === "pilgrimage") ok = PLACES.some((p) => isHoly(p.id)) && !isHoly(here);
-    if (ok) out.push([r.type, r.priority * (r.kind === "CHARACTER" ? character : 1)]);
+    // HABIT_QUEST_PRIORITY_MODIFIER: the most peaceful help friends more often, the most aggressive harm enemies
+    const habit = (r.type === "help_friend" && habitIs(h, "peace", 3)) || (r.type === "interfere_enemy" && habitIs(h, "peace", -3)) ? 1 + B.HABIT_QUEST_PRIORITY_MODIFIER : 1;
+    if (ok) out.push([r.type, r.priority * (r.kind === "CHARACTER" ? character : 1) * habit]);
   }
   return out;
 }
@@ -1306,18 +1544,20 @@ function questInterpreter(h: HeroState, t: number, q: Quest): Interpreter {
 function giveQuestReward(h: HeroState, t: number, q: Quest, type: string, scale0: number) {
   const info = infoOf(q);
   const [, , , , rewardMod] = risk(h);
-  let scale = scale0 * (1 + rewardMod);
+  // quest_money_reward_multiplier: risk level, CHARISMA and companion traits (QUEST_MONEY_REWARD)
+  let scale = scale0 * Math.max(0, 1 + rewardMod + MOD.questMoney(h));
   for (const m of Object.keys(info.markers)) scale += markerRewardBonus(h, Number(m));
   const what = fillText(REWARD_TEXTS[info.type]?.[type] ?? "Задание выполнено", questSubst(h, q.kb!, info.uid));
   if (rnd() < (B.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0)) {
-    const a = rollArtifact(h, undefined, Math.max(0, Math.ceil(Math.abs(scale)) - 1));
+    const a = rollArtifact(h, undefined, Math.max(0, Math.ceil(Math.abs(scale)) - 1), { level: q.level });
     if (a) {
       log(h, t, "quest", `${what}. Награда: ${artifactLabel(a)}.`, true);
       if (!tryEquip(h, a, t, `${v(h, "получил", "получила")} в награду`) && h.inventory.length < bagSize(h)) h.inventory.push({ name: a.name, price: sellPrice(h, a) });
       return;
     }
   }
-  const base = (15 + h.level * 8) * perk(h, "gold") * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC"));
+  // Amber Tails: the reward follows the quest's content level (×0.5…1.5 of the hero's)
+  const base = (15 + h.level * 8) * levelShare(h, q.level ?? h.level) * perk(h, "gold");
   const money = Math.max(1, Math.round(base * scale));
   gainGold(h, money);
   log(h, t, "quest", `${what}. Награда: ${money} зол.`, true);
@@ -1341,7 +1581,7 @@ function upgradeEquipment(h: HeroState, t: number, cost0: number | null) {
 }
 /** _fight: a boss of the quest (the hero's preferred mob on a hunt) */
 function questFight(h: HeroState, t: number, q: Quest, mob?: number) {
-  const m = spawnMonster(h);
+  const m = spawnMonster(h, Math.max(mob !== undefined && MOBS[mob] ? MOBS[mob][1] : 1, q.level ?? contentLevel(h)));
   if (mob !== undefined && MOBS[mob]) Object.assign(m, { name: MOBS[mob][0], type: MOBS[mob][2], mob });
   h.monster = m; h.heroFx = emptyFx(); h.prevMode = "travel"; h.mode = "fight";
   q.fighting = true; q.alive = undefined;
@@ -1357,7 +1597,7 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   const places = new Set<number>();
   for (const p of participants(kb, info.uid)) { const pl = actorPlace(kb.actors[p.who]); if (pl !== undefined) places.add(pl); }
   const placeBonus = [...places].reduce((s, id) => s + placeAttr(id, "EXPERIENCE_BONUS"), 0);
-  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus + (q.expMult || 0)))) + (q.expBonus || 0);
+  const exp = Math.max(1, Math.round((20 + h.level * 15) * levelShare(h, q.level ?? h.level) * expMod * (1 + placeBonus + (q.expMult || 0)))) + (q.expBonus || 0);
   q.expBonus = 0;
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
@@ -1368,7 +1608,7 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
     const place = actorPlace(a);
     if (place === undefined) continue;
     const dir = result === "successed" ? 1 : -1;
-    let amount = dir * (questPower(h.level, place) + bonus);
+    let amount = dir * (questPower(h.level, place) * (1 + MOD.power(h)) + bonus);
     if (a.k === "person" && a.emissary) {
       worldAct(h, { kind: "emissary", op: "quest", emissaryId: a.id, action: dir > 0 ? "help" : "harm", amount: Math.abs(amount) });
       continue;
@@ -1421,7 +1661,7 @@ function startQuest(h: HeroState, t: number, kb: KB, target?: QuestTarget) {
   const here = heroPlace(h).id;
   const start = Object.values(kb.states).find((s) => s.k === "start" && s.nesting === 0)!;
   const q: Quest = { type: QUEST_ID[start.type!] ?? start.type!.toUpperCase(), title: "", length: 1, progress: 0, reward: 0, target,
-    kb, stack: [], task: null, pos: { at: here }, percent: 0 };
+    kb, stack: [], task: null, pos: { at: here }, percent: 0, level: contentLevel(h) };
   h.quest = q;
   h.mode = "travel"; h.modeTicks = 0;
   // setup_quest_for_hero: the first step enters the start; then the hero goes where the start requires
@@ -1473,8 +1713,14 @@ function runQuestTask(h: HeroState, t: number, q: Quest) {
       }
     }
     let stepLen = moveSpeed(h) * task.speed;
-    if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
-      stepLen += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
+    // CompanionFly: a short hop (COMPANIONS_FLY_DISTANCE); CompanionTeleport: straight to the end of this leg of the road
+    if (h.companion && compHas(h, "CompanionFly") && rnd() < compSum(h, "CompanionFly")) {
+      stepLen += B.COMPANIONS_FLY_DISTANCE * 2;
+      if (rnd() < 0.2) log(h, t, "companion", `${h.companion.name} подхватывает ${h.name} и переносит по воздуху.`);
+    }
+    if (h.companion && compHas(h, "CompanionTeleport") && rnd() < compSum(h, "CompanionTeleport") / 10) {
+      stepLen = Math.max(stepLen, task.length * task.stop - task.progress);
+      log(h, t, "companion", `${h.companion.name} отправляет ${h.name} пневмопочтой прямо к цели.`);
     }
     task.progress = Math.min(task.length * task.stop, task.progress + stepLen);
     if (task.progress >= task.length * task.stop - 1e-9) { arrive(h, q, task); return; }
@@ -1515,28 +1761,40 @@ function enterTownEffects(h: HeroState, t: number, id: number) {
     log(h, t, "companion", `Лекари гильдии подлатали ${h.companion.name}: +${got} здоровья.`);
   }
 }
+/** normal_loot_cost_at_lvl (The Tale coins) */
+const lootCost = (lvl: number) => Math.floor(B.NORMAL_LOOT_COST * (lvl > 1 ? Math.log(lvl) / Math.log(1.3) : 0)) + 1;
+/** companion traits that act when the hero enters a city (companions/abilities/effects.py) */
 function companionInTown(h: HeroState, t: number) {
   const c = h.companion;
   if (!c) return;
+  const lvl = compLevel(h, "CompanionEat");
   for (const [a, b] of compEff(h, "CompanionEat")) {
-    const cost = Math.min(h.gold, Math.round(h.level * 3 * (a + b) * compMult(h, "CompanionEatDiscount") * (1 - 0.1 * abilityLevel(h, "ECONOMIC"))));
+    const cost = Math.min(h.gold, Math.round(normalActionPrice(h.level) * 0.1 * aprox(a, b, lvl) * compMult(h, "CompanionEatDiscount")));
     if (cost > 0) { spendGold(h, cost, "HEAL_COMPANION"); log(h, t, "companion", `${h.name} тратит ${cost} зол. на еду для ${c.name}.`); }
   }
-  if (compHas(h, "CompanionStealMoney") && rnd() < 0.5) { const g = rint(1, 3) * h.level; gainGold(h, g); log(h, t, "companion", `${c.name} стащил${""} у зевак ${g} зол.`); }
-  if (compHas(h, "CompanionStealItem") && rnd() < 0.2) findLoot(h, t);
-  if (compHas(h, "CompanionDrinkArtifact") && h.inventory.length && rnd() < 0.3) {
+  if (compHas(h, "CompanionStealMoney")) {
+    const g = ttGold(h.level, lootCost(h.level) * (0.8 + rnd() * 0.4) * compMult(h, "CompanionStealMoney") + 1);
+    gainGold(h, g); log(h, t, "companion", `${c.name} вытаскивает у зевак ${g} зол.`);
+  }
+  if (compHas(h, "CompanionStealItem") && rnd() < Math.min(0.8, 0.2 * compMult(h, "CompanionStealItem"))) {
+    if (rnd() < B.ARTIFACT_FOR_QUEST_PROBABILITY / 4) {
+      const a = rollArtifact(h);
+      if (a && !tryEquip(h, a, t, `${v(h, "получил", "получила")} от ${c.name}`) && h.inventory.length < bagSize(h)) h.inventory.push({ name: a.name, price: sellPrice(h, a) });
+    } else findLoot(h, t);
+  }
+  if (compHas(h, "CompanionDrinkArtifact") && h.inventory.length && rnd() < 0.3 * compMult(h, "CompanionDrinkArtifact")) {
     const it = h.inventory.splice(rint(0, h.inventory.length - 1), 1)[0];
     log(h, t, "companion", `${c.name} пропивает ${it.name} из сумки.`);
   }
-  if ((compHas(h, "Unsociable") && rnd() < BALANCE.COMPANIONS_LEAVE_IN_PLACE) || (c.abilities.some((a) => COMPANION_ABILITIES[a]?.id === "TEMPORARY") && rnd() < 0.02)) {
-    loseCompanion(h, t, `${c.name} решает остаться в городе и покидает ${h.name}.`);
-  }
+  // Unsociable: leaves in a city with the probability of its trait
+  if (rnd() < compSum(h, "Unsociable")) loseCompanion(h, t, `${c.name} решает остаться в городе и покидает ${h.name}.`);
 }
 /** heroes.objects.switch_spending: pick the next goal by priority */
 function switchSpending(h: HeroState, except?: string) {
   const list = SPENDINGS.filter((x) => x[0] !== except && !(x[0] === "HEAL_COMPANION" && !h.companion));
   const dandy = nb(h, "DANDY", "PRIORITY_MULTIPLIER", 1);
-  h.nextSpending = weighted(list, (x) => x[2] * (["SHARPENING_ARTIFACT", "REPAIRING_ARTIFACT", "BUYING_ARTIFACT"].includes(x[0]) ? dandy : 1))![0];
+  h.nextSpending = weighted(list, (x) => x[2] * (["SHARPENING_ARTIFACT", "REPAIRING_ARTIFACT", "BUYING_ARTIFACT"].includes(x[0]) ? dandy : 1)
+    * (x[0] === "HEAL_COMPANION" ? dedication(h)[3] : 1))![0];
 }
 /** actions.prototypes ActionInPlace.spend_money */
 function spendMoney(h: HeroState, t: number) {
@@ -1602,7 +1860,7 @@ function spendMoney(h: HeroState, t: number) {
 function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
-      const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
+      const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
       log(h, t, "town", `${h.name} ${v(h, "продал", "продала")} добычу (${h.inventory.length} шт.) за ${sum} зол.`);
       gainGold(h, sum);
@@ -1618,12 +1876,13 @@ function tickTown(h: HeroState, t: number) {
   if (h.companion) {
     let heal = BALANCE.COMPANIONS_HEAL_AMOUNT / 4;
     heal *= 1 + 0.25 * (abilityLevel(h, "HEALING") + abilityLevel(h, "MAGE_MECHANICS") + abilityLevel(h, "WITCHCRAFT"));
-    if (compHas(h, "CompanionRegenerate")) heal *= 1.5;
+    if (compHas(h, "CompanionRegenerate") && rnd() < B.COMPANIONS_REGEN_ON_HEAL_PER_HEAL * compMult(h, "CompanionRegenerate")) heal += B.COMPANIONS_HEAL_AMOUNT * B.COMPANIONS_REGEN_ON_HEAL_AMOUNT;
     const got = healCompanion(h, Math.round(heal));
-    if (got && compHas(h, "CompanionExpPerHeal") && rnd() < 0.3) gainExp(h, 2, t);
+    if (got && compHas(h, "CompanionExpPerHeal") && rnd() < 0.3 * compMult(h, "CompanionExpPerHeal")) gainExp(h, B.COMPANIONS_EXP_PER_HEAL, t);
   }
+  if (rnd() < B.HABIT_IN_PLACE_EVENTS_IN_TURN * TT_TURNS_PER_TICK) habitEvent(h, t);
   h.modeTicks += 1;
-  const idle = Math.round(4 * compMult(h, "IDLELenght"));
+  const idle = Math.round(4 * MOD.idleLength(h));
   // guild task board (TASK_BOARD_UPDATING): heroes of the guild don't sit idle near the emissary's city
   if (h.modeTicks === 2 && h.clanId && !needRestInTown(h) && h.hp >= h.maxHp && clanHooks?.taskBoard(h, heroPlace(h).id)) {
     log(h, t, "town", `На доске заданий гильдии для ${h.name} уже висит поручение.`);
@@ -1633,12 +1892,14 @@ function tickTown(h: HeroState, t: number) {
 }
 
 // ---------- travel ----------
-function moveSpeed(h: HeroState) { return perk(h, "speed") * nb(h, "WANDERER", "SPEED_MULTIPLIER", 1) * compMult(h, "Speed") * (1 + 0.1 * abilityLevel(h, "WALKER") * (h.companion ? 1 : 0)); }
+function moveSpeed(h: HeroState) {
+  // honor RIGHT_3: kind people sometimes give the hero a lift (PICKED_UP_IN_ROAD)
+  const lift = habitIs(h, "honor", 3) && rnd() < B.PICKED_UP_IN_ROAD_PROBABILITY ? B.PICKED_UP_IN_ROAD_TELEPORT_LENGTH : 0;
+  return MOD.speed(h) + lift;
+}
 function encounterChance(h: HeroState, base: number) {
   if (compHas(h, "Deathy")) return base * 0.05;
-  let add = 0;
-  for (const [a, b = a] of compEff(h, "BattleProbability")) add += a + (b - a) * (h.companion!.coherence / 100);
-  return Math.max(0, base * (1 + add));
+  return Math.max(0, base * (1 + compSum(h, "BattleProbability")));
 }
 function travelEvents(h: HeroState, t: number, danger = 1) {
   const r = rnd();
@@ -1646,8 +1907,13 @@ function travelEvents(h: HeroState, t: number, danger = 1) {
   if (r < 0.27) log(h, t, "flavor", flavor(h));
   else if (r < 0.34) findLoot(h, t);
   if (rnd() < 2 / TICKS_PER_DAY * 4) findCollectionItem(h, t);
-  if (rnd() < (BALANCE.HABIT_EVENTS_IN_DAY ?? 1.33) / TICKS_PER_DAY * 3) habitEvent(h, t);
-  if (h.companion && compHas(h, "CompanionSayWisdom") && rnd() < 0.01) { gainExp(h, 3, t); log(h, t, "companion", `${h.companion.name} делится мудростью (+3 опыта).`); }
+  if (rnd() < B.HABIT_MOVE_EVENTS_IN_TURN * TT_TURNS_PER_TICK) habitEvent(h, t);
+  // CompanionSayWisdom: COMPANIONS_GET_EXP_MOVE_EVENTS_PER_HOUR wisdom moments, experience not modified by the hero's bonuses
+  if (h.companion && compHas(h, "CompanionSayWisdom") && rnd() < B.COMPANIONS_GET_EXP_MOVE_EVENTS_PER_HOUR * TICK_SEC / 3600 * compMult(h, "CompanionSayWisdom")) {
+    const x = Math.max(1, ttExp(h, B.COMPANIONS_EXP_PER_MOVE_GET_EXP));
+    h.exp += x; gainExp(h, 0, t);
+    log(h, t, "companion", `${h.companion.name} делится мудростью (+${x} опыта).`);
+  }
 }
 function tickTravel(h: HeroState, t: number) {
   const q = h.quest!;
@@ -1691,18 +1957,50 @@ function findCollectionItem(h: HeroState, t: number) {
   const [book, , title] = COLLECTION[i];
   log(h, t, "collection", `${h.name} ${v(h, "нашёл", "нашла")} страницу из «${book}»: «${title}».`);
 }
+/** habit events by category (heroes habits NOBLE / DISHONORABLE / PEACEABLE / AGGRESSIVE): only for strong habits (2nd and 3rd intervals) */
+const HABIT_EVENTS: Record<string, ((h: HeroState) => string)[]> = {
+  NOBLE: [
+    (h) => `${h.name} ${v(h, "помог", "помогла")} старухе поднять корзину на верхний ярус`,
+    (h) => `${h.name} ${v(h, "вернул", "вернула")} растяпе-торговцу оброненный кошель`,
+    (h) => `${h.name} ${v(h, "заступился", "заступилась")} за юнгу, которого обижали матросы`,
+  ],
+  DISHONORABLE: [
+    (h) => `${h.name} ${v(h, "обыграл", "обыграла")} простака в кости крапленными костями`,
+    (h) => `${h.name} ${v(h, "стащил", "стащила")} с лотка всё, что плохо лежало`,
+    (h) => `${h.name} ${v(h, "продал", "продала")} доверчивому фермеру «карту облачных кладов»`,
+  ],
+  PEACEABLE: [
+    (h) => `${h.name} ${v(h, "помирил", "помирила")} двух соседей, деливших межу`,
+    (h) => `${h.name} ${v(h, "уговорил", "уговорила")} задиру-пирата не начинать драку`,
+    (h) => `${h.name} ${v(h, "накормил", "накормила")} голодного зверька и ${v(h, "отпустил", "отпустила")} восвояси`,
+  ],
+  AGGRESSIVE: [
+    (h) => `${h.name} ${v(h, "затеял", "затеяла")} драку в портовом кабаке`,
+    (h) => `${h.name} ${v(h, "отвесил", "отвесила")} затрещину нахальному лавочнику`,
+    (h) => `${h.name} ${v(h, "распугал", "распугала")} мирных путников, размахивая оружием`,
+  ],
+};
+/** heroes.logic / habits: an event of the hero's strong habit with a reward by HABIT_EVENT_*_PRIORITY */
 function habitEvent(h: HeroState, t: number) {
-  const kind = rnd() < 0.5 ? "honor" : "peace";
-  const s = habitSign(h.habits[kind]);
-  if (!s) return;
-  const r = rnd() * 11; // priorities: nothing 4, money 4, artifact 2, experience 1
-  const what = kind === "honor"
-    ? (s > 0 ? "помогает путнику и получает благодарность" : "обманывает простака")
-    : (s > 0 ? "мирит поссорившихся крестьян" : "задирает прохожих и отбирает у них");
-  if (r < 4) log(h, t, "habit", `${h.name} ${what}.`);
-  else if (r < 8) { const g = 5 * h.level; gainGold(h, g); log(h, t, "habit", `${h.name} ${what}: +${g} зол.`); }
-  else if (r < 10) { const a = rollArtifact(h); if (a && !tryEquip(h, a, t, `${what} и получает`)) log(h, t, "habit", `${h.name} ${what}.`); }
-  else { gainExp(h, 10 + h.level * 2, t); log(h, t, "habit", `${h.name} ${what} и набирается опыта.`); }
+  const cats: string[] = [];
+  if (habitIs(h, "honor", 2)) cats.push("NOBLE");
+  if (habitIs(h, "honor", -2)) cats.push("DISHONORABLE");
+  if (habitIs(h, "peace", 2)) cats.push("PEACEABLE");
+  if (habitIs(h, "peace", -2)) cats.push("AGGRESSIVE");
+  if (!cats.length) return;
+  const what = pick(HABIT_EVENTS[pick(cats)])(h);
+  const reward = weighted(["NOTHING", "MONEY", "ARTIFACT", "EXPERIENCE"], (x) => B[`HABIT_EVENT_${x}_PRIORITY`] as number);
+  if (reward === "MONEY") { const g = ttGold(h.level, lootCost(h.level)); gainGold(h, g); log(h, t, "habit", `${what}: +${g} зол.`); }
+  else if (reward === "ARTIFACT") {
+    const a = rollArtifact(h);
+    if (a && tryEquip(h, a, t, `${v(h, "получил", "получила")} за это`)) log(h, t, "habit", `${what}.`);
+    else if (a && h.inventory.length < bagSize(h)) { h.inventory.push({ name: a.name, price: sellPrice(h, a) }); log(h, t, "habit", `${what} и ${v(h, "получил", "получила")} ${artifactLabel(a)}.`); }
+    else log(h, t, "habit", `${what}.`);
+  } else if (reward === "EXPERIENCE") {
+    const x = ttExp(h, B.HABIT_EVENT_EXPERIENCE * (1 + (rnd() * 2 - 1) * B.HABIT_EVENT_EXPERIENCE_DELTA));
+    log(h, t, "habit", `${what} и ${v(h, "набрался", "набралась")} опыта (+${x}).`);
+    gainExp(h, x, t);
+  } else log(h, t, "habit", `${what}.`);
 }
 
 const FLAVOR: ((h: HeroState) => string)[] = [
@@ -1741,7 +2039,7 @@ const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_powe
 const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
 export const PREFERENCES: Record<string, string> = {
   risk: "уровень риска", slot: "экипировка", favorite: "любимая вещь", mob: "любимая добыча", place: "родной город", religion: "религиозность", archetype: "архетип",
-  friend: "соратник", enemy: "противник",
+  friend: "соратник", enemy: "противник", dedication: "отношение к спутнику", empathy: "эмпатия",
 };
 export const HISTORY: Record<string, [string, string[]]> = {
   upbringing: ["воспитание", UPBRINGINGS], deathAge: ["возраст смерти", DEATH_AGES], firstDeath: ["первая смерть", FIRST_DEATHS],
@@ -1777,10 +2075,12 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
       const other = key === "friend" ? p.enemy : p.friend;
       const val = raw !== undefined ? Number(raw) : choose(PERSONS.map((x) => x.id).filter((id) => id !== other), p[key] ?? -1);
       if (!PERSONS[val]) return "Нет такого жителя";
-      if (val === other) return key === "friend" ? "Этот житель — противник героя" : "Этот житель — соратник героя";
+      if (val === other) return key === "friend" ? "Нет смысла: этот житель — противник героя" : "Нет смысла: этот житель — соратник героя";
       if (val === p[key]) return "Предпочтение уже такое";
       p[key] = val; return `${PREFERENCES[key]}: ${PERSONS[val].name[0]} из города ${PLACES[PERSONS[val].place].name}`;
     }
+    case "dedication": { const val = raw ?? choose(COMPANION_DEDICATIONS.map((d) => d[0]), p.dedication ?? "NORMAL"); const d = COMPANION_DEDICATIONS.find((x) => x[0] === val); if (!d) return "Нет такого отношения к спутнику"; if (val === (p.dedication ?? "NORMAL")) return "Предпочтение уже такое"; p.dedication = val; return `отношение к спутнику: ${d[1]}`; }
+    case "empathy": { const val = raw ?? choose(COMPANION_EMPATHIES.map((d) => d[0]), p.empathy ?? "ORDINAL"); const d = COMPANION_EMPATHIES.find((x) => x[0] === val); if (!d) return "Нет такой эмпатии"; if (val === (p.empathy ?? "ORDINAL")) return "Предпочтение уже такое"; p.empathy = val; return `эмпатия: ${d[1]}`; }
     case "archetype": {
       if (!archetypeById(h.archetype) && h.level < ARCHETYPE_LEVEL) return `Нет архетипа: его выбирают на ${ARCHETYPE_LEVEL}-м уровне`;
       const val = raw ?? choose(HERO_ARCHETYPES.map((a) => a.id), h.archetype);
@@ -1828,7 +2128,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       }
       // better=True: a slot whose artifact is not already at the top of the range (favourite item excluded)
       const [, max] = powerInterval(h.level);
-      const slots = SLOTS.map((_, i) => i).filter((i) => i !== h.prefs.favorite && (!h.equipment[i] || h.equipment[i]!.power < max * RARITY_POWER[type - 1] + 1));
+      const slots = SLOTS.map((_, i) => i).filter((i) => i !== h.prefs.favorite && (!h.equipment[i] || h.equipment[i]!.power < max + 1));
       const a = rollArtifact(h, undefined, 0, { better: true, rarity: type - 1, slots: slots.length ? slots : undefined });
       if (!a) return "Не удалось подобрать артефакт";
       const cur = h.equipment[a.slot];
@@ -1904,9 +2204,10 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       const a = pick(own);
       a.rarity = (a.rarity || 0) + 1;
       const [lo, hi] = powerInterval(h.level);
-      a.power = Math.max(1, Math.round(rint(lo, hi) * RARITY_POWER[a.rarity]));
+      a.power = Math.max(a.power, rint(lo, hi));
+      a.id ??= ART_BY_NAME.get(a.name);
       const keep = a.integrity; initIntegrity(a); a.integrity = Math.min(keep ?? a.maxIntegrity!, a.maxIntegrity!);
-      say(`«${a.name}» теперь ${RARITY_NAME[a.rarity]}, сила ${a.power}.`); break;
+      say(`«${a.name}» теперь ${RARITY_NAME[a.rarity]}${artifactEffect(a) ? ` («${ARTIFACT_EFFECTS[artifactEffect(a)!]?.name}»)` : ""}, сила ${a.power}.`); break;
     }
     case "CancelQuest": {
       if (!h.quest) return "У героя нет задания";
@@ -2057,8 +2358,10 @@ export function step(h: HeroState, t: number) {
     if (e?.kind.startsWith("ChangeHabits")) {
       const [, which, src] = e.kind.split(":");
       const k = which === "HONOR" ? "honor" : "peace";
-      const dir = /DISHONORABLE|AGGRESSIVE/.test(src) ? -1 : /HONORABLE|PEACEFULL/.test(src) ? 1 : -Math.sign(h.habits[k]);
-      changeHabit(h, k, dir * 1);
+      // HABIT_CHANGE_SOURCE.COMPANION_*: ±HABITS_PASSIVE_DELTA; the neutral ones pull towards zero; COMPANION_EMPATHY scales it
+      const delta = B.HABITS_PASSIVE_DELTA * (COMPANION_EMPATHY_MULT[h.prefs.empathy ?? "ORDINAL"] ?? 1);
+      if (/NEUTRAL/.test(src)) habitTowards(h, k, -Math.sign(h.habits[k]) * delta);
+      else changeHabit(h, k, (/DISHONORABLE|AGGRESSIVE/.test(src) ? -1 : 1) * delta);
     }
   }
   autoLearn(h, t);
