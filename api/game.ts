@@ -4,10 +4,16 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
-import { politicsRequest, syncHeroClan } from "./_lib/politics.js";
 import { deliverArenaResults } from "./_lib/arena.js";
 import { loadArena } from "./_lib/arenadb.js";
-import { advance, bless, learnAbility, migrate, newHero, TICK_SEC, useCard, vote, type Gender, type HeroState } from "./_lib/engine.js";
+import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
+import { getWorld } from "./_lib/world.js";
+import {
+  advance, bless, learnAbility, migrate, newHero, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
+} from "./_lib/engine.js";
+
+// guild services of emissaries' events (task board, escort, companions support) read the shared world
+setClanHooks(clanHooks(getWorld) as any);
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
@@ -93,14 +99,23 @@ export default async function handler(req: any, res: any) {
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
     if (serviceDb) { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
+    // gifts from guild events («Слава Хранителей», «Тёмные ритуалы») wait in the world until the member's hero comes by
+    if (state.clanId) for (const g of giftsFor(world, memberKey, state.giftSeen ?? 0)) {
+      receiveGuildGift(state, g.kind, g.from, now);
+      state.giftSeen = Math.max(state.giftSeen ?? 0, g.id);
+    }
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
-    else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
+    else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
     else if (action === "politics") {
       const r = politicsRequest(world, state, memberKey, body, now);
-      if (r.error) actionError = r.error; else (state.worldOutbox ??= []).push(...(r.actions as any[]));
+      if (r.error) actionError = r.error;
+      else {
+        if (r.quest) actionError = startEmissaryQuest(state, now, r.quest.emissaryId, r.quest.harm);
+        if (!actionError) (state.worldOutbox ??= []).push(...(r.actions as any[]));
+      }
     }
     const outbox = state.worldOutbox; delete state.worldOutbox;
     for (const a of outbox ?? []) if (a.kind === "clan" && a.op === "create") (a as any).leader = memberKey; // card «Братство»
