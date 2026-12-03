@@ -91,7 +91,7 @@ export default async function handler(req: any, res: any) {
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
-    else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
+    else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
     else if (action === "politics") {

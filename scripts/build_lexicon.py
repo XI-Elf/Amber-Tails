@@ -376,16 +376,20 @@ def ts_const(path, name):
 
 
 EXTERNALS = set('hero mob companion actor killer artifact item old town coins exp level energy hp power value count price '
-                'ability title book page rite habit option card slot mtype ctype race what honor peace'.split())
+                'ability title book page rite habit option card slot mtype ctype race what honor peace '
+                'initiator receiver antagonist initiator_position receiver_position antagonist_position'.split())
+EXTRA_WORDS = ['незнакомец', 'город', 'эмиссар']  # defaults of missing quest actors, emissary titles
 
 
 def template_words():
     s = open(os.path.join(ROOT, 'api/_lib/phrases.ts'), encoding='utf-8').read()
     s = s[s.index('export const PHRASES'):]
-    out = set()
+    q = open(os.path.join(ROOT, 'api/_lib/quest_texts.ts'), encoding='utf-8').read()
+    s += q[q.index('export const'):q.index('export function fill')]
+    out = set(EXTRA_WORDS)
     for var in re.findall(r'\[([^\]\["]+)\]', s):
         wid = var.split('|')[0].strip().lower()
-        if wid not in EXTERNALS:
+        if wid not in EXTERNALS and re.fullmatch(r'[а-яё-]+', wid):
             out.add(wid)
     return sorted(out)
 
