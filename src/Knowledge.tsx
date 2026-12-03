@@ -2,7 +2,7 @@ import { useState } from "react";
 import Lore from "./Lore";
 import { Chapter, Icon } from "./ui/Ornament";
 import { ABILITIES } from "../api/_lib/tale";
-import { ARCHETYPE_LEVEL, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
+import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
 
 type Kind = "mobs" | "artifacts" | "companions" | "abilities" | "cards";
 const SECTIONS: { id: Kind; label: string; hint: string }[] = [
@@ -43,9 +43,9 @@ export default function Knowledge() {
 function Paths() {
   return (
     <div className="paths">
-      <h3>Пути и классы</h3>
+      <h3>Архетипы и классы</h3>
       <p className="muted small">
-        Новый герой начинает без пути. На {ARCHETYPE_LEVEL}-м уровне он выбирает один из трёх путей, на {CLASS_LEVEL}-м — класс внутри пути.
+        Архетип выбирают при создании героя, на {CLASS_LEVEL}-м уровне — класс внутри архетипа.
         Какие классы предложат, зависит от уже собранных способностей. Если Янтарный дух не подскажет за сутки, герой решит сам.
       </p>
       {HERO_ARCHETYPES.map((a) => (

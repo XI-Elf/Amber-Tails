@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lore": "python3 scripts/convert_lore.py ../the-tale/docs/lore",
-    "test": "esbuild scripts/test-engine.ts --bundle --platform=node --format=esm --outfile=.tmp/test-engine.mjs --log-level=warning && node .tmp/test-engine.mjs && esbuild scripts/test-world.ts --bundle --platform=node --format=esm --outfile=.tmp/test-world.mjs --log-level=warning && node .tmp/test-world.mjs && esbuild scripts/test-politics.ts --bundle --platform=node --format=esm --outfile=.tmp/test-politics.mjs --log-level=warning && node .tmp/test-politics.mjs",
+    "test": "esbuild scripts/test-engine.ts --bundle --platform=node --format=esm --outfile=.tmp/test-engine.mjs --log-level=warning && node .tmp/test-engine.mjs && esbuild scripts/test-world.ts --bundle --platform=node --format=esm --outfile=.tmp/test-world.mjs --log-level=warning && node .tmp/test-world.mjs && esbuild scripts/test-politics.ts --bundle --platform=node --format=esm --outfile=.tmp/test-politics.mjs --log-level=warning && node .tmp/test-politics.mjs && esbuild scripts/test-quests.ts --bundle --platform=node --format=esm --outfile=.tmp/test-quests.mjs --log-level=warning && node .tmp/test-quests.mjs",
     "simulate": "esbuild scripts/simulate.ts --bundle --platform=node --format=esm --outfile=.tmp/simulate.mjs --log-level=warning && node .tmp/simulate.mjs",
     "world-fixture": "esbuild scripts/world-fixture.ts --bundle --platform=node --format=esm --outfile=.tmp/world-fixture.mjs --log-level=warning && node .tmp/world-fixture.mjs",
     "shots": "esbuild scripts/ui-fixture.ts --bundle --platform=node --format=esm --outfile=.tmp/ui-fixture.mjs --log-level=warning && node .tmp/ui-fixture.mjs && node scripts/screenshots.mjs"

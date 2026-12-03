@@ -6,13 +6,13 @@ import { newHero, step, TICK_SEC, type HeroState } from "../api/_lib/engine.js";
 const end = Date.now();
 const hours = 30;
 let t = end - hours * 3600 * 1000;
-const h: HeroState = newHero("Мирра", "f", t, "ELF");
+const h: HeroState = newHero("Мирра", "f", t, "ELF", "MAGICAL");
 let best: HeroState | null = null;
 while (t < end) {
   t += TICK_SEC * 1000;
   step(h, t);
   // keep the latest snapshot in which the hero travels with a quest choice or fights, for a lively screen
-  if (end - t < 3 * 3600 * 1000 && (h.mode === "fight" || (h.mode === "travel" && h.quest?.choice))) best = structuredClone(h);
+  if (end - t < 3 * 3600 * 1000 && (h.mode === "travel" && !!h.quest?.choice?.alts.length && (h.quest.stack?.length ?? 0) > 1)) best = structuredClone(h);
 }
 const out = best ?? h;
 if (out.cards.length < 3) out.cards.push(0, 5, 12);

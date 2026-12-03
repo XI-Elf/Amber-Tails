@@ -75,7 +75,7 @@ export default async function handler(req: any, res: any) {
       const name = String(body.name || "").trim().replace(/\s+/g, " ");
       const gender: Gender = body.gender === "f" ? "f" : "m";
       if (name.length < 2 || name.length > 24) return res.status(400).json({ error: "Имя: от 2 до 24 символов" });
-      const state = newHero(name, gender, now, String(body.race || "HUMAN"));
+      const state = newHero(name, gender, now, String(body.race || "HUMAN"), String(body.archetype || ""));
       const { error: e } = await db.rpc("game_create", { p_user: user.id, p_name: name, p_state: state, p_secret: SECRET });
       if (e) { console.error("game_create", e); return res.status(400).json({ error: "Не удалось создать героя" }); }
       return res.json({ hero: state, lastTick: now, serverTime: now, tickSec: TICK_SEC });
@@ -91,7 +91,7 @@ export default async function handler(req: any, res: any) {
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
-    else if (action === "choose") actionError = vote(state, body.option === 1 ? 1 : 0);
+    else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
     else if (action === "card") actionError = useCard(state, Number(body.index), now, body.value);
     else if (action === "learn") actionError = learnAbility(state, String(body.ability || ""), now, true);
     else if (action === "pick") actionError = body.heroClass !== undefined
