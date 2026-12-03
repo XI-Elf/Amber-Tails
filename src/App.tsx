@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPES, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPES, artifactEffect, ARTIFACT_EFFECTS, bagSize, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACES, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -220,7 +220,11 @@ function Game() {
         <h3>Снаряжение</h3>
         <ul className="slots">
           {SLOTS.map((s, i) => (
-            <li key={s}><span className="muted">{s}</span><span>{h.equipment[i] ? `${h.equipment[i]!.name} · ${h.equipment[i]!.power}` : "—"}</span></li>
+            <li key={s}><span className="muted">{s}</span><span>{h.equipment[i] ? <>
+              {`${h.equipment[i]!.name} · ${h.equipment[i]!.power}`}
+              {artifactEffect(h.equipment[i]) && (() => { const e = ARTIFACT_EFFECTS[artifactEffect(h.equipment[i])!]; return (
+                <span className={`muted small effect r${h.equipment[i]!.rarity}`} title={e?.text}> · {h.equipment[i]!.rarity === 2 ? "эпич." : "редк."}: {e?.name}</span>); })()}
+            </> : "—"}</span></li>
           ))}
         </ul>
         <h3>Сумка <span className="muted small">{h.inventory.length}/{bagSize(h)}</span></h3>

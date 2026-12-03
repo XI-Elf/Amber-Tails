@@ -1,7 +1,8 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
-import { CARDS, newHero, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact } from "../api/_lib/engine.js";
-import { SLOTS } from "../api/_lib/tale.js";
-import { PLACES } from "../api/_lib/world.js";
+import { CARDS, newHero, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, type HeroState, type Artifact,
+  contentLevel, CONTENT_LEVEL_ABOVE, artifactEffect, bagSize, MOD, heroBattleAbilities, heroAttack, newQuest } from "../api/_lib/engine.js";
+import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
+import { PERSONS, PLACES } from "../api/_lib/world.js";
 const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
 
 let failed = 0, passed = 0;
@@ -73,6 +74,7 @@ for (let n = 0; n < 40; n++) {
   h.companion = { idx: 0, name: "Тестовый", type: "животные", hp: 10, maxHp: 10, coherence: 50, abilities: [], dedication: 1 };
   check("FreezeCompanion gives a card back", useCard(h, give(h, cardId("FreezeCompanion")), T) === null && !h.companion && h.cards.length === 1 && h.cardMeta![0]?.companionIdx === 0);
   check("…and the card brings it back", useCard(h, 0, T) === null && h.companion?.idx === 0);
+  h.nextSpending = "INSTANT_HEAL";
   check("ChangeItemOfExpenditure", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") === null && h.nextSpending === "EXPERIENCE");
   check("ChangePreference", useCard(h, give(h, cardId("ChangePreference")), T, "risk:VERY_HIGH") === null && h.prefs.risk === "VERY_HIGH");
 }
@@ -117,6 +119,89 @@ for (let n = 0; n < 40; n++) {
   }
   check("some deaths in 18 hero-days", deaths >= 3 && deaths <= 80, String(deaths));
   check("gold stays within a few spendings", maxGold < 8, maxGold.toFixed(1));
+}
+
+// 7. Content level: any level from 1 to hero level + CONTENT_LEVEL_ABOVE, slightly more often near the hero's
+{
+  const h = grown(1, 0); h.level = 20;
+  const n = 20000; let near = 0, lo = 99, hi = 0;
+  for (let i = 0; i < n; i++) { const l = contentLevel(h); lo = Math.min(lo, l); hi = Math.max(hi, l); if (Math.abs(l - 20) <= 3) near++; }
+  check("content level covers low levels", lo === 1, String(lo));
+  check("content level reaches above the hero", hi === 20 + CONTENT_LEVEL_ABOVE, String(hi));
+  const share = near / n; // 7 of 30 levels would be 23% without the bias
+  check("content level leans to the hero's level, but not much", share > 0.35 && share < 0.7, share.toFixed(2));
+}
+
+// 8. Artifact effects: data and modifiers
+{
+  check("every artifact has a rare and an epic effect", ARTIFACTS.every((a) => !!ARTIFACT_EFFECTS[a[4]] && !!ARTIFACT_EFFECTS[a[5]]));
+  const h = grown(1, 0); h.level = 10;
+  const find = (eff: string, rarity: number) => ARTIFACTS.findIndex((a) => a[rarity === 2 ? 5 : 4] === eff);
+  const put = (eff: string, rarity: number): Artifact => {
+    const id = find(eff, rarity); const [name, , slot, phys] = ARTIFACTS[id];
+    const a: Artifact = { id, name, slot, phys, rarity, power: 10 }; h.equipment[slot] = a; return a;
+  };
+  const bag = bagSize(h);
+  const a = put("GREAT_BAG", 2);
+  check("epic artifact has its epic effect", artifactEffect(a) === "GREAT_BAG");
+  check("GREAT_BAG adds 3 places", bagSize(h) === bag + 3, `${bag} → ${bagSize(h)}`);
+  check("normal artifact has no effect", artifactEffect({ ...a, rarity: 0 }) === null);
+  h.equipment = SLOTS.map(() => null);
+  const atk = heroAttack(h);
+  put(h.archetype === "MAGICAL" ? "GREAT_MAGICAL_DAMAGE" : "GREAT_PHYSICAL_DAMAGE", 2);
+  check("damage effect raises attack", heroAttack(h) > atk, `${atk} → ${heroAttack(h)}`);
+  h.equipment = SLOTS.map(() => null);
+  const abilityEff = Object.keys(ARTIFACT_EFFECTS).find((k) => ARTIFACT_EFFECTS[k].ability && find(k, 1) >= 0 || ARTIFACT_EFFECTS[k].ability && find(k, 2) >= 0)!;
+  put(abilityEff, find(abilityEff, 1) >= 0 ? 1 : 2);
+  check("ability effect gives the ability in battle", !!heroBattleAbilities(h)[ARTIFACT_EFFECTS[abilityEff].ability!], abilityEff);
+  h.equipment = SLOTS.map(() => null);
+  put("ASTRAL_BARRIER", find("ASTRAL_BARRIER", 1) >= 0 ? 1 : 2);
+  check("astral barrier lowers incoming damage", MOD.incomingDamage(h) < 1);
+}
+
+// 9. Companion traits scale with the hero's companion abilities, not coherence
+{
+  const h = grown(1, 0);
+  const trait = Object.keys(COMPANION_ABILITIES).find((k) => COMPANION_ABILITIES[k].id === "PACK")!;
+  h.companion = { idx: 0, name: "Тест", type: "животные", hp: 300, maxHp: 300, coherence: 0, abilities: [trait], dedication: 2 };
+  const base = grown(1, 0);
+  check("PACK adds 2 bag places", bagSize(h) === bagSize(base) + 2, `${bagSize(base)} → ${bagSize(h)}`);
+  const fast = Object.keys(COMPANION_ABILITIES).find((k) => COMPANION_ABILITIES[k].id === "FLEET_FOOTED")!;
+  h.companion.abilities = [fast];
+  const s0 = MOD.speed(h); h.abilities.WALKER = 5; const s5 = MOD.speed(h);
+  check("WALKER strengthens travel traits", Math.abs(s0 - 1.1) < 1e-9 && Math.abs(s5 - 1.2) < 1e-9, `${s0} ${s5}`);
+  h.companion.hp = 0;
+  check("a dead companion gives nothing", MOD.speed(h) === 1);
+}
+
+// 10. Friend / enemy preferences: quests go to their cities, harm quests take power away
+{
+  const h = grown(1, 0);
+  const friend = PERSONS.find((p) => p.place !== h.placeId)!;
+  check("set friend", useCard(h, give(h, cardId("ChangePreference")), T, `friend:${friend.id}`) === null && h.prefs.friend === friend.id);
+  check("friend cannot be the enemy", useCard(h, give(h, cardId("ChangePreference")), T, `enemy:${friend.id}`) !== null);
+  let toFriend = 0;
+  for (let i = 0; i < 300; i++) { h.quest = null; newQuest(h, T); if (h.quest!.type === "HELP_FRIEND") { toFriend++; check("friend quest leads to the friend", h.quest!.placeId === friend.place && h.quest!.personId === friend.id); } }
+  check("friend quests happen", toFriend > 10, String(toFriend));
+  check("set dedication", useCard(h, give(h, cardId("ChangePreference")), T, "dedication:EGOISM") === null && h.prefs.dedication === "EGOISM");
+}
+
+// 11. Strong habits: events happen and pay out; neutral heroes have none
+{
+  const run = (honor: number) => {
+    const h = grown(1, 0); h.level = 10; h.habits = { honor, peace: 0 };
+    h.mode = "town"; h.modeTicks = 5; h.hp = h.maxHp;
+    let n = 0;
+    const seen = new Set(h.diary);
+    for (let i = 0; i < 20000; i++) {
+      step(h, T + i * 15000);
+      for (const d of h.diary) if (!seen.has(d)) { seen.add(d); if (d.kind === "habit" && !/ решил/.test(d.text)) n++; }
+    }
+    return n;
+  };
+  const noble = run(800), neutral = run(0);
+  check("noble hero has habit events", noble > 5, String(noble));
+  check("neutral hero has none", neutral === 0, String(neutral));
 }
 
 console.log(`${passed} passed, ${failed} failed`);
