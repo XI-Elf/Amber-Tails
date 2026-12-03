@@ -14,7 +14,7 @@ const HOUR = 3600 * 1000;
 export const PERSON_INNER_CIRCLE_SIZE = 3;
 
 // ---------- anti-abuse: daily limit of one hero on one city ----------
-// A hero playing normally brings a city 15–45 base quests of power a day (npm run simulate-impacts); the limit is set above
+// A hero playing normally brings a city 15–45 base quests of power a day (measured on simulated heroes, levels 7–14); the limit is set above
 // that, so only boosted streams (cards of power, many accounts on one hero) run into it. Beyond the limit power still
 // counts, at a quarter: the journal shows both what was brought (requested) and what reached the world (amount).
 export const DAILY_CITY_LIMIT_QUESTS = 60;
