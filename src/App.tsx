@@ -41,7 +41,7 @@ export default function App() {
         <div className="brand">
           <span className="gem" aria-hidden />
           <div>
-            <h1>Амьберские Хвосцы</h1>
+            <h1>Амберские Хвосцы</h1>
             <p>игра, в которой герой живёт сам</p>
           </div>
         </div>
@@ -447,7 +447,7 @@ function About() {
   return (
     <section className="card narrow prose">
       <Chapter num={11} kicker="Послесловие" title="О проекте" />
-      <p>«Амьберские Хвосцы» — браузерная ZPG (zero player game): герой действует сам, а игрок лишь изредка вмешивается.</p>
+      <p>«Амберские Хвосцы» — браузерная ZPG (zero player game): герой действует сам, а игрок лишь изредка вмешивается.</p>
       <h3>Источники и лицензия</h3>
       <p>
         Механики вдохновлены игрой «Сказка» (<a href="https://the-tale.org" target="_blank" rel="noreferrer">the-tale.org</a>).
@@ -483,7 +483,7 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`}</pre>
-      <p className="muted small">«Амьберские Хвосцы» — независимый проект и не связан с авторами «Сказки».</p>
+      <p className="muted small">«Амберские Хвосцы» — независимый проект и не связан с авторами «Сказки».</p>
     </section>
   );
 }
