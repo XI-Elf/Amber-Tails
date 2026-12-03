@@ -4,8 +4,7 @@ import {
   ABILITIES, BILL_TYPES, EVENTS, INITIAL_EMISSARY_MAXIMUM, INITIAL_FIGHTERS_MAXIMUM, MAX_EVENT_LENGTH, PRICE_CREATE_EMISSARY,
   PRICE_DISMISS_EMISSARY, PRICE_MOVE_EMISSARY, clanLabel, eventPointsCost, eventPowerCost, isPlaceLeader, type Bill, type Emissary,
 } from "../api/_lib/politics";
-import { hexInfo, MAP_W, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
-import { hexName } from "../api/_lib/landscape";
+import { hexInfo, hexRef, MAP_W, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
 import { gameCall, supabase } from "./supabase";
 
 type Hero = { name: string; level: number; clanId?: string | null };
@@ -17,8 +16,8 @@ function billText(b: Bill) {
   if (b.type === "PLACE_CHANGE_MODIFIER") return `${placeName(b.place)}: специализация «${b.value === "NONE" ? "без специализации" : MODIFIERS[b.value!]?.name}»`;
   if (b.type === "ROAD_CREATE") return `Проложить дорогу ${placeName(b.place)} — ${placeName(Number(b.value))}`;
   if (b.type === "ROAD_DESTROY") return `Забросить дорогу ${placeName(b.place)} — ${placeName(Number(b.value))}`;
-  if (b.type === "EXPEDITION") { const c = Number(b.value); return `Экспедиция из ${PLACES[b.place]?.forms[1] ?? "?"} к земле «${hexName(c % MAP_W, Math.floor(c / MAP_W))}»: «${b.text}»`; }
-  if (b.type === "HEX_LEGEND") { const c = Number(b.value); return `Легенда земли «${hexInfo(c % MAP_W, Math.floor(c / MAP_W)).name}»${b.name ? `, новое имя «${b.name}»` : ""}: «${b.text}»`; }
+  if (b.type === "EXPEDITION") { const c = Number(b.value); return `Экспедиция из ${PLACES[b.place]?.forms[1] ?? "?"} к земле ${hexRef(c)}: «${b.text}»`; }
+  if (b.type === "HEX_LEGEND") { const c = Number(b.value); return `Легенда земли ${hexRef(c)}${b.name ? `, новое имя «${b.name}»` : ""}: «${b.text}»`; }
   return `Летопись ${placeName(b.place)}: «${b.text}»`;
 }
 
