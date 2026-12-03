@@ -1,4 +1,4 @@
-# Перенос «Сказки» (The Tale) в «Янтарные сказки»
+# Перенос «Сказки» (The Tale) в «Амберские Хвосцы»
 
 Источник: организация https://github.com/the-tale — репозитории `the-tale`, `questgen`, `utg`, `deworld`, `tt_docs`, а также `pynames` (тот же автор).
 Все они под BSD-3-Clause (Copyright (c) 2012–2017 Yaletski Aliaksei), тексты лицензий в `data/the-tale/raw/licenses/`.
