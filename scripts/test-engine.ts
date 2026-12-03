@@ -108,7 +108,7 @@ for (let n = 0; n < 40; n++) {
     heroFx: { rage: [], miss: [], init: [], dot: [], stun: 0 }, companion: null, companionWait: 0, cards: [1, 2], cardTicks: 0, collection: [],
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 100, companionsLost: 0, cardsUsed: 0 }, diary: [] };
   const h = migrate(v2);
-  check("migrate v3", h.v === 3 && h.maxHp === 850 && h.hp === Math.round(850 * 50 / 145) && h.cardMeta!.length === 2 && h.prefs.religion === "INCENSE" && !h.monster);
+  check("migrate v3", h.v === 3 && h.maxHp === 850 && h.hp === Math.round(850 * 50 / 145) && h.cardMeta!.length === h.cards.length && h.cards.length === 5 && h.prefs.religion === "INCENSE" && !h.monster);
   check("migrated gear has integrity", (h.equipment[0] as Artifact).maxIntegrity! > 0);
   for (let i = 0; i < 5000; i++) step(h, T + i * 15000);
   check("old gold gets spent", h.gold < 15000, String(h.gold));
@@ -269,6 +269,33 @@ for (let n = 0; n < 40; n++) {
   check("migrate: unknown archetype dropped", a.archetype === "" && pendingPick(a) === null);
   check("migrate: level 8 keeps archetype", b.archetype === "PHYSICAL" && pendingPick(b) === null);
   check("migrate: level 20 is offered a class", c.archetype === "PHYSICAL" && pendingPick(c) === "class" && c.pickDue > c.stats.ticks);
+}
+
+{
+  // gift cards: change race / archetype / class
+  const old: any = newHero("Ветеран", "m", 0, "HUMAN", "PHYSICAL"); delete old.giftV;
+  old.cards = Array(20).fill(0); old.cardMeta = Array(20).fill(null); // full hand
+  migrate(old);
+  const gifts = ["ChangeRace", "ChangeArchetype", "ChangeClass"].map((e) => cardId(e));
+  check("gift: three new cards exist", gifts.every((i) => i >= 76 && CARDS[i].gift));
+  check("gift: old hero gets all three even with a full hand", gifts.every((i) => old.cards.includes(i)) && old.cards.length === 23 && old.cardMeta.length === 23 && old.giftV === 1);
+  migrate(old);
+  check("gift: given only once", old.cards.length === 23);
+  check("gift: new heroes get none", !newHero("Новичок", "f", 0).cards.some((i) => gifts.includes(i)));
+  const h = newHero("Перевёртыш", "m", 0, "HUMAN", "PHYSICAL"); h.cards = []; h.cardMeta = [];
+  check("race card refuses the same race", !!useCard(h, give(h, gifts[0]), T, "HUMAN") && h.cards.length === 1);
+  check("race card changes race and religion", useCard(h, 0, T, "ORC") === null && h.race === "ORC" && h.prefs.religion === "SACRIFICE" && h.cards.length === 0);
+  check("archetype card at level 1", useCard(h, give(h, gifts[1]), T, "MAGICAL") === null && h.archetype === "MAGICAL");
+  check("class card refused before level 13 and kept", !!useCard(h, give(h, gifts[2]), T, "HEALER") && h.cards.length === 1);
+  h.level = 13; h.abilities = { HIT: 1, REGENERATION: 2, FIREBALL: 1 }; h.heroClass = "HEALER";
+  check("class card refuses the current class", !!useCard(h, 0, T, "HEALER"));
+  check("class card refuses another archetype's class", !!useCard(h, 0, T, "BERSERKER"));
+  check("class card changes class", useCard(h, 0, T, "BATTLEMAGE") === null && h.heroClass === "BATTLEMAGE" && h.cards.length === 0);
+  check("archetype card resets class", useCard(h, give(h, gifts[1]), T, "NEUTRAL") === null && h.archetype === "NEUTRAL" && !h.heroClass && pendingPick(h) === "class");
+  let drawnGift = false;
+  const d = newHero("Счастливчик", "m", 0);
+  for (let i = 0; i < 240 * 2 * 400 && !drawnGift; i++) { step(d, T + i * 15000); drawnGift = d.cards.some((c) => CARDS[c].gift); if (d.cards.length > 15) d.cards.length = 0, d.cardMeta!.length = 0; }
+  check("gift cards are never drawn at random", !drawnGift);
 }
 
 console.log(`${passed} passed, ${failed} failed`);

@@ -197,6 +197,8 @@ export interface HeroState {
   pickDue?: number;
   /** 1 = archetype/class system of levels 3 and 13 */
   classV?: number;
+  /** 1 = got the one-off gift of race/archetype/class change cards (2026-12-03) */
+  giftV?: number;
   level: number; exp: number; hp: number; maxHp: number; gold: number; energy: number;
   habits: { honor: number; peace: number };
   abilities: Record<string, number>;
@@ -601,7 +603,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, contentV: 1, cities: CITY_LAYOUT, classV: 1, name, gender, race, archetype: archetypeById(archetype)?.id ?? "", heroClass: null, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, cities: CITY_LAYOUT, classV: 1, giftV: GIFT_V, name, gender, race, archetype: archetypeById(archetype)?.id ?? "", heroClass: null, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
@@ -644,6 +646,19 @@ function migrateClasses(h: any) {
   if (!archetypeById(h.archetype)) h.archetype = "";
   if (h.level >= ARCHETYPE_LEVEL) h.pickDue = (h.stats?.ticks ?? 0) + PICK_WAIT_TICKS;
   h.classV = 1;
+}
+
+/** One-off gift to every hero who existed before 2026-12-03: one card each to change race, archetype and class.
+ *  Added past the hand limit so that a full hand does not lose them. */
+export const GIFT_V = 1;
+export const GIFT_CARDS = ["ChangeRace", "ChangeArchetype", "ChangeClass"];
+function giveGiftCards(h: any) {
+  h.cards ??= []; h.cardMeta ??= h.cards.map(() => null);
+  for (const effect of GIFT_CARDS) {
+    const id = CARDS.findIndex((c) => c.effect === effect);
+    if (id >= 0) { h.cards.push(id); h.cardMeta.push(null); }
+  }
+  h.giftV = GIFT_V;
 }
 
 /** Cities v2 (16 cities merged into one per region): move ids saved by the hero to the new cities and Masters. */
@@ -706,6 +721,7 @@ export function migrate(h: any): HeroState {
   for (const a of (h.equipment ?? []) as (Artifact | null)[]) if (a && a.id === undefined && ART_BY_NAME.has(a.name)) a.id = ART_BY_NAME.get(a.name);
   if ((h.cities ?? 1) < CITY_LAYOUT) moveToCitiesV2(h);
   if ((h.classV ?? 0) < 1) migrateClasses(h);
+  if ((h.giftV ?? 0) < GIFT_V) giveGiftCards(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   // landscape v2 renamed the cities: keep saved names in step with the city ids
   if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
@@ -1996,10 +2012,11 @@ const PLAYABLE = new Set(["AddGold", "AddExperience", "GetArtifact", "InstantMon
   "RepairAllArtifacts", "UpgradeArtifact", "CancelQuest", "ResetAbilities", "ReleaseCompanion", "Regeneration", "StopIdleness",
   "GiveCommonCards", "KeepersGoods", "ChangeAbilitiesChoices",
   "AddPoliticPower", "GiveStability", "ChangeItemOfExpenditure", "ChangePreference", "ChangeHistory", "FreezeCompanion",
-  "QuestForPlace", "QuestForPerson", "QuestForEmissary", "CreateClan", "AddClansPoints"]);
+  "QuestForPlace", "QuestForPerson", "QuestForEmissary", "CreateClan", "AddClansPoints",
+  "ChangeRace", "ChangeArchetype", "ChangeClass"]);
 export const cardPlayable = (i: number) => PLAYABLE.has(CARDS[i].effect);
 function drawCard(maxRarity = 4): number {
-  const ids = CARDS.map((_, i) => i).filter((i) => cardPlayable(i) && CARDS[i].rarity <= maxRarity);
+  const ids = CARDS.map((_, i) => i).filter((i) => cardPlayable(i) && !CARDS[i].gift && CARDS[i].rarity <= maxRarity);
   return weighted(ids, (i) => [100, 30, 10, 3, 1][CARDS[i].rarity])!;
 }
 const argNum = (args: string, key: string, def: number) => { const m = new RegExp(`${key}=([\\d.]+)`).exec(args); return m ? Number(m[1]) : def; };
@@ -2054,18 +2071,35 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
     case "empathy": { const val = raw ?? choose(COMPANION_EMPATHIES.map((d) => d[0]), p.empathy ?? "ORDINAL"); const d = COMPANION_EMPATHIES.find((x) => x[0] === val); if (!d) return "Нет такой эмпатии"; if (val === (p.empathy ?? "ORDINAL")) return "Предпочтение уже такое"; p.empathy = val; return `эмпатия: ${d[1]}`; }
     case "archetype": {
       if (!archetypeById(h.archetype) && h.level < ARCHETYPE_LEVEL) return `Нет архетипа: его выбирают на ${ARCHETYPE_LEVEL}-м уровне`;
-      const val = raw ?? choose(HERO_ARCHETYPES.map((a) => a.id), h.archetype);
-      const a = archetypeById(val);
-      if (!a) return "Нет такого архетипа";
-      if (val === h.archetype) return "Предпочтение уже такое";
-      const hadClass = classById(h.heroClass);
-      h.archetype = val; h.heroClass = null; h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
-      if (hadClass) { recalcHero(h); recalcCompanion(h); }
-      if (h.abilityPoints > 0) h.choices = abilityChoices(h);
-      return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
+      return changeArchetype(h, raw ?? choose(HERO_ARCHETYPES.map((a) => a.id), h.archetype));
     }
   }
   return "Нет такого предпочтения";
+}
+/** Switch the archetype; the class (of the old archetype) is reset and offered again from level 13. */
+function changeArchetype(h: HeroState, val: string): string {
+  const a = archetypeById(val);
+  if (!a) return "Нет такого архетипа";
+  if (val === h.archetype) return "Предпочтение уже такое";
+  const hadClass = classById(h.heroClass);
+  h.archetype = val; h.heroClass = null; h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
+  if (hadClass) { recalcHero(h); recalcCompanion(h); }
+  if (h.abilityPoints > 0) h.choices = abilityChoices(h);
+  return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
+}
+/** Options for the race / archetype / class change cards: [value, label], the current one left out; or why the card can't be used now. */
+export function changeCardOptions(h: HeroState, effect: string): { options: [string, string][]; blocked?: string } {
+  switch (effect) {
+    case "ChangeRace": return { options: RACES.filter((r) => r[0] !== h.race).map((r) => [r[0], raceTitle(r[0], h.gender)]) };
+    case "ChangeArchetype": return { options: HERO_ARCHETYPES.filter((a) => a.id !== h.archetype).map((a) => [a.id, a.name]) };
+    case "ChangeClass": {
+      if (h.level < CLASS_LEVEL) return { options: [], blocked: `Класс можно сменить с ${CLASS_LEVEL}-го уровня` };
+      if (!archetypeById(h.archetype)) return { options: [], blocked: "Сначала нужен архетип" };
+      const opts = heroClassOptions(h).filter((c) => c.id !== h.heroClass);
+      return opts.length ? { options: opts.map((c) => [c.id, `${c.name} (${perkLabel(c)})`]) } : { options: [], blocked: "Других классов герою пока не предлагают" };
+    }
+  }
+  return { options: [] };
 }
 /** a city given to a card as its id or its name; the hero's city by default */
 const findPlace = (val?: string) => (val !== undefined && /^\d+$/.test(val) ? PLACES[Number(val)] : val ? placeByName(val) : undefined);
@@ -2300,6 +2334,27 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       const n = Math.ceil(cardInvMod(c.args, TOP_CARD_POINTS_BONUS));
       worldAct(h, { kind: "clan", op: "points", amount: n, clanId: h.clanId });
       say(`гильдия получит ${n} очков действия.`); break;
+    }
+    case "ChangeRace": case "ChangeArchetype": case "ChangeClass": {
+      const { options, blocked } = changeCardOptions(h, c.effect);
+      if (blocked) return blocked;
+      const val = vVal ?? (options.length ? pick(options)[0] : undefined);
+      const opt = options.find((o) => o[0] === val);
+      if (!opt) return c.effect === "ChangeRace" ? "Нет такой расы или она уже у героя" : c.effect === "ChangeArchetype" ? "Нет такого архетипа или он уже у героя" : "Этот класс герою сейчас недоступен";
+      if (c.effect === "ChangeRace") {
+        const old = h.race; h.race = val!;
+        // the religion that came with the old race follows the new one; a religion chosen by card stays
+        if (h.prefs.religion === RACE_RELIGION[old]) h.prefs.religion = RACE_RELIGION[h.race] ?? h.prefs.religion;
+        say(`теперь герой — ${opt[1]}.`);
+      } else if (c.effect === "ChangeArchetype") {
+        say(changeArchetype(h, val!));
+      } else {
+        h.heroClass = val!;
+        if (h.abilityPoints > 0) h.choices = abilityChoices(h);
+        recalcHero(h); recalcCompanion(h);
+        say(`новый класс: ${opt[1]}.`);
+      }
+      break;
     }
     default: return "Эта карта пока не работает";
   }
