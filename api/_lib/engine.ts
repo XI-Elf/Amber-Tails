@@ -74,7 +74,8 @@ export const RELIGIONS: Record<string, [string, number, number, number]> = {
   PRAY: ["молитва", 1, 1, 1], SACRIFICE: ["жертвоприношение", 2, 2, 2], INCENSE: ["благовония", 4, 4, 4],
   SYMBOLS: ["символы", 3, 3, 3], MEDITATION: ["медитация", 2, 2, 2],
 };
-export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS" };
+export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS",
+  WINGED: "MEDITATION", MYCO: "SACRIFICE", ATTIC: "INCENSE", ABYSS: "MEDITATION", WRITTEN_OFF: "PRAY" };
 /** heroes.relations.ITEMS_OF_EXPENDITURE: [id, title, priority, price_fraction] */
 export const SPENDINGS: [string, string, number, number][] = [
   ["INSTANT_HEAL", "лечение", 20, 0.3], ["BUYING_ARTIFACT", "покупка артефакта", 4, 3.0], ["SHARPENING_ARTIFACT", "заточка артефакта", 3, 2.0],
