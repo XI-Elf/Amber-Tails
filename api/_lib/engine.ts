@@ -14,6 +14,8 @@ import {
 } from "./questgen.js";
 import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
+import { ARCHETYPE_LEVEL, archetypeById, abilityWeight, bestArchetype, CLASS_LEVEL, classById, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel, type PerkKind } from "./classes.js";
+export { ARCHETYPE_LEVEL, CLASS_LEVEL, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel };
 export { ABILITIES, ARCHETYPES, ARTIFACT_EFFECTS, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -112,7 +114,10 @@ export const RELIGIONS: Record<string, [string, number, number, number]> = {
   PRAY: ["молитва", 1, 1, 1], SACRIFICE: ["жертвоприношение", 2, 2, 2], INCENSE: ["благовония", 4, 4, 4],
   SYMBOLS: ["символы", 3, 3, 3], MEDITATION: ["медитация", 2, 2, 2],
 };
-export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS" };
+export const RACE_RELIGION: Record<string, string> = { HUMAN: "PRAY", ELF: "INCENSE", ORC: "SACRIFICE", GOBLIN: "MEDITATION", DWARF: "SYMBOLS", HALFLING: "PRAY" };
+const RACE_RELIGION_OLD: Record<string, string> = { WINGED: "MEDITATION", MYCO: "SACRIFICE", ATTIC: "INCENSE", ABYSS: "MEDITATION", WRITTEN_OFF: "PRAY" };
+/** Races that briefly existed before the six standard ones; old heroes are moved to the closest people. */
+export const RETIRED_RACES: Record<string, string> = { WINGED: "ELF", MYCO: "GOBLIN", ATTIC: "HALFLING", ABYSS: "HALFLING", WRITTEN_OFF: "HUMAN" };
 /** heroes.relations.ITEMS_OF_EXPENDITURE: [id, title, priority, price_fraction] */
 export const SPENDINGS: [string, string, number, number][] = [
   ["INSTANT_HEAL", "лечение", 20, 0.3], ["BUYING_ARTIFACT", "покупка артефакта", 4, 3.0], ["SHARPENING_ARTIFACT", "заточка артефакта", 3, 2.0],
@@ -182,7 +187,15 @@ export const IMPORTANT_KINDS: ReadonlySet<DiaryKind> = new Set<DiaryKind>(["leve
 
 export interface HeroState {
   v: 3; contentV?: number;
-  name: string; gender: Gender; race: string; archetype: string;
+  name: string; gender: Gender; race: string;
+  /** hero archetype (classes.ts), chosen when the hero is created; "" = not chosen, then it is offered at ARCHETYPE_LEVEL */
+  archetype: string;
+  /** hero class (classes.ts), chosen at CLASS_LEVEL inside the archetype; null until then */
+  heroClass?: string | null;
+  /** stats.ticks after which the hero picks the pending archetype/class himself */
+  pickDue?: number;
+  /** 1 = archetype/class system of levels 3 and 13 */
+  classV?: number;
   level: number; exp: number; hp: number; maxHp: number; gold: number; energy: number;
   habits: { honor: number; peace: number };
   abilities: Record<string, number>;
@@ -213,12 +226,16 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** arena: id of the last duel result taken from the arena inbox (arena.ts deliverArenaResults) */
+  pvpLast?: number;
   /** id of the last guild gift (politics.ts ClanGift) the hero has taken */
   giftSeen?: number;
   /** quests: when each quest type was last started (ticks) and persons the hero harmed (ticks) */
   questHistory?: Record<string, number>; interfered?: Record<number, number>;
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
-    spent?: Record<string, number>; broken?: number };
+    spent?: Record<string, number>; broken?: number;
+    /** arena (The Tale statistics.pvp_battles_1x1_*): rated duels, victories and draws */
+    pvp?: { battles: number; wins: number; draws: number } };
   diary: DiaryEntry[];
   /** Important events (quests done, levels, gear, deaths, cards…), newest last. Shown as «Дневник» with dates. */
   chronicle: DiaryEntry[];
@@ -354,7 +371,9 @@ export function abilityChoices(h: HeroState): string[] {
   const upgrades = all.filter((id) => h.abilities[id] && h.abilities[id] < ABILITIES[id].maxLevel);
   const fresh = all.filter((id) => !h.abilities[id] && (counts[abilityGroup(id)] || 0) < GROUP_MAX[abilityGroup(id)]);
   const res: string[] = [];
-  const shuffle = <T>(a: T[]) => a.map((x) => [rnd(), x] as [number, T]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  // weighted shuffle: abilities of the hero's archetype and class come up more often
+  const shuffle = (a: string[]) => a.map((x) => [Math.pow(rnd(), 1 / abilityWeight(h.archetype, h.heroClass, x)), x] as [number, string])
+    .sort((p, q) => q[0] - p[0]).map((p) => p[1]);
   res.push(...shuffle(upgrades).slice(0, 2));
   res.push(...shuffle(fresh).slice(0, 4 - res.length));
   return res;
@@ -431,7 +450,7 @@ function recalcCompanion(h: HeroState) {
   const c = h.companion;
   if (!c) return;
   const base = COMPANIONS[c.idx][3];
-  const mult = nb(h, "THOUGHTFUL", "MULTIPLIER", 1);
+  const mult = nb(h, "THOUGHTFUL", "MULTIPLIER", 1) * perk(h, "companion");
   const newMax = Math.round(base * mult);
   c.hp = Math.min(newMax, c.hp + Math.max(0, newMax - c.maxHp));
   c.maxHp = newMax;
@@ -522,12 +541,12 @@ export const MOD = {
   physic: (h: HeroState) => compMult(h, "PhysicDamageBonus") * effPow(h, "PHYSICAL_DAMAGE", 1.02) * effPow(h, "GREAT_PHYSICAL_DAMAGE", 1.1),
   magic: (h: HeroState) => compMult(h, "MagicDamageBonus") * effPow(h, "MAGICAL_DAMAGE", 1.02) * effPow(h, "GREAT_MAGICAL_DAMAGE", 1.1),
   /** companion battle traits raise initiative by aprox(STRIKE/2, STRIKE) each (BaseBattleAbility) */
-  initiative: (h: HeroState) => battleAttr(heroBattleAbilities(h), "FAST") * compMult(h, "Initiative")
+  initiative: (h: HeroState) => battleAttr(heroBattleAbilities(h), "FAST") * compMult(h, "Initiative") * perk(h, "initiative")
     * compBattleKinds(h).reduce((m) => m * (1 + aprox(B.COMPANIONS_BATTLE_STRIKE_PROBABILITY / 2, B.COMPANIONS_BATTLE_STRIKE_PROBABILITY, abilityLevel(h, "COMRADE"))), 1)
     * effPow(h, "INITIATIVE", 1.02) * effPow(h, "GREAT_INITIATIVE", 1.1),
-  health: (h: HeroState) => battleAttr(h.abilities, "THICK") * effPow(h, "HEALTH", 1.02) * effPow(h, "GREAT_HEALTH", 1.1),
-  experience: (h: HeroState) => nb(h, "GIFTED", "EXPERIENCE_MULTIPLIER", 1) * effPow(h, "EXPERIENCE", 1.02) * effPow(h, "GREAT_EXPERIENCE", 1.1),
-  speed: (h: HeroState) => nb(h, "WANDERER", "SPEED_MULTIPLIER", 1) * compMult(h, "Speed") * effPow(h, "SPEED", 1.02) * effPow(h, "GREAT_SPEED", 1.1),
+  health: (h: HeroState) => battleAttr(h.abilities, "THICK") * perk(h, "health") * effPow(h, "HEALTH", 1.02) * effPow(h, "GREAT_HEALTH", 1.1),
+  experience: (h: HeroState) => nb(h, "GIFTED", "EXPERIENCE_MULTIPLIER", 1) * perk(h, "experience") * effPow(h, "EXPERIENCE", 1.02) * effPow(h, "GREAT_EXPERIENCE", 1.1),
+  speed: (h: HeroState) => perk(h, "speed") * nb(h, "WANDERER", "SPEED_MULTIPLIER", 1) * compMult(h, "Speed") * effPow(h, "SPEED", 1.02) * effPow(h, "GREAT_SPEED", 1.1),
   restLength: (h: HeroState) => compMult(h, "RestLenght") * effPow(h, "REST_LENGTH", 0.5),
   resurrectLength: (h: HeroState) => effPow(h, "RESURRECT_LENGTH", 0.75),
   idleLength: (h: HeroState) => compMult(h, "IDLELenght") * effPow(h, "IDLE_LENGTH", 0.75),
@@ -574,13 +593,12 @@ const FIRST_DEATHS = ["от простуды на высоте", "в аборд�
 const randomHistory = () => ({ upbringing: rint(0, UPBRINGINGS.length - 1), deathAge: rint(0, DEATH_AGES.length - 1), firstDeath: rint(0, FIRST_DEATHS.length - 1) });
 const defaultPrefs = (race: string): Prefs => ({ risk: "NORMAL", slot: null, favorite: null, mob: null, place: null, religion: RACE_RELIGION[race] ?? "PRAY" });
 
-export function newHero(name: string, gender: Gender, now: number, race = "HUMAN", archetype = "NEUTRAL"): HeroState {
+export function newHero(name: string, gender: Gender, now: number, race = "HUMAN", archetype = ""): HeroState {
   if (!RACES.some((r) => r[0] === race)) race = "HUMAN";
-  if (!ARCHETYPES.some((a) => a[0] === archetype)) archetype = "NEUTRAL";
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, contentV: 1, cities: CITY_LAYOUT, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, cities: CITY_LAYOUT, classV: 1, name, gender, race, archetype: archetypeById(archetype)?.id ?? "", heroClass: null, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
@@ -614,6 +632,17 @@ function renameContent(h: any) {
   h.contentV = 1;
 }
 
+/**
+ * Archetype/class v1: the archetype chosen at registration is kept; from level 13 the hero is offered a class
+ * (and picks one himself in a day).
+ */
+function migrateClasses(h: any) {
+  h.heroClass ??= null;
+  if (!archetypeById(h.archetype)) h.archetype = "";
+  if (h.level >= ARCHETYPE_LEVEL) h.pickDue = (h.stats?.ticks ?? 0) + PICK_WAIT_TICKS;
+  h.classV = 1;
+}
+
 /** Cities v2 (16 cities merged into one per region): move ids saved by the hero to the new cities and Masters. */
 function moveToCitiesV2(h: any) {
   const place = (id: number | undefined) => (id === undefined ? undefined : OLD_PLACE_TO_NEW[id] ?? 0);
@@ -630,6 +659,10 @@ function moveToCitiesV2(h: any) {
 
 /** Bring older heroes to the current shape. */
 export function migrate(h: any): HeroState {
+  if (h.race && RETIRED_RACES[h.race]) {
+    const old = h.race; h.race = RETIRED_RACES[old];
+    if (h.prefs?.religion === RACE_RELIGION_OLD[old]) h.prefs.religion = RACE_RELIGION[h.race];
+  }
   h.chronicle ??= (h.diary || []).filter((e: DiaryEntry) => IMPORTANT_KINDS.has(e.kind) || /выполнено!/.test(e.text));
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   if (h.v === 1 || h.v === undefined) {
@@ -669,6 +702,7 @@ export function migrate(h: any): HeroState {
   if ((h.contentV ?? 0) < 1) renameContent(h);
   for (const a of (h.equipment ?? []) as (Artifact | null)[]) if (a && a.id === undefined && ART_BY_NAME.has(a.name)) a.id = ART_BY_NAME.get(a.name);
   if ((h.cities ?? 1) < CITY_LAYOUT) moveToCitiesV2(h);
+  if ((h.classV ?? 0) < 1) migrateClasses(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   // landscape v2 renamed the cities: keep saved names in step with the city ids
   if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
@@ -698,6 +732,12 @@ function gainExp(h: HeroState, amount: number, t: number) {
     h.abilityPoints += 1;
     if (!h.choices.length) h.choices = abilityChoices(h);
     log(h, t, "level", `${h.name} ${v(h, "достиг", "достигла")} ${h.level}-го уровня! Здоровье восстановлено, получено очко способностей.`);
+    if (h.level === ARCHETYPE_LEVEL || h.level === CLASS_LEVEL) {
+      h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
+      if (pendingPick(h)) log(h, t, "level", h.level === ARCHETYPE_LEVEL
+        ? `${h.name} ${v(h, "задумался", "задумалась")}, кем ${v(h, "ему", "ей")} быть дальше: рубакой, кудесником или словоблудом.`
+        : `${h.name} ${v(h, "почувствовал", "почувствовала")}, что ${v(h, "готов", "готова")} выбрать класс.`, true);
+    }
   }
 }
 function gainGold(h: HeroState, amount: number) { h.gold += amount; h.stats.goldEarned += amount; }
@@ -706,6 +746,47 @@ function spendGold(h: HeroState, amount: number, what: string) {
   const sp = (h.stats.spent ??= {});
   sp[what] = (sp[what] || 0) + amount;
 }
+
+// ---------- archetype (level 3) and class (level 13) ----------
+/** a day for the player to choose; then the hero decides himself */
+const PICK_WAIT_TICKS = TICKS_PER_DAY;
+/** what the hero has to choose now: an archetype, a class, or nothing */
+export function pendingPick(h: HeroState): "archetype" | "class" | null {
+  if (h.level >= ARCHETYPE_LEVEL && !archetypeById(h.archetype)) return "archetype";
+  if (h.level >= CLASS_LEVEL && archetypeById(h.archetype) && !classById(h.heroClass)) return "class";
+  return null;
+}
+/** classes the hero may pick now (by archetype and collected abilities) */
+export const heroClassOptions = (h: HeroState) => classOptions(h.archetype, h.abilities);
+export function pickArchetype(h: HeroState, id: string, t: number, byPlayer: boolean): string | null {
+  if (pendingPick(h) !== "archetype") return h.level < ARCHETYPE_LEVEL ? `Архетип выбирается на ${ARCHETYPE_LEVEL}-м уровне` : "Архетип уже выбран";
+  const a = archetypeById(id);
+  if (!a) return "Нет такого архетипа";
+  h.archetype = a.id;
+  h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
+  if (h.abilityPoints > 0) h.choices = abilityChoices(h);
+  log(h, t, "ability", `${h.name} ${v(h, "выбрал", "выбрала")} архетип «${a.name}»${byPlayer ? " (по совету Янтарного духа)" : ""}.`);
+  return null;
+}
+export function pickClass(h: HeroState, id: string, t: number, byPlayer: boolean): string | null {
+  if (pendingPick(h) !== "class") return h.level < CLASS_LEVEL ? `Класс выбирается на ${CLASS_LEVEL}-м уровне` : "Класс уже выбран";
+  const c = heroClassOptions(h).find((x) => x.id === id);
+  if (!c) return "Этот класс герою сейчас недоступен";
+  h.heroClass = c.id;
+  if (h.abilityPoints > 0) h.choices = abilityChoices(h);
+  recalcHero(h); recalcCompanion(h);
+  log(h, t, "ability", `${h.name} ${v(h, "выбрал", "выбрала")} класс «${c.name}»${byPlayer ? " (по совету Янтарного духа)" : ""}.`);
+  return null;
+}
+/** The player had a day to choose: the hero follows his abilities. */
+function autoPick(h: HeroState, t: number) {
+  const what = pendingPick(h);
+  if (!what || h.stats.ticks < (h.pickDue ?? 0)) return;
+  if (what === "archetype") pickArchetype(h, bestArchetype(h.abilities, rnd), t, false);
+  else pickClass(h, heroClassOptions(h)[0].id, t, false);
+}
+/** class perk multiplier (1 without a class or for another perk) */
+const perk = (h: HeroState, kind: PerkKind) => { const c = classById(h.heroClass); return c && c.perk === kind ? c.mult : 1; };
 
 /** If the player has not chosen within a while, the hero picks an ability himself. */
 function autoLearn(h: HeroState, t: number) {
@@ -716,7 +797,7 @@ function autoLearn(h: HeroState, t: number) {
 }
 
 // ---------- equipment ----------
-const archetypePhys = (h: HeroState) => (h.archetype === "PHYSICAL" ? 0.75 : h.archetype === "MAGICAL" ? 0.25 : 0.5);
+const archetypePhys = (h: HeroState) => archetypeById(h.archetype)?.phys ?? 0.5;
 /** The Tale RARITY.max_integrity: normal / rare (×1.5) / epic (×2) with ±ARTIFACT_MAX_INTEGRITY_DELTA */
 function initIntegrity(a: Artifact) {
   a.rarity ??= 0;
@@ -855,7 +936,7 @@ export function heroAttack(h: HeroState) {
   const base = damageToMobPerHit(expectedLevel);
   const phys = archetypePhys(h);
   const comp = phys * MOD.physic(h) + (1 - phys) * MOD.magic(h);
-  return Math.max(1, Math.round(base * comp * battleAttr(h.abilities, "STRONG")));
+  return Math.max(1, Math.round(base * comp * battleAttr(h.abilities, "STRONG") * perk(h, "damage")));
 }
 /** The Tale has no armour: equipment only makes the hero hit harder (and so take fewer hits). Kept for the UI. */
 export const heroDefense = (_h: HeroState) => 0;
@@ -1476,7 +1557,7 @@ function giveQuestReward(h: HeroState, t: number, q: Quest, type: string, scale0
     }
   }
   // Amber Tails: the reward follows the quest's content level (×0.5…1.5 of the hero's)
-  const base = (15 + h.level * 8) * levelShare(h, q.level ?? h.level);
+  const base = (15 + h.level * 8) * levelShare(h, q.level ?? h.level) * perk(h, "gold");
   const money = Math.max(1, Math.round(base * scale));
   gainGold(h, money);
   log(h, t, "quest", `${what}. Награда: ${money} зол.`, true);
@@ -2000,7 +2081,18 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
     }
     case "dedication": { const val = raw ?? choose(COMPANION_DEDICATIONS.map((d) => d[0]), p.dedication ?? "NORMAL"); const d = COMPANION_DEDICATIONS.find((x) => x[0] === val); if (!d) return "Нет такого отношения к спутнику"; if (val === (p.dedication ?? "NORMAL")) return "Предпочтение уже такое"; p.dedication = val; return `отношение к спутнику: ${d[1]}`; }
     case "empathy": { const val = raw ?? choose(COMPANION_EMPATHIES.map((d) => d[0]), p.empathy ?? "ORDINAL"); const d = COMPANION_EMPATHIES.find((x) => x[0] === val); if (!d) return "Нет такой эмпатии"; if (val === (p.empathy ?? "ORDINAL")) return "Предпочтение уже такое"; p.empathy = val; return `эмпатия: ${d[1]}`; }
-    case "archetype": { const val = raw ?? choose(ARCHETYPES.map((a) => a[0]), h.archetype); if (!ARCHETYPES.some((a) => a[0] === val)) return "Нет такого архетипа"; if (val === h.archetype) return "Предпочтение уже такое"; h.archetype = val; return `архетип: ${ARCHETYPES.find((a) => a[0] === val)![1]}`; }
+    case "archetype": {
+      if (!archetypeById(h.archetype) && h.level < ARCHETYPE_LEVEL) return `Нет архетипа: его выбирают на ${ARCHETYPE_LEVEL}-м уровне`;
+      const val = raw ?? choose(HERO_ARCHETYPES.map((a) => a.id), h.archetype);
+      const a = archetypeById(val);
+      if (!a) return "Нет такого архетипа";
+      if (val === h.archetype) return "Предпочтение уже такое";
+      const hadClass = classById(h.heroClass);
+      h.archetype = val; h.heroClass = null; h.pickDue = h.stats.ticks + PICK_WAIT_TICKS;
+      if (hadClass) { recalcHero(h); recalcCompanion(h); }
+      if (h.abilityPoints > 0) h.choices = abilityChoices(h);
+      return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
+    }
   }
   return "Нет такого предпочтения";
 }
@@ -2165,7 +2257,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`теперь герой копит на цель «${SPENDINGS.find((x) => x[0] === item)![1]}».`); break;
     }
     case "ChangePreference": {
-      const key = vKey ?? (vVal && PREFERENCES[vVal] ? vVal : pick(Object.keys(PREFERENCES)));
+      const key = vKey ?? (vVal && PREFERENCES[vVal] ? vVal : pick(Object.keys(PREFERENCES).filter((k) => k !== "archetype" || archetypeById(h.archetype) || h.level >= ARCHETYPE_LEVEL)));
       const r = setPreference(h, key, vKey ? vVal : undefined);
       if (!r || isError(r)) return r || "Нет такого предпочтения";
       say(`предпочтение изменено — ${r}.`); break;
@@ -2273,6 +2365,7 @@ export function step(h: HeroState, t: number) {
     }
   }
   autoLearn(h, t);
+  autoPick(h, t);
   switch (h.mode) {
     case "town": return tickTown(h, t);
     case "travel": return h.quest ? tickTravel(h, t) : enterTown(h, t);
@@ -2340,4 +2433,52 @@ export function vote(h: HeroState, option: unknown, t = Date.now()): string | nu
   syncQuestUi(h, q, it);
   log(h, t, "habit", `Янтарный дух подсказал ${h.name} иной путь: ${q.choice?.current ?? j.type}.`);
   return null;
+}
+
+// ---------- arena (PvP 1×1, see arena.ts) ----------
+/** an important (chronicle) entry from another module, e.g. a duel result */
+export function addChronicle(h: HeroState, t: number, text: string) { log(h, t, "fight", text, true); }
+/** What a hero brings to the arena: a snapshot of the battle parameters (The Tale copies the hero into ArenaPvP1x1). */
+export interface DuelStats {
+  name: string; gender: Gender; race: string; archetype: string; level: number; maxHp: number;
+  /** basic damage per hit (Power.damage) and initiative */
+  atk: number; init: number;
+  /** battle abilities only */
+  abilities: Record<string, number>;
+  gear: number;
+  companion: { name: string; ability: string; block: number; strike: number } | null;
+}
+export function duelStats(h: HeroState): DuelStats {
+  const abilities: Record<string, number> = {};
+  for (const [id, l] of Object.entries(h.abilities)) if (ABILITIES[id]?.type === "BATTLE") abilities[id] = l;
+  const c = h.companion;
+  let companion: DuelStats["companion"] = null;
+  if (c) {
+    const key = c.abilities.find((a) => COMPANION_ABILITIES[a]?.kind.startsWith("BattleAbility:"));
+    companion = {
+      name: c.name,
+      ability: key ? COMPANION_ABILITIES[key].kind.split(":")[1] : "HIT",
+      block: (BALANCE.COMPANIONS_DEFEND_PROBABILITY ?? 0.1875) * (0.8 + 0.1 * c.dedication) * (1 + 0.004 * (c.coherence - 50)) * compMult(h, "CompanionBlockProbability"),
+      strike: (BALANCE.COMPANIONS_BATTLE_STRIKE_PROBABILITY || 0.05) * 3 * (1 + 0.2 * abilityLevel(h, "COMRADE")),
+    };
+  }
+  return { name: h.name, gender: h.gender, race: h.race, archetype: h.archetype, level: h.level, maxHp: h.maxHp,
+    atk: heroAttack(h), init: heroInitiative(h), abilities, gear: gearPower(h), companion };
+}
+/**
+ * The Tale ArenaPvP1x1.prepair_bot: a hero of the enemy's level with a random archetype, randomized
+ * abilities and equipment and a random companion. Our «отражение» is built the same way from a fresh hero.
+ */
+export function arenaBot(name: string, level: number, now: number): HeroState {
+  const race = pick(RACES)[0], archetype = pick(ARCHETYPES)[0];
+  const h = newHero(name, rnd() < 0.5 ? "m" : "f", now, race, archetype);
+  for (let l = 1; l < level; l++) {
+    h.level += 1; h.abilityPoints += 1;
+    const ch = abilityChoices(h);
+    if (ch.length) learnAbility(h, pick(ch), now, false);
+  }
+  recalcHero(h); h.hp = h.maxHp;
+  for (let s = 0; s < SLOTS.length; s++) { const a = rollArtifact(h, undefined, 0, { slots: [s] }); if (a) h.equipment[s] = a; }
+  giveCompanion(h, now, 0, 4);
+  return h;
 }
