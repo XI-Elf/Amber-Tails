@@ -8,6 +8,7 @@ import {
 } from "./tale.js";
 import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
+import { heroForm, phrase, withSuffix, nameForm, type Var } from "./speech.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
@@ -170,6 +171,10 @@ const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 const rint = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const v = (h: HeroState, m: string, f: string) => (h.gender === "f" ? f : m);
+/** a diary text from the lexicon (api/_lib/phrases.ts): the hero is always passed */
+const tell = (h: HeroState, key: string, vars: Record<string, Var> = {}, tags: string[] = []) => phrase(key, { hero: heroForm(h), ...vars }, tags);
+/** a battle side as a word: the hero declines by its name and gender, monsters and companions by the dictionary */
+const who = (h: HeroState, side: { name: string; isHero: boolean }): Var => (side.isHero ? heroForm(h) : side.name);
 const lvlParam = (arr: any, lvl: number, def: any = 0): any => (Array.isArray(arr) ? arr[Math.min(arr.length, Math.max(1, lvl)) - 1] : def);
 function weighted<T>(items: T[], weight: (t: T) => number): T | null {
   const total = items.reduce((s, i) => s + Math.max(0, weight(i)), 0);
@@ -275,9 +280,7 @@ export function learnAbility(h: HeroState, id: string, t: number, byPlayer: bool
   h.abilities[id] = cur + 1;
   h.abilityPoints -= 1;
   h.choices = h.abilityPoints > 0 ? abilityChoices(h) : [];
-  log(h, t, "ability", cur
-    ? `${h.name} ${v(h, "отточил", "отточила")} способность «${ABILITIES[id].name}» до ${cur + 1}-го уровня.`
-    : `${h.name} ${v(h, "освоил", "освоила")} способность «${ABILITIES[id].name}»${byPlayer ? " по совету Янтарного духа" : ""}.`);
+  log(h, t, "ability", tell(h, cur ? "ABILITY_UPGRADED" : byPlayer ? "ABILITY_LEARNED_SPIRIT" : "ABILITY_LEARNED", { ability: ABILITIES[id].name, level: cur + 1 }));
   if (id === "THRIFTY" || id === "THOUGHTFUL") recalcCompanion(h);
   if (id === "THICK") recalcHero(h);
   return null;
@@ -324,11 +327,11 @@ function giveCompanion(h: HeroState, t: number, minRarity = 0, maxRarity = 4) {
   const got = weighted(pool, ([c]) => [100, 40, 15, 5, 1][c[1]]);
   if (!got) return;
   const [c, idx] = got;
-  if (h.companion) log(h, t, "companion", `${h.companion.name} уступает место новому спутнику.`);
+  if (h.companion) log(h, t, "companion", tell(h, "COMPANION_REPLACED", { companion: h.companion.name }));
   h.companion = { idx, name: c[0], type: c[2], hp: c[3], maxHp: c[3], coherence: 0, abilities: [...c[4]], dedication: c[5] };
   recalcCompanion(h);
   h.companion.hp = h.companion.maxHp;
-  log(h, t, "companion", `К ${h.name} ${v(h, "присоединился", "присоединился")} спутник: ${c[0]} (${c[2]}).`);
+  log(h, t, "companion", tell(h, "COMPANION_JOINED", { companion: c[0], ctype: c[2] }));
 }
 function loseCompanion(h: HeroState, t: number, why: string) {
   const c = h.companion!;
@@ -336,7 +339,7 @@ function loseCompanion(h: HeroState, t: number, why: string) {
   if (c.abilities.includes("дорогой")) {
     const g = 20 * h.level;
     gainGold(h, g);
-    log(h, t, "companion", `От спутника остались ценные запчасти: +${g} зол.`);
+    log(h, t, "companion", tell(h, "COMPANION_PARTS", { coins: g }));
   }
   h.companion = null;
   h.companionWait = 0;
@@ -355,7 +358,7 @@ function companionCoherence(h: HeroState, amount: number, t: number) {
   speed *= 1 + 0.1 * abilityLevel(h, "COHERENCE");
   const before = Math.floor(c.coherence);
   c.coherence = Math.min(BALANCE.COMPANIONS_MAX_COHERENCE, c.coherence + amount * speed);
-  if (Math.floor(c.coherence / 25) > Math.floor(before / 25)) log(h, t, "companion", `Слаженность с ${c.name}: ${Math.floor(c.coherence)}.`);
+  if (Math.floor(c.coherence / 25) > Math.floor(before / 25)) log(h, t, "companion", tell(h, "COMPANION_COHERENCE", { companion: c.name, value: Math.floor(c.coherence) }));
 }
 function healCompanion(h: HeroState, amount: number) {
   const c = h.companion;
@@ -394,7 +397,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   h.prefs.place = h.town;
   switchSpending(h);
   const raceName = raceTitle(race, gender);
-  log(h, now, "town", `${h.name}, ${raceName} родом из города ${h.town}, ${v(h, "проснулся", "проснулась")} с гудящей головой и твёрдым ощущением, что судьба задолжала ${v(h, "ему", "ей")} подвиг.`);
+  log(h, now, "town", tell(h, "HERO_BORN", { race: raceName, town: h.town }));
   addCard(h, drawCard());
   return h;
 }
@@ -478,7 +481,7 @@ function gainExp(h: HeroState, amount: number, t: number) {
     h.hp = h.maxHp;
     h.abilityPoints += 1;
     if (!h.choices.length) h.choices = abilityChoices(h);
-    log(h, t, "level", `${h.name} ${v(h, "достиг", "достигла")} ${h.level}-го уровня! Здоровье восстановлено, получено очко способностей.`);
+    log(h, t, "level", tell(h, "LEVEL_UP", { level: h.level }));
   }
 }
 function gainGold(h: HeroState, amount: number) { h.gold += amount; h.stats.goldEarned += amount; }
@@ -540,15 +543,17 @@ function rollArtifact(h: HeroState, pool?: number[], powerBonus = 0, opts: { bet
   return a;
 }
 const artifactLabel = (a: Artifact) => `${a.name}${a.rarity ? ` (${RARITY_NAME[a.rarity]})` : ""}`;
+const artifactWord = (a: Artifact) => withSuffix(nameForm(a.name), a.rarity ? ` (${RARITY_NAME[a.rarity]})` : "");
 const sellPrice = (h: HeroState, a: Artifact) => Math.max(1, Math.round(a.power * 8 * (1 + 0.5 * (a.rarity || 0)) * Math.max(0.2, (a.integrity ?? 1) / (a.maxIntegrity || 1))));
 /** Equip if better than the current one; the old item goes to the bag to be sold (The Tale: unequipped artifact is sold). */
-function tryEquip(h: HeroState, a: Artifact, t: number, how: string, force = false): boolean {
+/** how: EQUIP_<how> lexicon key (LOOT, QUEST, BUY, HABIT, KEEPER) with its vars */
+function tryEquip(h: HeroState, a: Artifact, t: number, how: string, force = false, vars: Record<string, Var> = {}): boolean {
   const cur = h.equipment[a.slot];
   if (!force && cur && cur.power >= a.power) return false;
   if (!force && cur && h.prefs.favorite === a.slot) return false; // favourite item is never replaced
   h.equipment[a.slot] = a;
   if (cur && h.inventory.length < bagSize(h)) h.inventory.push({ name: cur.name, price: sellPrice(h, cur) });
-  log(h, t, "loot", `${h.name} ${how}: ${artifactLabel(a)} (${SLOTS[a.slot]}, сила ${a.power})${cur ? ` вместо «${cur.name}»` : ""}.`, true);
+  log(h, t, "loot", tell(h, `EQUIP_${how}${cur ? "_REPLACE" : ""}`, { ...vars, artifact: artifactWord(a), slot: SLOTS[a.slot], power: a.power, old: cur?.name ?? "" }), true);
   return true;
 }
 /** heroes.equipment_methods.sharp_artifact: +1 power (preferred slot first), max integrity −4% */
@@ -605,7 +610,7 @@ function wearArtifacts(h: HeroState, t: number) {
   a.maxIntegrity = Math.floor((a.maxIntegrity || 1) * (1 - (i0 + rnd() * (i1 - i0))));
   a.integrity = Math.min(a.integrity ?? 0, a.maxIntegrity);
   h.stats.broken = (h.stats.broken || 0) + 1;
-  log(h, t, "loot", `В бою ломается ${artifactLabel(a)}: сила упала до ${a.power}.`, true);
+  log(h, t, "loot", tell(h, "ARTIFACT_BROKEN", { artifact: artifactWord(a), power: a.power }), true);
 }
 
 // ---------- battle ----------
@@ -645,21 +650,21 @@ function mobInitiative(m: Monster) { return battleAttr(m.abilities, "FAST", "EXT
 function startFight(h: HeroState, t: number) {
   const m = spawnMonster(h);
   if (compHas(h, "CompanionExorcist") && ["DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < compMult(h, "CompanionExorcist", 1) * 0.5) {
-    log(h, t, "companion", `${h.companion!.name} изгоняет встречного: ${m.name}.`);
+    log(h, t, "companion", tell(h, "COMPANION_EXORCISES", { companion: h.companion!.name, mob: m.name }));
     return;
   }
   if (habitSign(h.habits.peace) > 0 && rnd() < BALANCE.PEACEFULL_BATTLE_PROBABILITY * 4) {
-    log(h, t, "habit", `${h.name} и ${m.name} мирно расходятся: ${habitText(h, "peace")} не ищет драки.`);
+    log(h, t, "habit", tell(h, "BATTLE_PEACE", { mob: m.name, habit: habitText(h, "peace") }));
     return;
   }
   h.monster = m;
   h.heroFx = emptyFx();
   h.prevMode = h.mode;
   h.mode = "fight";
-  log(h, t, "fight", `На пути — ${m.name} (${m.type}, ур. ${m.level}). ${h.name} вступает в бой!`);
+  log(h, t, "fight", tell(h, "BATTLE_START", { mob: m.name, mtype: m.type, level: m.level }));
   if (rnd() < BALANCE.KILL_BEFORE_BATTLE_PROBABILITY) {
     m.hp = 0;
-    log(h, t, "fight", `${h.name} ${v(h, "сразил", "сразила")} врага первым же ударом.`);
+    log(h, t, "fight", tell(h, "BATTLE_FIRST_STRIKE", { mob: m.name }));
     finishFight(h, t);
   }
 }
@@ -677,7 +682,7 @@ function strike(h: HeroState, att: Side, def: Side, mult: number, t: number, ver
   if (att.abilities.BERSERK) dmg *= 1 + lvlParam(ABILITIES.BERSERK.params.MAXIMUM_BONUS, att.abilities.BERSERK) * (1 - att.hp() / att.maxHp());
   if (att.abilities.CRITICAL_HIT && rnd() < lvlParam(ABILITIES.CRITICAL_HIT.params.CRITICAL_CHANCE, att.abilities.CRITICAL_HIT)) {
     dmg *= B.DAMAGE_CRIT_MULTIPLIER;
-    if (verbose) log(h, t, "fight", `${att.name}: критический удар!`);
+    if (verbose) log(h, t, "fight", tell(h, "BATTLE_CRIT", { actor: who(h, att) }));
   }
   if (att.fx.miss.length && rnd() < att.fx.miss.shift()!) return 0;
   if (def.abilities.NINJA && rnd() < lvlParam(ABILITIES.NINJA.params.MISS_PROBABILITY, def.abilities.NINJA)) return 0;
@@ -692,7 +697,7 @@ function strike(h: HeroState, att: Side, def: Side, mult: number, t: number, ver
         for (const a of compEff(h, "CompanionDamage")) if (rnd() < BALANCE.COMPANIONS_BONUS_DAMAGE_PROBABILITY) wound += a[0];
         c.hp -= wound;
       }
-      if (c.hp <= 0) loseCompanion(h, t, `${c.name} ${v(h, "погиб", "погиб")}, защищая ${h.name}.`);
+      if (c.hp <= 0) loseCompanion(h, t, tell(h, "COMPANION_DIED", { companion: c.name }));
       return 0;
     }
   }
@@ -705,43 +710,43 @@ function useAbility(h: HeroState, id: string, att: Side, def: Side, t: number) {
   const l = att.abilities[id] || 1;
   const p = a.params;
   const verbose = id !== "HIT";
-  const say = (text: string) => { if (verbose) log(h, t, "fight", text); };
+  const sayA = (key: string, vars: Record<string, Var> = {}) => { if (verbose) log(h, t, "fight", tell(h, key, { actor: who(h, att), ability: a.name, ...vars })); };
   switch (id) {
-    case "STRONG_HIT": { const d = strike(h, att, def, lvlParam(p.DAMAGE_MODIFIER, l, 1), t, true); say(`${att.name} применяет «${a.name}»: ${d} урона.`); break; }
+    case "STRONG_HIT": { const d = strike(h, att, def, lvlParam(p.DAMAGE_MODIFIER, l, 1), t, true); sayA("BATTLE_ABILITY", { value: d }); break; }
     case "INSANE_STRIKE": {
       const d = strike(h, att, def, lvlParam(p.DEFENDER_DAMAGE_MODIFIER, l, 1.5), t, true);
       const self = Math.round(att.basic() * (p.ATTACKER_DAMAGE_MODIFIER || 0.33));
       att.dmg(self);
-      say(`${att.name} применяет «${a.name}»: ${d} урона врагу, ${self} себе.`); break;
+      sayA("BATTLE_SELF_HIT", { value: d, hp: self }); break;
     }
-    case "MAGIC_MUSHROOM": att.fx.rage = [...lvlParam(p.DAMAGE_FACTORS, l, [1.5])]; say(`${att.name} впадает в ярость.`); break;
-    case "SIDESTEP": def.fx.miss = [...lvlParam(p.MISS_PROBABILITIES, l, [1])]; say(`${att.name} дезориентирует противника.`); break;
+    case "MAGIC_MUSHROOM": att.fx.rage = [...lvlParam(p.DAMAGE_FACTORS, l, [1.5])]; sayA("BATTLE_RAGE"); break;
+    case "SIDESTEP": def.fx.miss = [...lvlParam(p.MISS_PROBABILITIES, l, [1])]; sayA("BATTLE_SIDESTEP"); break;
     case "RUN_UP_PUSH": {
       const d = strike(h, att, def, lvlParam(p.DAMAGE_MODIFIER, l, 0.5), t, true);
       const [lo, hi] = lvlParam(p.STUN_LENGTH, l, [1, 1.5]);
       def.fx.stun = Math.round(lo + rnd() * (hi - lo));
-      say(`${att.name} ошеломляет противника (${d} урона).`); break;
+      sayA("BATTLE_STUN", { value: d }); break;
     }
-    case "REGENERATION": { const x = Math.round(att.maxHp() * lvlParam(p.RESTORED_PERCENT, l, 0.2)); att.heal(x); say(`${att.name} восстанавливает ${x} здоровья.`); break; }
+    case "REGENERATION": { const x = Math.round(att.maxHp() * lvlParam(p.RESTORED_PERCENT, l, 0.2)); att.heal(x); sayA("BATTLE_REGEN", { hp: x }); break; }
     case "FIREBALL": {
       const d = strike(h, att, def, lvlParam(p.DAMAGE_MODIFIER, l, 1.5), t, true);
       def.fx.dot = lvlParam(p.PERIODIC_DAMAGE_MODIFIERS, l, [0.2]).map((m: number) => m * att.basic());
-      say(`${att.name} устраивает огненный взрыв: ${d} урона, противник горит.`); break;
+      sayA("BATTLE_FIREBALL", { value: d }); break;
     }
-    case "POISON_CLOUD": def.fx.dot = lvlParam(p.PERIODIC_DAMAGE_MODIFIERS, l, [0.5]).map((m: number) => m * att.basic()); say(`${att.name} отравляет противника.`); break;
+    case "POISON_CLOUD": def.fx.dot = lvlParam(p.PERIODIC_DAMAGE_MODIFIERS, l, [0.5]).map((m: number) => m * att.basic()); sayA("BATTLE_POISON"); break;
     case "VAMPIRE_STRIKE": {
       const d = strike(h, att, def, lvlParam(p.DAMAGE_FRACTION, l, 1), t, true);
       const x = Math.round(d * lvlParam(p.HEAL_FRACTION, l, 0.5)); att.heal(x);
-      say(`${att.name} пьёт силы врага: ${d} урона, +${x} здоровья.`); break;
+      sayA("BATTLE_VAMPIRE", { value: d, hp: x }); break;
     }
-    case "FREEZING": def.fx.init = [...lvlParam(p.INITIATIVE_MODIFIERS, l, [0.5])]; say(`${att.name} замедляет противника.`); break;
-    case "SPEEDUP": att.fx.init = [...lvlParam(p.INITIATIVE_MODIFIERS, l, [2])]; say(`${att.name} ускоряется.`); break;
+    case "FREEZING": def.fx.init = [...lvlParam(p.INITIATIVE_MODIFIERS, l, [0.5])]; sayA("BATTLE_FREEZE"); break;
+    case "SPEEDUP": att.fx.init = [...lvlParam(p.INITIATIVE_MODIFIERS, l, [2])]; sayA("BATTLE_SPEEDUP"); break;
     case "CHARGE": {
       const d = strike(h, att, def, 1, t, false);
       if (def.isHero && h.inventory.length && rnd() < (p.STAFF_DESTROY_CHANCE || 0.5)) {
         const lost = h.inventory.splice(rint(0, h.inventory.length - 1), 1)[0];
-        say(`${att.name} бьёт разрядом (${d} урона), сгорает ${lost.name}.`);
-      } else say(`${att.name} бьёт разрядом: ${d} урона.`);
+        sayA("BATTLE_LIGHTNING_BURN", { value: d, item: lost.name });
+      } else sayA("BATTLE_LIGHTNING", { value: d });
       break;
     }
     default: strike(h, att, def, 1, t, false);
@@ -758,7 +763,7 @@ function survives(h: HeroState, side: Side, t: number) {
   if (side.hp() > 0) return true;
   if (side.abilities.LAST_CHANCE && rnd() < lvlParam(ABILITIES.LAST_CHANCE.params.PROBABILITIES, side.abilities.LAST_CHANCE)) {
     side.heal(1 - side.hp());
-    log(h, t, "fight", `${side.name} чудом остаётся на ногах!`);
+    log(h, t, "fight", tell(h, "BATTLE_LAST_CHANCE", { actor: who(h, side) }));
     return true;
   }
   return false;
@@ -803,7 +808,7 @@ export const resurrectTicks = (h: HeroState) => ttTicks(B.TURNS_TO_RESURRECT * h
 function heroDies(h: HeroState, t: number, killer: string) {
   h.hp = 0;
   h.stats.deaths += 1;
-  log(h, t, "death", `${killer} оказывается сильнее. ${h.name} ${v(h, "пал", "пала")} в бою.`);
+  log(h, t, "death", tell(h, "HERO_KILLED", { killer }));
   h.prevMode = h.prevMode === "fight" || h.prevMode === "dead" ? (h.quest ? "travel" : "return") : h.prevMode;
   h.monster = null; h.mode = "dead"; h.heroFx = emptyFx(); h.resting = false; h.religionLeft = 0;
   h.modeTicks = resurrectTicks(h);
@@ -814,19 +819,19 @@ function finishFight(h: HeroState, t: number) {
   h.stats.kills += 1;
   const gold = rint(1, 4) * m.level;
   gainGold(h, gold);
-  log(h, t, "fight", `Победа над врагом: ${m.name}. +${4 + m.level * 3} опыта, +${gold} зол.`);
+  log(h, t, "fight", tell(h, "BATTLE_VICTORY", { mob: m.name, exp: 4 + m.level * 3, coins: gold }));
   gainExp(h, 4 + m.level * 3, t);
   companionCoherence(h, 0.01, t);
   if (h.companion && compHas(h, "CompanionEatCorpses") && !["CONSTRUCT", "UNDEAD", "DEMON", "ELEMENTAL"].includes(beingCode(m.type)) && rnd() < 0.3) {
     const x = healCompanion(h, 5);
-    if (x) log(h, t, "companion", `${h.companion.name} подкрепляется трофеем (+${x} здоровья).`);
+    if (x) log(h, t, "companion", tell(h, "COMPANION_EATS", { companion: h.companion.name, hp: x }));
   }
   const lootMult = compMult(h, "LootProbability") * (habitSign(h.habits.peace) < 0 ? 1.2 : 1);
   if (rnd() < 0.06) {
     const a = rollArtifact(h, MOBS[m.mob][4]);
-    if (a && !tryEquip(h, a, t, `${v(h, "добыл", "добыла")} артефакт`) && h.inventory.length < bagSize(h)) {
+    if (a && !tryEquip(h, a, t, "LOOT") && h.inventory.length < bagSize(h)) {
       h.inventory.push({ name: a.name, price: a.power * 8 });
-      log(h, t, "loot", `${h.name} ${v(h, "добыл", "добыла")} артефакт «${a.name}», но свой лучше. Пойдёт на продажу.`);
+      log(h, t, "loot", tell(h, "LOOT_WORSE", { artifact: a.name }));
     }
   } else if (rnd() < (BALANCE.GET_LOOT_PROBABILITY || 0.5) * 1.2 * lootMult) findLoot(h, t, m);
   if (h.quest?.huntMob === m.name && h.quest.huntLeft) {
@@ -848,18 +853,18 @@ function tryPotion(h: HeroState, t: number): boolean {
   if (h.potions <= 0) return false;
   h.potions -= 1;
   h.hp = Math.min(h.maxHp, Math.max(h.hp, 0) + Math.ceil(h.maxHp * 0.5));
-  log(h, t, "flavor", `${h.name} ${v(h, "выпил", "выпила")} зелье и снова бодр${v(h, "", "а")}.`);
+  log(h, t, "flavor", tell(h, "POTION"));
   return true;
 }
 function findLoot(h: HeroState, t: number, from?: Monster) {
   const pool = from ? MOBS[from.mob][3] : MOBS[pick(MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level))][3];
   const item: Item = { name: pick(pool), price: rint(2, 6) * (from ? from.level : h.level) };
   if (h.inventory.length >= bagSize(h)) {
-    if (!from) log(h, t, "loot", `${h.name} ${v(h, "нашёл", "нашла")} ${item.name}, но сумка уже полна.`);
+    if (!from) log(h, t, "loot", tell(h, "BAG_FULL", { item: item.name }));
     return;
   }
   h.inventory.push(item);
-  log(h, t, "loot", from ? `С врага ${h.name} ${v(h, "снял", "сняла")}: ${item.name}.` : `${h.name} ${v(h, "подобрал", "подобрала")} с земли: ${item.name}.`);
+  log(h, t, "loot", from ? tell(h, "ITEM_FROM_MOB", { item: item.name, mob: from.name }) : tell(h, "ITEM_FOUND", { item: item.name }));
 }
 
 // ---------- rest (The Tale ActionRest) ----------
@@ -881,7 +886,7 @@ function restInMove(h: HeroState, t: number): boolean {
   if (!h.resting && needRestInMove(h)) {
     if (tryPotion(h, t)) return false;
     h.resting = true;
-    log(h, t, "flavor", `${h.name} ${v(h, "устроил", "устроила")} привал, чтобы зализать раны.`);
+    log(h, t, "flavor", tell(h, "REST"));
   }
   if (!h.resting) return false;
   restTick(h);
@@ -893,16 +898,10 @@ function restInMove(h: HeroState, t: number): boolean {
 const religion = (h: HeroState) => RELIGIONS[h.prefs.religion] ?? RELIGIONS.PRAY;
 const religionPeriodTicks = (h: HeroState) => ttTicks(religion(h)[1] * B.ACTION_RELIGION_PERIOD);
 function needReligion(h: HeroState) { return h.religionLeft <= 0 && h.stats.ticks > h.lastReligion + religionPeriodTicks(h); }
-const RELIGION_TEXT: Record<string, (h: HeroState) => string> = {
-  PRAY: (h) => `${h.name} ${v(h, "опустился", "опустилась")} на колени и молится Янтарному духу.`,
-  SACRIFICE: (h) => `${h.name} приносит в жертву Янтарному духу часть добычи.`,
-  INCENSE: (h) => `${h.name} раскуривает благовония во славу Янтарного духа.`,
-  SYMBOLS: (h) => `${h.name} выкладывает из камней священные символы.`,
-  MEDITATION: (h) => `${h.name} погружается в медитацию.`,
-};
+const RELIGION_KEYS = new Set(["PRAY", "SACRIFICE", "INCENSE", "SYMBOLS", "MEDITATION"]);
 function startReligion(h: HeroState, t: number) {
   h.religionLeft = ttTicks(religion(h)[3] * B.ACTION_RELIGION_TIME);
-  log(h, t, "spirit", (RELIGION_TEXT[h.prefs.religion] ?? RELIGION_TEXT.PRAY)(h));
+  log(h, t, "spirit", tell(h, `RELIGION_${RELIGION_KEYS.has(h.prefs.religion) ? h.prefs.religion : "PRAY"}`));
 }
 /** one tick of the ceremony; returns true while the hero is busy with it */
 function religionTick(h: HeroState, t: number): boolean {
@@ -915,7 +914,7 @@ function religionTick(h: HeroState, t: number): boolean {
   const exp = ttExp(h, r[2] * B.ACTION_RELIGION_EXPERIENCE * mult);
   const energy = r[2] * mult; // the older The Tale gave Keeper energy for the same ceremony
   h.energy = Math.min(MAX_ENERGY, h.energy + energy);
-  log(h, t, "spirit", `${h.name} ${v(h, "закончил", "закончила")} обряд (${r[0]})${mult > 1 ? ", и Янтарный дух особенно щедр" : ""}: +${exp} опыта, +${energy} силы.`);
+  log(h, t, "spirit", tell(h, mult > 1 ? "RELIGION_DONE_GENEROUS" : "RELIGION_DONE", { rite: r[0], exp, energy }));
   gainExp(h, exp, t);
   return true;
 }
@@ -990,7 +989,7 @@ export function newQuest(h: HeroState, t: number, target?: QuestTarget) {
   if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
   h.quest = q;
   h.mode = "travel"; h.modeTicks = 0;
-  log(h, t, "quest", `Новое задание: «${q.title}». ${h.name} отправляется в путь.`);
+  log(h, t, "quest", tell(h, "QUEST_START", { title: q.title }));
 }
 function resolveChoice(h: HeroState, t: number) {
   const q = h.quest!, c = q.choice!;
@@ -1002,7 +1001,7 @@ function resolveChoice(h: HeroState, t: number) {
   const delta = c.vote !== undefined ? BALANCE.HABITS_ACTIVE_DELTA : 1;
   changeHabit(h, c.habit, dir * delta);
   if (picked === own && sign !== 0) q.reward = Math.round(q.reward * 1.25); // HABIT_QUEST_REWARD bonus
-  log(h, t, "habit", `${h.name} ${v(h, "решил", "решила")} ${c.options[picked]}${c.vote !== undefined ? " (по воле Янтарного духа)" : ""}. Теперь ${v(h, "он", "она")} — ${habitText(h, c.habit)}.`, true);
+  log(h, t, "habit", tell(h, c.vote !== undefined ? "QUEST_CHOICE_SPIRIT" : "QUEST_CHOICE", { option: c.options[picked], habit: habitText(h, c.habit) }), true);
 }
 function completeQuest(h: HeroState, t: number) {
   const q = h.quest!;
@@ -1013,7 +1012,7 @@ function completeQuest(h: HeroState, t: number) {
   gainGold(h, reward);
   const exp = Math.round((20 + h.level * 15) * expMod * (1 + (q.placeId !== undefined ? placeAttr(q.placeId, "EXPERIENCE_BONUS") : 0))) + (q.expBonus || 0);
   if (q.placeId !== undefined) setPlace(h, q.placeId);
-  log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`, true);
+  log(h, t, "quest", tell(h, "QUEST_DONE", { title: q.title, coins: reward, exp }), true);
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
   // world: the quest brings political power (base_quest_power by level, city freedom, card bonus) to its Master and city;
@@ -1031,10 +1030,10 @@ function completeQuest(h: HeroState, t: number) {
   }
   if (rnd() < (BALANCE.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0) || q.type === "SEARCH_SMITH") {
     const a = rollArtifact(h, undefined, q.type === "SEARCH_SMITH" ? 2 : 0);
-    if (a) tryEquip(h, a, t, `${v(h, "получил", "получила")} в награду`);
+    if (a) tryEquip(h, a, t, "QUEST");
   }
-  if (q.type === "SEARCH_SMITH") { const r = repairArtifact(h); if (r) log(h, t, "loot", `Кузнец бесплатно чинит ${artifactLabel(r)}.`); }
-  if (q.type === "PILGRIMAGE") { h.energy = Math.min(MAX_ENERGY, h.energy + 30); log(h, t, "spirit", "Паломничество укрепило связь с Янтарным духом: +30 силы.", true); }
+  if (q.type === "SEARCH_SMITH") { const r = repairArtifact(h); if (r) log(h, t, "loot", tell(h, "SMITH_REPAIR", { artifact: artifactWord(r) })); }
+  if (q.type === "PILGRIMAGE") { h.energy = Math.min(MAX_ENERGY, h.energy + 30); log(h, t, "spirit", tell(h, "PILGRIMAGE_DONE", { energy: 30 }), true); }
   h.mode = "return";
   h.modeTicks = Math.max(1, Math.ceil(q.length / 3));
 }
@@ -1044,14 +1043,14 @@ function enterTown(h: HeroState, t: number) {
   h.mode = "town"; h.modeTicks = 0; h.quest = null;
   const place = heroPlace(h);
   setPlace(h, place.id);
-  log(h, t, "town", `${h.name} ${v(h, "добрался", "добралась")} до города ${h.town}.`);
+  log(h, t, "town", tell(h, "TOWN_ENTER", { town: h.town }));
   enterTownEffects(h, t, place.id);
 }
 /** world hook: city attributes on entering — tax, healing of a resort (game/places: TAX, HERO_REGEN_CHANCE, COMPANION_REGEN_CHANCE) */
 function enterTownEffects(h: HeroState, t: number, id: number) {
   const tax = Math.floor(h.gold * placeAttr(id, "TAX"));
-  if (tax > 0) { h.gold -= tax; log(h, t, "town", `В городе ${h.town} действует пошлина: ${h.name} ${v(h, "отдал", "отдала")} ${tax} зол.`); }
-  if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", `Целебный воздух ${placeForm(id, 1)} затянул все раны.`); }
+  if (tax > 0) { h.gold -= tax; log(h, t, "town", tell(h, "TOWN_TAX", { town: h.town, coins: tax })); }
+  if (h.hp < h.maxHp && rnd() < placeAttr(id, "HERO_REGEN_CHANCE")) { h.hp = h.maxHp; log(h, t, "town", tell(h, "TOWN_RESORT", { town: PLACES[id].name })); }
   if (h.companion && rnd() < placeAttr(id, "COMPANION_REGEN_CHANCE")) healCompanion(h, Math.round(h.companion.maxHp * 0.25));
 }
 function companionInTown(h: HeroState, t: number) {
@@ -1059,16 +1058,16 @@ function companionInTown(h: HeroState, t: number) {
   if (!c) return;
   for (const [a, b] of compEff(h, "CompanionEat")) {
     const cost = Math.min(h.gold, Math.round(h.level * 3 * (a + b) * compMult(h, "CompanionEatDiscount") * (1 - 0.1 * abilityLevel(h, "ECONOMIC"))));
-    if (cost > 0) { spendGold(h, cost, "HEAL_COMPANION"); log(h, t, "companion", `${h.name} тратит ${cost} зол. на еду для ${c.name}.`); }
+    if (cost > 0) { spendGold(h, cost, "HEAL_COMPANION"); log(h, t, "companion", tell(h, "COMPANION_FOOD", { companion: c.name, coins: cost })); }
   }
-  if (compHas(h, "CompanionStealMoney") && rnd() < 0.5) { const g = rint(1, 3) * h.level; gainGold(h, g); log(h, t, "companion", `${c.name} стащил${""} у зевак ${g} зол.`); }
+  if (compHas(h, "CompanionStealMoney") && rnd() < 0.5) { const g = rint(1, 3) * h.level; gainGold(h, g); log(h, t, "companion", tell(h, "COMPANION_STEALS", { companion: c.name, coins: g })); }
   if (compHas(h, "CompanionStealItem") && rnd() < 0.2) findLoot(h, t);
   if (compHas(h, "CompanionDrinkArtifact") && h.inventory.length && rnd() < 0.3) {
     const it = h.inventory.splice(rint(0, h.inventory.length - 1), 1)[0];
-    log(h, t, "companion", `${c.name} пропивает ${it.name} из сумки.`);
+    log(h, t, "companion", tell(h, "COMPANION_DRINKS", { companion: c.name, item: it.name }));
   }
   if ((compHas(h, "Unsociable") && rnd() < BALANCE.COMPANIONS_LEAVE_IN_PLACE) || (c.abilities.some((a) => COMPANION_ABILITIES[a]?.id === "TEMPORARY") && rnd() < 0.02)) {
-    loseCompanion(h, t, `${c.name} решает остаться в городе и покидает ${h.name}.`);
+    loseCompanion(h, t, tell(h, "COMPANION_STAYS_IN_TOWN", { companion: c.name, town: h.town }));
   }
 }
 /** heroes.objects.switch_spending: pick the next goal by priority */
@@ -1087,7 +1086,7 @@ function spendMoney(h: HeroState, t: number) {
     case "INSTANT_HEAL":
       if (h.hp > h.maxHp * B.SPEND_MONEY_FOR_HEAL_HEALTH_FRACTION) { if (enough) switchSpending(h); return; }
       if (!enough) return;
-      pay(); { const x = h.maxHp - h.hp; h.hp = h.maxHp; log(h, t, "town", `${h.name} ${v(h, "заплатил", "заплатила")} лекарю ${price} зол. и ${v(h, "восстановил", "восстановила")} ${x} здоровья.`); }
+      pay(); { const x = h.maxHp - h.hp; h.hp = h.maxHp; log(h, t, "town", tell(h, "TOWN_HEAL", { town: h.town, coins: price, hp: x })); }
       return;
     case "BUYING_ARTIFACT": {
       if (!enough) return;
@@ -1097,33 +1096,33 @@ function spendMoney(h: HeroState, t: number) {
       const a = rollArtifact(h, undefined, 0, { better: true, slots });
       if (!a) return;
       pay();
-      if (!tryEquip(h, a, t, `${v(h, "купил", "купила")} за ${price} зол.`)) {
+      if (!tryEquip(h, a, t, "BUY", false, { coins: price })) {
         h.inventory.push({ name: a.name, price: sellPrice(h, a) });
-        log(h, t, "town", `${h.name} ${v(h, "купил", "купила")} ${a.name} за ${price} зол., но своё снаряжение оказалось лучше. Пойдёт на продажу.`);
+        log(h, t, "town", tell(h, "TOWN_BUY_WORSE", { artifact: a.name, coins: price }));
       }
       return;
     }
     case "SHARPENING_ARTIFACT": {
       if (!enough || !h.equipment.some(Boolean)) { if (!h.equipment.some(Boolean)) switchSpending(h, what); return; }
       pay(); const a = sharpArtifact(h)!;
-      log(h, t, "town", `${h.name} ${v(h, "отдал", "отдала")} ${price} зол. за заточку: ${a.name} теперь сила ${a.power}.`);
+      log(h, t, "town", tell(h, "TOWN_SHARPEN", { artifact: a.name, coins: price, power: a.power }));
       return;
     }
     case "REPAIRING_ARTIFACT": {
       if (!enough || !h.equipment.some(Boolean)) { if (!h.equipment.some(Boolean)) switchSpending(h, what); return; }
       pay(); const a = repairArtifact(h)!;
-      log(h, t, "town", `${h.name} ${v(h, "починил", "починила")} ${a.name} за ${price} зол.`);
+      log(h, t, "town", tell(h, "TOWN_REPAIR", { artifact: a.name, coins: price }));
       return;
     }
     case "USELESS":
       if (!enough) return;
-      pay(); log(h, t, "town", `${h.name} ${v(h, "прокутил", "прокутила")} ${price} зол. в таверне. Ни о чём не жалеет.`);
+      pay(); log(h, t, "town", tell(h, "TOWN_TAVERN", { coins: price }));
       return;
     case "EXPERIENCE": {
       if (!enough) return;
       pay();
       const exp = ttExp(h, Math.floor(B.BASE_EXPERIENCE_FOR_MONEY_SPEND * (1 + (rnd() * 2 - 1) * B.EXPERIENCE_DELTA_FOR_MONEY_SPEND) + 1));
-      log(h, t, "town", `${h.name} ${v(h, "заплатил", "заплатила")} учителю ${price} зол. и ${v(h, "получил", "получила")} ${exp} опыта.`);
+      log(h, t, "town", tell(h, "TOWN_TEACHER", { coins: price, exp }));
       gainExp(h, exp, t);
       return;
     }
@@ -1133,7 +1132,7 @@ function spendMoney(h: HeroState, t: number) {
       if (c.hp >= c.maxHp) { if (enough) switchSpending(h); return; }
       if (!enough) return;
       pay(); const x = healCompanion(h, B.COMPANIONS_REGEN_BY_MONEY_SPEND);
-      log(h, t, "companion", `${h.name} ${v(h, "заплатил", "заплатила")} ${price} зол. за лечение спутника (${c.name} +${x} здоровья).`);
+      log(h, t, "companion", tell(h, "COMPANION_HEAL_PAID", { companion: c.name, coins: price, hp: x }));
       return;
     }
   }
@@ -1143,7 +1142,7 @@ function tickTown(h: HeroState, t: number) {
     if (h.inventory.length) {
       const mult = (1 - nb(h, "HUCKSTER", "BUY_BONUS", 0)) * (habitSign(h.habits.honor) < 0 ? 1.15 : 1) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
-      log(h, t, "town", `${h.name} ${v(h, "продал", "продала")} добычу (${h.inventory.length} шт.) за ${sum} зол.`);
+      log(h, t, "town", tell(h, "TOWN_SELL", { town: h.town, count: h.inventory.length, coins: sum }));
       gainGold(h, sum);
       h.inventory = [];
     }
@@ -1151,7 +1150,7 @@ function tickTown(h: HeroState, t: number) {
   }
   if (h.modeTicks === 1) spendMoney(h, t);
   if (h.modeTicks >= 2 && religionDue(h, t)) return; // the ceremony takes a few ticks
-  if (h.modeTicks === 3 && rnd() < 0.4) log(h, t, "flavor", `${h.name} в городе: ${pick(DONOTHING)}.`);
+  if (h.modeTicks === 3 && rnd() < 0.4) log(h, t, "flavor", tell(h, "TOWN_IDLE", { what: pick(DONOTHING) }));
   // rest in the settlement: The Tale ActionRest speed
   if (h.hp < h.maxHp) restTick(h);
   if (h.companion) {
@@ -1181,7 +1180,7 @@ function travelEvents(h: HeroState, t: number) {
   else if (r < 0.34) findLoot(h, t);
   if (rnd() < 2 / TICKS_PER_DAY * 4) findCollectionItem(h, t);
   if (rnd() < (BALANCE.HABIT_EVENTS_IN_DAY ?? 1.33) / TICKS_PER_DAY * 3) habitEvent(h, t);
-  if (h.companion && compHas(h, "CompanionSayWisdom") && rnd() < 0.01) { gainExp(h, 3, t); log(h, t, "companion", `${h.companion.name} делится мудростью (+3 опыта).`); }
+  if (h.companion && compHas(h, "CompanionSayWisdom") && rnd() < 0.01) { gainExp(h, 3, t); log(h, t, "companion", tell(h, "COMPANION_WISDOM", { companion: h.companion.name, exp: 3 })); }
 }
 function tickTravel(h: HeroState, t: number) {
   const q = h.quest!;
@@ -1190,7 +1189,7 @@ function tickTravel(h: HeroState, t: number) {
   if (q.type !== "HUNT") {
     let step = moveSpeed(h) * (q.speed ?? 1);
     if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
-      step += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
+      step += 3; log(h, t, "companion", tell(h, "COMPANION_CARRIES", { companion: h.companion.name }));
     }
     q.progress = Math.min(q.length, q.progress + step);
     if (q.choice && q.choice.picked === undefined && q.progress >= q.choice.at) resolveChoice(h, t);
@@ -1200,14 +1199,14 @@ function tickTravel(h: HeroState, t: number) {
     const idx = MOBS.findIndex((x) => x[0] === q.huntMob);
     if (idx >= 0) Object.assign(m, { name: MOBS[idx][0], type: MOBS[idx][2], mob: idx });
     h.monster = m; h.heroFx = emptyFx(); h.prevMode = "travel"; h.mode = "fight";
-    log(h, t, "fight", `${h.name} ${v(h, "выследил", "выследила")} добычу: ${m.name}.`);
+    log(h, t, "fight", tell(h, "HUNT_TRACKED", { mob: m.name }));
     return;
   }
   if (q.progress >= q.length) { completeQuest(h, t); return; }
   travelEvents(h, t);
   if (h.inventory.length >= bagSize(h) && h.mode === "travel" && rnd() < 0.3) {
     h.mode = "return"; h.modeTicks = Math.max(3, Math.ceil(q.progress / 2));
-    log(h, t, "town", `Сумка ломится от добра. ${h.name} идёт в город торговать.`);
+    log(h, t, "town", tell(h, "BAG_HEAVY"));
   }
 }
 function tickReturn(h: HeroState, t: number) {
@@ -1221,7 +1220,7 @@ function tickReturn(h: HeroState, t: number) {
 }
 function tickDead(h: HeroState, t: number) {
   h.modeTicks -= 1;
-  if (h.modeTicks <= 0) revive(h, t, `${h.name} ${v(h, "очнулся", "очнулась")} и, отряхнувшись, ${v(h, "продолжил", "продолжила")} путь. Жизнь продолжается!`);
+  if (h.modeTicks <= 0) revive(h, t, tell(h, "REVIVE"));
 }
 /** The Tale resurrect(): full health, the hero goes on with what he was doing */
 function revive(h: HeroState, t: number, text: string) {
@@ -1238,37 +1237,24 @@ function findCollectionItem(h: HeroState, t: number) {
   const i = pick(missing);
   h.collection.push(i);
   const [book, , title] = COLLECTION[i];
-  log(h, t, "collection", `${h.name} ${v(h, "нашёл", "нашла")} страницу из «${book}»: «${title}».`);
+  log(h, t, "collection", tell(h, "COLLECTION_PAGE", { book, page: title }));
 }
 function habitEvent(h: HeroState, t: number) {
   const kind = rnd() < 0.5 ? "honor" : "peace";
   const s = habitSign(h.habits[kind]);
   if (!s) return;
   const r = rnd() * 11; // priorities: nothing 4, money 4, artifact 2, experience 1
-  const what = kind === "honor"
-    ? (s > 0 ? "помогает путнику и получает благодарность" : "обманывает простака")
-    : (s > 0 ? "мирит поссорившихся крестьян" : "задирает прохожих и отбирает у них");
-  if (r < 4) log(h, t, "habit", `${h.name} ${what}.`);
-  else if (r < 8) { const g = 5 * h.level; gainGold(h, g); log(h, t, "habit", `${h.name} ${what}: +${g} зол.`); }
-  else if (r < 10) { const a = rollArtifact(h); if (a && !tryEquip(h, a, t, `${what} и получает`)) log(h, t, "habit", `${h.name} ${what}.`); }
-  else { gainExp(h, 10 + h.level * 2, t); log(h, t, "habit", `${h.name} ${what} и набирается опыта.`); }
+  const what = tell(h, `HABIT_${kind === "honor" ? "HONOR" : "PEACE"}_${s > 0 ? "GOOD" : "BAD"}`);
+  if (r < 4) log(h, t, "habit", tell(h, "HABIT_EVENT", { what }));
+  else if (r < 8) { const g = 5 * h.level; gainGold(h, g); log(h, t, "habit", tell(h, "HABIT_EVENT_COINS", { what, coins: g })); }
+  else if (r < 10) { const a = rollArtifact(h); if (a && !tryEquip(h, a, t, "HABIT", false, { what })) log(h, t, "habit", tell(h, "HABIT_EVENT", { what })); }
+  else { gainExp(h, 10 + h.level * 2, t); log(h, t, "habit", tell(h, "HABIT_EVENT_EXP", { what })); }
 }
 
-const FLAVOR: ((h: HeroState) => string)[] = [
-  (h) => `${h.name} насвистывает песенку про трёх ежей.`,
-  (h) => `${h.name} ${v(h, "нашёл", "нашла")} на тропе подкову и ${v(h, "загадал", "загадала")} желание.`,
-  (h) => `${h.name} спорит с вороной о погоде. Ворона побеждает.`,
-  (h) => `${h.name} ${v(h, "остановился", "остановилась")} полюбоваться закатом цвета янтаря.`,
-  (h) => `${h.name} пересчитывает монеты. Опять не сходится.`,
-  (h) => `${h.name} делится сухарём с бродячим псом.`,
-  (h) => `${h.name} пишет на камне: «Здесь был${v(h, "", "а")} ${h.name}».`,
-  (h) => `${h.name} чувствует, что Янтарный дух за ${v(h, "ним", "ней")} присматривает.`,
-  (h) => `${h.name} ${v(h, "сочинил", "сочинила")} стишок про ${h.equipment[0]?.name ?? "свои кулаки"}.`,
-  (h) => `${h.name} ${v(h, "заблудился", "заблудилась")}, но делает вид, что так и задумано.`,
-  (h) => h.companion ? `${h.name} и ${h.companion.name} делят привал у костра.` : `${h.name} скучает без спутника.`,
-  (h) => `${h.name}, ${habitText(h, "honor")} и ${habitText(h, "peace")}, шагает дальше.`,
-];
-const flavor = (h: HeroState) => pick(FLAVOR)(h);
+/** road flavor: a random phrase, some only with a companion, without one, or for a race (tags in phrases.ts) */
+const flavor = (h: HeroState) => rnd() < 0.08
+  ? tell(h, "FLAVOR_HABITS", { honor: habitText(h, "honor"), peace: habitText(h, "peace") })
+  : phrase("FLAVOR", { hero: heroForm(h), ...(h.companion ? { companion: h.companion.name } : {}) }, [h.companion ? "companion" : "no-companion", `race:${h.race}`], true);
 
 // ---------- cards (The Tale game/cards/effects.py) ----------
 const PLAYABLE = new Set(["AddGold", "AddExperience", "GetArtifact", "InstantMonsterKill", "HealCompanion", "GetCompanion", "ChangeHabit",
@@ -1362,7 +1348,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       if (!a) return "Не удалось подобрать артефакт";
       const cur = h.equipment[a.slot];
       if (cur && cur.power >= a.power) a.power = cur.power + 1; // a card never makes the gear worse
-      tryEquip(h, a, t, `${v(h, "получил", "получила")} от Хранителя`, true);
+      tryEquip(h, a, t, "KEEPER", true);
       say(`${artifactLabel(a)} (${SLOTS[a.slot]}, сила ${a.power}).`); break;
     }
     case "InstantMonsterKill": if (h.mode !== "fight" || !h.monster) return "Герой ни с кем не сражается"; say(`${h.monster.name} повержен.`); killMonster(); break;
@@ -1374,7 +1360,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
     case "GetCompanion": {
       if (meta?.companionIdx !== undefined) {
         const cc = COMPANIONS[meta.companionIdx];
-        if (h.companion) log(h, t, "companion", `${h.companion.name} уступает место новому спутнику.`);
+        if (h.companion) log(h, t, "companion", tell(h, "COMPANION_REPLACED", { companion: h.companion.name }));
         h.companion = { idx: meta.companionIdx, name: cc[0], type: cc[2], hp: cc[3], maxHp: cc[3], coherence: 0, abilities: [...cc[4]], dedication: cc[5] };
         recalcCompanion(h); h.companion.hp = h.companion.maxHp;
         say(`возвращается спутник ${cc[0]}.`); break;
@@ -1453,7 +1439,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`способности сброшены, очков: ${h.abilityPoints}.`); break;
     }
     case "ChangeAbilitiesChoices": if (h.abilityPoints <= 0) return "Нет свободных очков способностей"; h.choices = abilityChoices(h); say("варианты способностей обновлены."); break;
-    case "ReleaseCompanion": if (!h.companion) return "У героя нет спутника"; loseCompanion(h, t, `${h.companion.name} отпущен на все четыре стороны.`); h.stats.companionsLost -= 1; break;
+    case "ReleaseCompanion": if (!h.companion) return "У героя нет спутника"; loseCompanion(h, t, tell(h, "COMPANION_RELEASED", { companion: h.companion.name })); h.stats.companionsLost -= 1; break;
     case "FreezeCompanion": {
       // the companion leaves and comes back as a summoning card of its rarity (coherence is not kept)
       const cp = h.companion;
@@ -1463,7 +1449,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       if (cardId < 0) return "Текущий спутник не может вернуться в карту";
       removeCard(h, handIndex); h.stats.cardsUsed += 1;
       addCard(h, cardId, { companionIdx: cp.idx, name: cp.name });
-      loseCompanion(h, t, `${cp.name} уходит в отгул и превращается в карту призыва.`); h.stats.companionsLost -= 1;
+      loseCompanion(h, t, tell(h, "COMPANION_TO_CARD", { companion: cp.name })); h.stats.companionsLost -= 1;
       say(`получена карта «${CARDS[cardId].title}» с ${cp.name}.`);
       return null;
     }
@@ -1579,8 +1565,8 @@ export function step(h: HeroState, t: number) {
   if (h.cardTicks >= CARD_EVERY_TICKS) {
     h.cardTicks = 0;
     const c = drawCard();
-    if (addCard(h, c)) log(h, t, "card", `Янтарному духу выпала карта «${CARDS[c].title}».`);
-    else log(h, t, "card", `Карта «${CARDS[c].title}» пропала: в руке уже ${MAX_CARDS} карт.`);
+    if (addCard(h, c)) log(h, t, "card", tell(h, "CARD_DRAWN", { card: CARDS[c].title }));
+    else log(h, t, "card", tell(h, "CARD_LOST", { card: CARDS[c].title, count: MAX_CARDS }));
   }
   if (!h.companion && h.mode !== "dead") {
     h.companionWait += 1;
@@ -1641,16 +1627,16 @@ export function advance(h: HeroState, lastTick: number, now: number): number {
 export function bless(h: HeroState, t: number): string | null {
   if (h.energy < HELP_COST) return "Недостаточно янтарной силы";
   h.energy -= HELP_COST;
-  if (rnd() < 0.25 && h.cards.length < MAX_CARDS) { const c = drawCard(); addCard(h, c); log(h, t, "card", `Вместе с благословением выпала карта «${CARDS[c].title}».`); }
-  if (h.mode === "dead") revive(h, t, `Янтарный свет вернул ${h.name} к жизни прямо на месте!`);
+  if (rnd() < 0.25 && h.cards.length < MAX_CARDS) { const c = drawCard(); addCard(h, c); log(h, t, "card", tell(h, "CARD_WITH_HELP", { card: CARDS[c].title })); }
+  if (h.mode === "dead") revive(h, t, tell(h, "REVIVE_SPIRIT"));
   else if (h.mode === "fight" && h.monster) {
     const dmg = Math.ceil(h.monster.maxHp * 0.6);
     h.monster.hp -= dmg;
-    log(h, t, "spirit", `С неба ударил янтарный луч: ${h.monster.name} теряет ${dmg} здоровья!`);
+    log(h, t, "spirit", tell(h, "SPIRIT_LIGHTNING", { mob: h.monster.name, value: dmg }));
     if (h.monster.hp <= 0) { h.monster.hp = 0; finishFight(h, t); }
-  } else if (h.hp < h.maxHp) { h.hp = h.maxHp; h.resting = false; log(h, t, "spirit", `${h.name} чувствует тёплое сияние. Раны затянулись.`); }
-  else if (h.companion && h.companion.hp < h.companion.maxHp) { healCompanion(h, 50); log(h, t, "spirit", `Янтарный свет исцеляет ${h.companion.name}.`); }
-  else { gainGold(h, 5 * h.level); log(h, t, "spirit", `${h.name} ${v(h, "нашёл", "нашла")} в кармане ${5 * h.level} зол., которых там точно не было.`); }
+  } else if (h.hp < h.maxHp) { h.hp = h.maxHp; h.resting = false; log(h, t, "spirit", tell(h, "SPIRIT_HEAL")); }
+  else if (h.companion && h.companion.hp < h.companion.maxHp) { healCompanion(h, 50); log(h, t, "spirit", tell(h, "SPIRIT_HEAL_COMPANION", { companion: h.companion.name })); }
+  else { gainGold(h, 5 * h.level); log(h, t, "spirit", tell(h, "SPIRIT_GOLD", { coins: 5 * h.level })); }
   return null;
 }
 export function vote(h: HeroState, option: 0 | 1): string | null {
