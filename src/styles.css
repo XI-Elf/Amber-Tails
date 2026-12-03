@@ -434,3 +434,23 @@ main { min-width:0; }
 .choices.pick { flex-direction: column; align-items: stretch; margin: 10px 0; }
 .choices.pick h3 { margin: 0; }
 .choices.pick button { text-align: left; white-space: normal; }
+
+/* influence journal («Влияние») */
+.influence .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 8px 0; align-items: center; }
+.influence .filters select { max-width: 100%; width: auto; }
+.influence .filters label { display: inline-flex; align-items: center; gap: 6px; }
+.influence .filters input[type=checkbox] { width: auto; margin: 0; }
+.nowrap { white-space: nowrap; }
+.impacts .kind-inline { display: none; }
+@media (max-width: 640px) {
+  .impacts .kind-col { display: none; }
+  .impacts .kind-inline { display: block; }
+}
+.table-scroll { overflow-x: auto; }
+.impacts { border-collapse: collapse; width: 100%; }
+.impacts th { text-align: left; font-weight: 600; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+.impacts td { padding: 3px 8px 3px 0; border-bottom: 1px dotted var(--line); vertical-align: top; }
+.impacts td:last-child, .impacts th:last-child { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.impacts tr.me td { background: color-mix(in srgb, var(--amber-ink) 8%, transparent); }
+.pos { color: var(--energy); } .neg { color: var(--foe); }
+.persons .me { font-weight: 600; }

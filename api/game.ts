@@ -128,7 +128,7 @@ export default async function handler(req: any, res: any) {
     });
     if (e) { console.error("game_save", e); return res.status(500).json({ error: "Ошибка сервера" }); }
     if (!ok) continue; // concurrent update, retry
-    await flushWorldActions(db, SECRET, outbox, now);
+    await flushWorldActions(db, SECRET, outbox, now, { key: memberKey, name: state.name });
     // the politics page needs the world as it is right after the change (GET /api/world is cached for 30 s)
     const fresh = action === "politics" ? (await loadWorld(db, SECRET, now)).w : undefined;
     return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError, memberKey, world: fresh });

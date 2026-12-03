@@ -1608,6 +1608,8 @@ function questFight(h: HeroState, t: number, q: Quest, mob?: number) {
   q.fighting = true; q.alive = undefined;
   log(h, t, "fight", tell(h, "BATTLE_START", { mob: m.name, mtype: m.type, level: m.level }));
 }
+/** The Tale: preferences.place_is_hometown — the hero's home city puts him in its inner circle */
+const isHometown = (h: HeroState, place: number) => !!h.prefs.place && PLACES[place]?.name === h.prefs.place;
 /** _finish_quest: experience, power for every participant by result, habits from the markers used */
 function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   const info = q.stack!.pop();
@@ -1637,8 +1639,9 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
     if (a.k === "person") {
       if (kb.prof.includes(a.uid)) amount /= PERSON_TYPES_NUMBER;
       if (result === "failed") (h.interfered ??= {})[a.id] = h.stats.ticks;
-      worldAct(h, { kind: "power", placeId: place, personId: a.id, amount: Math.round(amount), clanId: h.clanId });
-    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId });
+      worldAct(h, { kind: "power", placeId: place, personId: a.id, amount: Math.round(amount), clanId: h.clanId, level: h.level,
+        inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place) });
+    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place) });
   }
   if (h.worldOutbox && h.worldOutbox.length > 200) h.worldOutbox.splice(0, h.worldOutbox.length - 200);
   // HABIT_CHANGE_SOURCE: a player's choice moves the trait by the active delta, the hero's own one only against the trait
