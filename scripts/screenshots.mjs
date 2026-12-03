@@ -24,6 +24,13 @@ const session = {
 };
 const board = Array.from({ length: 12 }, (_, i) => ({ name: ["Мирра", "Бран", "Хлюп", "Сестра Ржавь", "Ворчун", "Окулина", "Тимофей-7", "Гнилоуст", "Пятак", "Ласка", "Дед Мазут", "Кривь"][i], level: 30 - i * 2, kills: 900 - i * 61, quests: 200 - i * 13, collection: 40 - i * 3 }));
 
+// influence journal sample (/api/influence)
+const heroes = ["Мирра", "Бран", "Хлюп", "Окулина", "Пятак"];
+const INFL = { available: true, limit: 500, impacts: Array.from({ length: 14 }, (_, i) => ({
+  id: 100 - i, t: Date.now() - i * 41 * 60_000, turn: 0, kind: i % 3 === 0 ? 0 : 1, hero: heroes[i % 5], targetType: i % 4 === 3 ? 1 : 2,
+  target: i % 4 === 3 ? 0 : [0, 1, 2][i % 3], amount: i % 5 === 2 ? -(180 + i * 7) : 240 + i * 31, requested: i === 4 ? 1200 : i % 5 === 2 ? -(180 + i * 7) : 240 + i * 31,
+  source: i === 6 ? "partner" : "quest", ...(i % 5 === 0 ? { me: true } : {}) })).map((r) => (r.requested === 1200 ? { ...r, amount: 300 } : r)) };
+const INFL_CIRCLES = { available: true, size: 3, circles: { 0: { circle: [{ name: "Мирра", amount: 2410, me: true }, { name: "Бран", amount: -930 }, { name: "Хлюп", amount: 512 }], positive: 4, negative: 2 }, 1: { circle: [{ name: "Окулина", amount: 777 }], positive: 1, negative: 0 } } };
 const browser = await chromium.launch();
 async function shot(name, { path = "/", tab, signedIn = true, mobile = false, dark = false, act, full = true } = {}) {
   if (only.length && !only.includes(name)) return;
@@ -36,6 +43,7 @@ async function shot(name, { path = "/", tab, signedIn = true, mobile = false, da
     return r.fulfill({ status: 200, json: {} });
   });
   await ctx.route(/challenges\.cloudflare\.com/, (r) => r.abort());
+  await ctx.route(/\/api\/influence/, (r) => r.fulfill({ json: r.request().url().includes('circles') ? INFL_CIRCLES : INFL }));
   await ctx.route(`${base}/api/game`, (r) => r.fulfill({ body: fixture, contentType: "application/json" }));
   // .tmp/world.json (npm run world-fixture) shows an aged shared world; without it the map shows the starting one
   const world = existsSync(".tmp/world.json") ? readFileSync(".tmp/world.json", "utf8") : null;
@@ -57,6 +65,8 @@ await shot("hero");
 await shot("hero-mobile", { mobile: true });
 await shot("auth", { signedIn: false });
 await shot("world", { tab: "Мир", act: (p) => p.locator(".world-map .city-pin").nth(0).click() });
+await shot("influence", { tab: "Мир", full: false, act: async (p) => { await p.locator(".world-map .city-pin").nth(0).click(); await p.waitForTimeout(300); await p.locator(".city .persons").screenshot({ path: ".tmp/shots/influence-circle.png" }); await p.locator(".influence").screenshot({ path: ".tmp/shots/influence-journal.png" }); } });
+await shot("influence-mobile", { tab: "Мир", mobile: true, full: false, act: async (p) => { await p.locator(".influence").scrollIntoViewIfNeeded(); } });
 await shot("world-hex", { tab: "Мир", act: async (p) => {
   const b = await p.locator('.world-map svg path[fill="#7a1f1c"]').first().boundingBox();
   if (b) await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);

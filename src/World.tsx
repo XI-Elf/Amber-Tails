@@ -4,6 +4,7 @@ import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SP
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 import Politics from "./Politics";
 import HexPanel from "./HexPanel";
+import Influence, { CircleLine, useCircles } from "./Influence";
 import { supabase } from "./supabase";
 
 const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
@@ -32,6 +33,8 @@ export default function World({ heroTown }: { heroTown?: string }) {
   const w = useMemo(() => getWorld(), [ver]);
   const regions = useMemo(() => knownRegions(), [ver]);
   const events = (w.events ?? []).slice(-12).reverse();
+  const circles = useCircles(ver);
+  const [focus, setFocus] = useState<number | null>(null);
 
   return (
     <>
@@ -68,8 +71,10 @@ export default function World({ heroTown }: { heroTown?: string }) {
             {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race]?.[q.gender === "f" ? 1 : 0] ?? q.race} · влияние {q.power}%
               {q.building && <> · постройка «{q.building.name}»</>}
               {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
+              <div className="small"><CircleLine c={circles[q.id]} /></div>
             </li>)}
           </ul>
+          <p className="small"><button className="link" onClick={() => { setFocus(null); setTimeout(() => setFocus(p.id)); document.querySelector(".influence")?.scrollIntoView({ behavior: "smooth" }); }}>История влияния в городе</button></p>
           {p.exchanges.length > 0 && <><h4>Законы о ресурсах</h4><ul className="small">{p.exchanges.map((e) => <li key={e.bill}>№{e.bill}: {e.text}</li>)}</ul></>}
           <details>
             <summary className="small">Соответствие специализациям</summary>
@@ -94,6 +99,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
         </dl>
       </details>
     </section>
+    <Influence world={w} signedIn={signedIn} focusPlace={focus} ver={ver} />
     <Politics world={w} onWorld={() => setVer((x) => x + 1)} />
     </>
   );
