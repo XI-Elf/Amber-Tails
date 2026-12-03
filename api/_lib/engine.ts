@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACT_EFFECTS, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { CITY_LAYOUT, getWorld, heroPlace, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { CITY_LAYOUT, getWorld, heroPlace, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, heroRoute, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import {
   canDoStep as _canDoStep, doStep as qgDoStep, DONOTHING_TYPE, generateQuest, makeChoice as qgMakeChoice, MARKER_GROUPS, MARKERS, nearestChoice,
   participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
@@ -1468,7 +1468,7 @@ function questFrom(q: Quest, to: number): { from: number; extra: number } {
   if (pos.near !== undefined) return { from: pos.near, extra: 2 };
   if (pos.road) {
     const [a, b, pct] = pos.road;
-    const len = routeFactors(route(a, b)).length;
+    const len = routeFactors(heroRoute(a, b)).length;
     if (to === b) return { from: b, extra: Math.round((1 - pct) * len) };
     return pct < 0.5 ? { from: a, extra: Math.round(pct * len) } : { from: b, extra: Math.round((1 - pct) * len) };
   }
@@ -1480,7 +1480,7 @@ function moveTask(h: HeroState, q: Quest, to: number, road?: { from: number; pct
     const pos = q.pos ?? {};
     if (pos.road && pos.road[0] === road.from && pos.road[1] === to) {
       // already on this road: go on from where the hero is
-      const f = routeFactors(route(road.from, to));
+      const f = routeFactors(heroRoute(road.from, to));
       const len = Math.max(2, Math.round(f.length * pathModifier(h, PLACES[to].name)));
       return { k: "move", from: road.from, to, length: len, progress: pos.road[2] * len, stop: road.pct, speed: f.speed, danger: f.danger };
     }
@@ -1491,7 +1491,7 @@ function moveTask(h: HeroState, q: Quest, to: number, road?: { from: number; pct
     }
   } else ({ from, extra } = questFrom(q, to));
   if (from === to) return { k: "move", from, to, length: Math.max(1, extra), progress: 0, stop: 1, speed: 1, danger: 1 };
-  const f = routeFactors(route(from, to));
+  const f = routeFactors(heroRoute(from, to));
   const length = Math.max(2, Math.round((f.length + extra) * pathModifier(h, PLACES[to].name)));
   return { k: "move", from, to, length, progress: 0, stop: road ? road.pct : 1, speed: f.speed, danger: f.danger };
 }
@@ -1729,9 +1729,9 @@ function runQuestTask(h: HeroState, t: number, q: Quest) {
   if (task.k === "move") {
     // guild escort (FAST_TRANSPORTATION): leaving the emissary's city the hero is taken safely to the next city on the way
     if (task.progress === 0 && task.from !== task.to && h.clanId && clanHooks?.fastTransport(h, task.from)) {
-      const r = route(task.from, task.to);
+      const r = heroRoute(task.from, task.to);
       if (r.places.length > 1) {
-        const next = r.places[1], firstLeg = route(task.from, next).cells.length - 1;
+        const next = r.places[1], firstLeg = r.cells.findIndex(([x, y]) => x === PLACES[next].x && y === PLACES[next].y);
         task.progress = Math.min(task.length * task.stop - 1, task.length * firstLeg / Math.max(1, r.cells.length - 1));
         log(h, t, "quest", tell(h, "GUILD_ESCORT", { town: PLACES[next].name }));
       }
