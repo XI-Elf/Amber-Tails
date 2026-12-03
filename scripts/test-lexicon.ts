@@ -2,7 +2,9 @@
 import { formsCount, integer, Properties, Word, WordForm } from "../api/_lib/utg/words.js";
 import { Template } from "../api/_lib/utg/templates.js";
 import { nameWord } from "../api/_lib/utg/names.js";
-import { EXTERNALS, heroForm, knownName, nameForm, phrase, speechInternals, withSuffix } from "../api/_lib/speech.js";
+import { casesForm, EXTERNALS, heroForm, knownName, nameForm, phrase, render as renderText, speechInternals, titled, withSuffix } from "../api/_lib/speech.js";
+import { QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "../api/_lib/quest_texts.js";
+import { PERSONS } from "../api/_lib/world.js";
 import { PHRASES } from "../api/_lib/phrases.js";
 import { ARTIFACTS, COMPANIONS, MOBS } from "../api/_lib/tale.js";
 import { PLACES } from "../api/_lib/world.js";
@@ -82,6 +84,22 @@ for (const key of Object.keys(PHRASES)) {
     }
   }
 }
+// quest chain texts: every template renders with people, an emissary, and with missing actors
+const quests: string[] = [...Object.values(QUEST_TITLES), ...Object.values(UPGRADE_TEXTS)];
+for (const group of [QUEST_MESSAGES, REWARD_TEXTS]) for (const m of Object.values(group)) for (const v of Object.values(m)) quests.push(...(Array.isArray(v) ? v : [v]));
+const pf = PERSONS.find((p) => p.gender === "f")!, pm = PERSONS.find((p) => p.gender === "m")!;
+for (const src of quests) {
+  for (const [hero, init, recv] of [[ivan, casesForm(pf.name, "f"), casesForm(pm.name, "m")], [maria, titled("эмиссар", "Ильмар"), undefined]] as const) {
+    const s = renderText(src, { hero, initiator: init, receiver: recv, antagonist: "Посмертный должник", receiver_position: "Висячий Причал",
+      initiator_position: "Дымная Верфь", antagonist_position: "Ржавое Гнездо", coins: 3, artifact: "Ржавый тесак" });
+    ok(!/[\[\]]|undefined/.test(s) && s.length > 3, `quest text «${src}» → «${s}»`);
+    for (const id of new Template(src, EXTERNALS).words(EXTERNALS)) ok(dict.has(id), `quest text: no word «${id}»`);
+    if (process.env.SHOW) out.push(`QUEST: ${s}`);
+    n++;
+  }
+}
+eq(renderText("[Initiator] [получил|initiator] посылку", { initiator: casesForm(pf.name, "f") }), `${pf.name[0]} получила посылку`, "person agreement");
+eq(renderText("[Initiator] шепчет [hero|дт]", { initiator: titled("эмиссар", "Ильмар"), hero: maria }), "Эмиссар Ильмар шепчет Марии", "emissary");
 ok(phrase("FLAVOR", { hero: maria, companion: "Гадалка по облакам" }, ["companion"]).length > 0, "phrase()");
 if (out.length) console.log(out.join("\n"));
 if (fails) { console.error(`${fails} lexicon checks failed`); process.exit(1); }
