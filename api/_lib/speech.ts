@@ -73,12 +73,15 @@ let random: () => number = Math.random;
 /** the engine passes its own random source, so texts follow the seeded simulation in tests */
 export function setSpeechRandom(r: () => number) { random = r; }
 
-/** Render a random variant of a lexicon key (restricted by tags like "companion", "race:ELF"). */
-export function phrase(key: string, vars: Record<string, Var>, tags: string[] = []): string {
+/**
+ * Render a random variant of a lexicon key. Tags ("companion", "race:ELF") are the situation: by default the variants
+ * matching the most tags win (utg nearest); with any=true every variant whose tags hold is equally likely.
+ */
+export function phrase(key: string, vars: Record<string, Var>, tags: string[] = [], any = false): string {
   load();
   const ext: Externals = {};
   for (const [k, v] of Object.entries(vars)) ext[k] = external(v);
-  const list = lexicon!.nearest(key, new Set(tags));
+  const list = any ? lexicon!.fitting(key, new Set(tags)) : lexicon!.nearest(key, new Set(tags));
   const t = list[Math.floor(random() * list.length)] ?? list[0];
   try {
     return t.substitute(ext, dict!);

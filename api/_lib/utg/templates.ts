@@ -147,6 +147,12 @@ export class Lexicon {
   has(key: string) { return this.data.has(key); }
   keys() { return [...this.data.keys()]; }
   templates(key: string) { return (this.data.get(key) ?? []).map((x) => x.t); }
+  /** every template whose restrictions all hold (utg get_templates) */
+  fitting(key: string, restrictions: Set<string>): Template[] {
+    const list = this.data.get(key);
+    if (!list) throw new Error(`utg: unknown lexicon key ${key}`);
+    return list.filter(({ r }) => [...r].every((x) => restrictions.has(x))).map(({ t }) => t);
+  }
   /** utg get_random_nearest_template: among templates whose restrictions all hold, those matching the most restrictions */
   nearest(key: string, restrictions: Set<string>): Template[] {
     const list = this.data.get(key);
