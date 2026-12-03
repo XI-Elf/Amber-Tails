@@ -430,3 +430,6 @@ main { min-width:0; }
 .race-detail dt { font-weight: 600; }
 .race-detail dd { margin: 0; }
 @media (max-width: 480px) { .race-detail dl { grid-template-columns: 1fr; } .race-detail dd { margin-bottom: 4px; } }
+.choices.pick { flex-direction: column; align-items: stretch; margin: 10px 0; }
+.choices.pick h3 { margin: 0; }
+.choices.pick button { text-align: left; white-space: normal; }
