@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -267,15 +267,7 @@ function Game() {
         <h3>Карты Хранителя <span className="muted small">{h.cards.length}</span></h3>
         {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
           <ul className="cards">
-            {h.cards.map((c, i) => (
-              <li key={i} className={`r${CARDS[c].rarity}`}>
-                <div>
-                  <b>{CARDS[c].title}</b> <span className="muted small">{RARITY[CARDS[c].rarity]}{cardText(c).when ? ` · ${cardText(c).when}` : ""}</span>
-                  <p className="muted small card-desc">{cardText(c).text}</p>
-                </div>
-                <button disabled={!cardPlayable(c)} onClick={() => call("card", { index: i })}>Применить</button>
-              </li>
-            ))}
+            {h.cards.map((c, i) => <CardRow key={`${i}:${c}`} h={h} id={c} onUse={(value) => call("card", value === undefined ? { index: i } : { index: i, value })} />)}
           </ul>
         )}
         <h3>Коллекция <span className="muted small">{h.collection.length} / {COLLECTION.length}</span></h3>
@@ -284,6 +276,29 @@ function Game() {
         )}
       </section>
     </div>
+  );
+}
+
+/** A card in the hand. Race / archetype / class change cards let the player pick the new value first. */
+function CardRow({ h, id, onUse }: { h: HeroState; id: number; onUse: (value?: string) => void }) {
+  const c = CARDS[id];
+  const change = ["ChangeRace", "ChangeArchetype", "ChangeClass"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
+  const [val, setVal] = useState("");
+  const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
+  return (
+    <li className={`r${c.rarity}`}>
+      <div>
+        <b>{c.title}</b> <span className="muted small">{RARITY[c.rarity]}{cardText(id).when ? ` · ${cardText(id).when}` : ""}</span>
+        <p className="muted small card-desc">{cardText(id).text}</p>
+        {change?.blocked && <p className="muted small">{change.blocked}</p>}
+        {change && !change.blocked && (
+          <select value={chosen} onChange={(e) => setVal(e.target.value)}>
+            {change.options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </select>
+        )}
+      </div>
+      <button disabled={!cardPlayable(id) || !!change?.blocked || (!!change && !chosen)} onClick={() => onUse(change ? chosen : undefined)}>Применить</button>
+    </li>
   );
 }
 
