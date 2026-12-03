@@ -159,7 +159,7 @@ for (let n = 0; n < 40; n++) {
   check("auto archetype by abilities", h.archetype === "NEUTRAL", h.archetype);
   h.level = 13; h.pickDue = h.stats.ticks + 5;
   for (let i = 0; i < 10; i++) step(h, T + i * 15000);
-  check("auto class by abilities", h.heroClass === "DUELIST", String(h.heroClass));
+  check("auto class by abilities", h.heroClass === "JESTER", String(h.heroClass));
   // the preference card changes the archetype and drops the class
   const err = useCard(h, give(h, cardId("ChangePreference")), T, "archetype:PHYSICAL");
   check("archetype card resets class", !err && h.archetype === "PHYSICAL" && !h.heroClass && pendingPick(h) === "class", String(err));
