@@ -218,7 +218,10 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       const [cx, cy] = hexCenter(x, y);
       legends.push({ x: cx, y: cy, name: rec.name, text: rec.legend ?? "" });
     }
-    return { fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions().filter((r) => !AREA_KINDS.has(r.kind)), areas: placeLabels(knownRegions(), regionCells(knownRegions(), baseTerrain, (i) => isKnown(i, w)), measureEm,
+    // Masters' buildings from the Book of Fates: a small house
+    const buildings: { x: number; y: number; name: string }[] = [];
+    for (const b of Object.values(w.buildings ?? {})) { if (at(b.x, b.y) === "UNKNOWN") continue; const [cx, cy] = hexCenter(b.x, b.y); buildings.push({ x: cx, y: cy, name: b.name }); }
+    return { buildings, fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions().filter((r) => !AREA_KINDS.has(r.kind)), areas: placeLabels(knownRegions(), regionCells(knownRegions(), baseTerrain, (i) => isKnown(i, w)), measureEm,
       (k) => (LABEL[k]?.size ?? 0.9) * 1.25, labelObstacles(box)), legends };
   }, [ver, fontsReady]);
 
@@ -328,6 +331,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         ? <polyline key={i} points={l.pts} fill="none" stroke="#ffffff" strokeWidth={0.12} strokeDasharray="0.22 0.2" style={{ pointerEvents: "none" }} />
         : <polyline key={i} points={l.pts} fill="none" stroke="#4a2c10" strokeWidth={0.12} strokeDasharray="0.4 0.16" style={{ pointerEvents: "none" }} />)}
       {map.fords.map(([x, y], i) => <rect key={i} x={x - 0.16} y={y - 0.06} width={0.32} height={0.12} rx={0.03} fill="#5a3a1a"><title>брод</title></rect>)}
+      {map.buildings.map((b, i) => (
+        <path key={`b${i}`} style={{ pointerEvents: "none" }} d={`M${b.x - 0.2} ${b.y + 0.18}v-0.2l0.2-0.18l0.2 0.18v0.2z`} fill="#6b4a2b" stroke="#fffaf2" strokeWidth={0.04}><title>{b.name}</title></path>
+      ))}
       {map.legends.map((l, i) => (
         <g key={`l${i}`} style={{ pointerEvents: "none" }}>
           <path d={`M${l.x - 0.12} ${l.y + 0.2}l0.3-0.42l0.06 0.05l-0.3 0.42z`} fill="#7a1f1c" />
