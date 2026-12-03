@@ -12,7 +12,11 @@ while (t < end) {
   t += TICK_SEC * 1000;
   step(h, t);
   // keep the latest snapshot in which the hero travels with a quest choice or fights, for a lively screen
-  if (end - t < 3 * 3600 * 1000 && (h.mode === "travel" && !!h.quest?.choice?.alts.length && (h.quest.stack?.length ?? 0) > 1)) best = structuredClone(h);
+  if (end - t < 3 * 3600 * 1000 && (h.mode === "travel" && !!h.quest?.choice?.alts.length && (h.quest.stack?.length ?? 0) > 1)) {
+    // prefer a moment on the road between two cities, so the world map shows the hero's route
+    const onRoad = h.quest.task?.k === "move" && h.quest.task.from !== h.quest.task.to && h.quest.task.stop >= 1 && h.quest.task.progress > h.quest.task.length * 0.3 && h.quest.task.progress < h.quest.task.length * 0.6;
+    if (onRoad || !best || best.quest?.task?.k !== "move") best = structuredClone(h);
+  }
 }
 const out = best ?? h;
 if (out.cards.length < 3) out.cards.push(0, 5, 12);

@@ -1,22 +1,43 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
-import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
+import WorldMap, { cityRank, MAP_LEGEND, type HeroMarker } from "./WorldMap";
+import { heroOnMap, RACE_COLORS } from "../api/_lib/heromap";
+import type { HeroState } from "../api/_lib/engine";
 import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import Influence, { CircleLine, useCircles } from "./Influence";
-import { supabase } from "./supabase";
+import { gameCall, supabase } from "./supabase";
 
 const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
 const peoples = (races: Record<string, number>) =>
   Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
 const RACE_ONE: Record<string, [string, string]> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
+const RACE_ONE_TITLE = (race: string, g: string) => RACE_INFO[race]?.one[g === "f" ? 1 : 0] ?? race;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
     "COMPANION_REGEN_CHANCE", "RESET_RELIGION_CEREMONY_TIMEOUT_CHANCE", "POLITIC_POWER_BONUS"].includes(k) ? pct(v) : String(Math.round(v * 100) / 100);
 
-export default function World({ heroTown }: { heroTown?: string }) {
+/** The player's own hero, refreshed every game tick while the map is open (null when not signed in or no hero yet). */
+function useMyHero(signedIn: boolean) {
+  const [hero, setHero] = useState<HeroState | null>(null);
+  useEffect(() => {
+    if (!signedIn) { setHero(null); return; }
+    let live = true, timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => gameCall("state").then((r) => {
+      if (!live) return;
+      setHero(r.hero ?? null);
+      const next = r.hero ? Math.max(3000, (r.lastTick ?? 0) + (r.tickSec ?? 15) * 1000 - (r.serverTime ?? Date.now()) + 800) : 0;
+      if (next) timer = setTimeout(load, Math.min(next, 60_000));
+    }).catch(() => { if (live) timer = setTimeout(load, 30_000); });
+    load();
+    return () => { live = false; clearTimeout(timer); };
+  }, [signedIn]);
+  return hero;
+}
+
+export default function World() {
   const [ver, setVer] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [cell, setCell] = useState<[number, number] | null>(null);
@@ -35,6 +56,12 @@ export default function World({ heroTown }: { heroTown?: string }) {
   const events = (w.events ?? []).slice(-12).reverse();
   const circles = useCircles(ver);
   const [focus, setFocus] = useState<number | null>(null);
+  const hero = useMyHero(signedIn);
+  const heroTown = hero?.town;
+  const where = useMemo(() => (hero ? heroOnMap(hero) : null), [hero, ver]);
+  const markers = useMemo<HeroMarker[]>(() => (hero && where ? [{
+    name: hero.name, race: hero.race, raceName: RACE_ONE_TITLE(hero.race, hero.gender), mine: true, at: where.at, path: where.path, to: where.to, status: where.status, dead: hero.mode === "dead",
+  }] : []), [hero, where]);
 
   return (
     <>
@@ -44,13 +71,22 @@ export default function World({ heroTown }: { heroTown?: string }) {
       <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">
         <WorldMap heroTown={heroTown} sel={sel} onSelect={(id) => { setSel(id); setCell(null); }} sizes={sizes} ver={ver}
-          selCell={cell} onSelectCell={(c) => { setCell(c); setSel(null); }} />
+          selCell={cell} onSelectCell={(c) => { setCell(c); setSel(null); }} heroes={markers} />
       </div>
       <ul className="map-legend small">
         {MAP_LEGEND.map(([c, n]) => <li key={n}><i style={{ background: c }} />{n}</li>)}
         <li><i className="road" />дорога</li><li><i className="lane" />воздушный путь</li>
       </ul>
-      {heroTown && <p className="small muted">Янтарным отмечен город, где сейчас ваш герой: {heroTown}.</p>}
+      {hero && where && (
+        <p className="small hero-where"><i className="hero-chip mine" style={{ background: RACE_COLORS[hero.race] }} />
+          <b>{hero.name}</b> {where.status}{hero.mode === "dead" ? " (без сознания)" : ""}.{" "}
+          <span className="muted">{where.path.length > 1 ? "Пунктир показывает путь по дорогам до цели. " : ""}Янтарным отмечен город, где герой был последним: {heroTown}.</span></p>
+      )}
+      {hero && (
+        <ul className="map-legend race-legend small" aria-label="Цвета народов на карте">
+          {Object.entries(RACE_COLORS).map(([r, c]) => <li key={r}><i className="hero-chip" style={{ background: c }} />{RACE_INFO[r]?.many ?? r}</li>)}
+        </ul>
+      )}
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
