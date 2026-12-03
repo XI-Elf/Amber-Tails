@@ -93,6 +93,20 @@ await shot("world-zoom-mobile", { tab: "Мир", mobile: true, full: false, act:
   console.log("mobile tap, hex panel:", await p.locator(".city.hex h3, .city h3").first().textContent().catch(() => "none"));
   await p.locator(".world-map svg").scrollIntoViewIfNeeded();
 } });
+// the player's hero on the map: a circle in the colour of their people and the dashed route to the destination
+const heroWhere = async (p) => console.log("hero on map:", await p.locator(".hero-where").textContent().catch(() => "none"), "| route points:", await p.locator(".hero-route").first().getAttribute("points").then((x) => x?.split(" ").length).catch(() => 0));
+const zoomToHero = async (p, mobile) => {
+  const svg = p.locator(".world-map svg"); await svg.scrollIntoViewIfNeeded();
+  const d = await p.locator(".hero-dot.mine circle").nth(1).boundingBox();
+  // the wheel keeps the point under the cursor in place, so zooming at the hero keeps the hero in view (on a phone this stands in for a pinch)
+  await p.mouse.move(d.x + d.width / 2, d.y + d.height / 2);
+  for (let i = 0; i < (mobile ? 3 : 4); i++) { await p.mouse.wheel(0, -250); await p.waitForTimeout(80); }
+  await heroWhere(p); await svg.scrollIntoViewIfNeeded();
+};
+await shot("world-heroes", { tab: "Мир", full: false, act: async (p) => { await heroWhere(p); await p.locator(".world-map").scrollIntoViewIfNeeded(); await p.locator(".page-world section.card").first().screenshot({ path: ".tmp/shots/world-heroes-card.png" }); } });
+await shot("world-heroes-zoom", { tab: "Мир", full: false, act: (p) => zoomToHero(p, false) });
+await shot("world-heroes-mobile", { tab: "Мир", mobile: true, full: false, act: (p) => zoomToHero(p, true) });
+await shot("world-heroes-mobile-full", { tab: "Мир", mobile: true, full: false, act: async (p) => { await p.locator(".world-map").scrollIntoViewIfNeeded(); await p.locator(".page-world section.card").first().screenshot({ path: ".tmp/shots/world-heroes-mobile-card.png" }); } });
 await shot("bestiary", { tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
 await shot("artifacts", { tab: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
 await shot("companions", { tab: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });

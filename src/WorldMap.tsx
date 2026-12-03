@@ -1,8 +1,12 @@
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { memo, type CSSProperties, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { baseTerrain, HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, isKnown, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
 import { AREA_KINDS, LINE_GAP, placeLabels, regionCells } from "./mapLabels";
+import { raceColor, type Pt } from "../api/_lib/heromap";
+
+/** a hero on the map: a circle in the colour of their people, and while travelling a line along the roads to the destination */
+export interface HeroMarker { name: string; race: string; raceName: string; mine?: boolean; at: Pt; path: Pt[]; to?: number; status: string; dead?: boolean }
 
 // The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
 // sky and lakes are hexes too, mountains form chains of brown hexes, rivers and roads are lines over the grid,
@@ -132,9 +136,9 @@ function measureEm(text: string): number {
 }
 const LETTER_SPACING = 0.08; // em
 
-export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, selCell, onSelectCell }: {
+export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, selCell, onSelectCell, heroes }: {
   heroTown?: string; sel: number | null; onSelect: (id: number) => void; sizes: Record<number, number>; ver: number;
-  selCell?: [number, number] | null; onSelectCell?: (cell: [number, number]) => void;
+  selCell?: [number, number] | null; onSelectCell?: (cell: [number, number]) => void; heroes?: HeroMarker[];
 }) {
   function click(e: MouseEvent<SVGSVGElement>) {
     if (!onSelectCell) return;
@@ -366,6 +370,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
             style={{ pointerEvents: "none" }}>{r.name}</text>
         );
       })}
+      {heroes && heroes.length > 0 && <HeroRoutes heroes={heroes} ts={ts} />}
       {PLACES.map((c) => {
         const size = sizes[c.id] ?? c.size;
         const [cx, cy] = hexCenter(c.x, c.y);
@@ -383,6 +388,7 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         );
       })}
       {selCell && <polygon points={hexPoints(selCell[0], selCell[1], 0.94)} fill="none" stroke="#d9581c" strokeWidth={0.12} style={{ pointerEvents: "none" }} />}
+      {heroes && heroes.length > 0 && <HeroDots heroes={heroes} ts={ts} />}
     </svg>
     <div className="map-zoom-ctl">
       <button type="button" aria-label="Приблизить" title="Приблизить" disabled={view.s >= MAX_ZOOM} onClick={() => zoomAt(1.5)}>+</button>
@@ -392,6 +398,52 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
     </div>
   );
 });
+
+const ptsAttr = (p: Pt[]) => p.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(" ");
+const mineLast = (heroes: HeroMarker[]) => [...heroes].sort((a, b) => Number(!!a.mine) - Number(!!b.mine));
+/** Heroes' routes, under the city pins: a dashed line in the colour of the hero's people along the roads to the destination,
+ * which is outlined in the same colour (a city's hex, or a ring on the road when the hero stops halfway). */
+function HeroRoutes({ heroes, ts }: { heroes: HeroMarker[]; ts: number }) {
+  return (
+    <g className="hero-layer" style={{ pointerEvents: "none" }}>
+      {mineLast(heroes).filter((h) => h.path.length > 1).map((h, i) => {
+        const c = raceColor(h.race), end = h.path[h.path.length - 1], pts = ptsAttr(h.path);
+        return (
+          <g key={i} opacity={h.mine ? 1 : 0.75}>
+            <polyline points={pts} fill="none" stroke="#fffaf2" strokeWidth={0.22 * ts} strokeLinejoin="round" strokeLinecap="round" opacity={0.9} />
+            <polyline className="hero-route" points={pts} fill="none" stroke={c} strokeWidth={0.12 * ts} strokeDasharray={`${0.3 * ts} ${0.18 * ts}`} strokeLinejoin="round" strokeLinecap="round"
+              style={{ ["--dash" as string]: `${-0.96 * ts}` } as CSSProperties} />
+            {h.to === undefined && <circle cx={end[0]} cy={end[1]} r={0.18 * ts} fill="#fffaf2" stroke={c} strokeWidth={0.09 * ts} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+/** Heroes over the map: the player's own hero last and larger, with a soft halo, and the destination city outlined in the hero's colour. */
+function HeroDots({ heroes, ts }: { heroes: HeroMarker[]; ts: number }) {
+  const r = 0.38 * Math.max(0.55, ts);
+  return (
+    <g className="hero-layer" style={{ pointerEvents: "none" }}>
+      {mineLast(heroes).filter((h) => h.path.length > 1 && h.to !== undefined && PLACES[h.to]).map((h, i) => (
+        <polygon key={`d${i}`} className="hero-dest" points={hexPoints(PLACES[h.to!].x, PLACES[h.to!].y, 1.02)} fill="none" stroke={raceColor(h.race)} strokeWidth={0.1}
+          strokeDasharray="0.18 0.1" opacity={h.mine ? 1 : 0.7} />
+      ))}
+      {mineLast(heroes).map((h, i) => {
+        const c = raceColor(h.race), k = h.mine ? 1.3 : 1;
+        return (
+          <g key={`h${i}`} className={h.mine ? "hero-dot mine" : "hero-dot"} opacity={h.dead ? 0.55 : 1} style={{ pointerEvents: "auto" }}>
+            <title>{`${h.name} (${h.raceName}): ${h.status}${h.dead ? ", без сознания" : ""}`}</title>
+            {h.mine && <circle className="hero-halo" cx={h.at[0]} cy={h.at[1]} r={r * 1.9} fill={c} opacity={0.28} />}
+            <circle cx={h.at[0]} cy={h.at[1]} r={r * k} fill={c} stroke="#fffaf2" strokeWidth={0.09 * ts} />
+            <circle cx={h.at[0]} cy={h.at[1]} r={r * k + 0.045 * ts} fill="none" stroke="#1d1208" strokeWidth={0.035 * ts} />
+            {h.mine && <circle cx={h.at[0]} cy={h.at[1]} r={r * 0.36} fill="#fffaf2" />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 export const MAP_LEGEND: [string, string][] = [
   [FILL.HEATH, "вересковая пустошь"], [FILL.FOREST, "смоляной лес"], [FILL.DARK_FOREST, "чёрная чаща"], [FILL.HILLS, "холмы"],
