@@ -18,6 +18,7 @@ import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
+import { CardFan, GameCard } from "./ui/GameCard";
 
 type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
@@ -263,8 +264,11 @@ function Game() {
         )}
       </section>
 
-      <section className="card">
+      <section className="card hand">
         <HandOfCards h={h} call={call} />
+      </section>
+
+      <section className="card">
         <h3>Коллекция <span className="muted small">{h.collection.length} / {COLLECTION.length}</span></h3>
         {h.collection.length === 0 ? <p className="muted small">Герой находит страницы книг в пути.</p> : (
           <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
@@ -314,48 +318,42 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
         </div>
       )}
       {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
-        <ul className={`cards${merging ? " merging" : ""}`}>
-          {h.cards.map((c, i) => <CardRow key={`${i}:${c}`} h={h} id={c} meta={h.cardMeta?.[i] ?? null}
+        <CardFan label="Карты Хранителя">
+          {h.cards.map((c, i) => <HandCard key={`${i}:${c}`} h={h} id={c} meta={h.cardMeta?.[i] ?? null}
             pick={merging ? { on: picked.includes(i), toggle: () => toggle(i) } : undefined}
             onUse={(value) => call("card", value === undefined ? { index: i } : { index: i, value })} />)}
-        </ul>
+        </CardFan>
       )}
     </>
   );
 }
 
-/** A card in the hand. Race / archetype / class change cards let the player pick the new value first. */
-function CardRow({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta: Record<string, any> | null;
+/** A card in the hand. Race / archetype / class change cards let the player pick the new value first.
+ * While combining, the card's button marks it for the combine instead of playing it. */
+function HandCard({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta: Record<string, any> | null;
   pick?: { on: boolean; toggle: () => void }; onUse: (value?: string) => void }) {
   const c = CARDS[id];
-  if (pick) return (
-    <li className={`r${c.rarity}${pick.on ? " picked" : ""}${c.gift ? " nocombine" : ""}`}>
-      <label className="card-pick">
-        <input type="checkbox" checked={pick.on} disabled={!!c.gift} onChange={pick.toggle} />
-        <span>
-          <b>{c.title}</b>{meta?.name && <span className="small"> · {meta.name}</span>} <span className="muted small">{RARITY[c.rarity]}</span>
-          {c.gift && <span className="muted small"> · подарок, не превращается</span>}
-        </span>
-      </label>
-    </li>
-  );
-  const change = ["ChangeRace", "ChangeArchetype", "ChangeClass"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const [val, setVal] = useState("");
+  const { text, when } = cardText(id);
+  const change = !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
   return (
-    <li className={`r${c.rarity}`}>
-      <div>
-        <b>{c.title}</b>{meta?.name && <span className="small"> · {meta.name}</span>} <span className="muted small">{RARITY[c.rarity]}{cardText(id).when ? ` · ${cardText(id).when}` : ""}</span>
-        <p className="muted small card-desc">{cardText(id).text}</p>
-        {change?.blocked && <p className="muted small">{change.blocked}</p>}
-        {change && !change.blocked && (
-          <select value={chosen} onChange={(e) => setVal(e.target.value)}>
-            {change.options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-          </select>
-        )}
-      </div>
-      <button disabled={!cardPlayable(id) || !!change?.blocked || (!!change && !chosen)} onClick={() => onUse(change ? chosen : undefined)}>Применить</button>
-    </li>
+    <GameCard title={c.title} subtitle={meta?.name} rarity={c.rarity} effect={c.effect} when={pick ? undefined : when} text={text}
+      picked={pick?.on} dim={!!pick && !!c.gift}
+      note={change?.blocked ? <p className="gc-note">{change.blocked}</p> : pick && c.gift ? <p className="gc-note">Подарок, не превращается</p> : null}>
+      {pick ? (
+        <button className={pick.on ? "on" : ""} aria-pressed={pick.on} disabled={!!c.gift} onClick={pick.toggle}>{pick.on ? "Отмечена" : "Отметить"}</button>
+      ) : (
+        <>
+          {change && !change.blocked && (
+            <select aria-label="Что выбрать" value={chosen} onChange={(e) => setVal(e.target.value)}>
+              {change.options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            </select>
+          )}
+          <button disabled={!cardPlayable(id) || !!change?.blocked || (!!change && !chosen)} onClick={() => onUse(change ? chosen : undefined)}>Применить</button>
+        </>
+      )}
+    </GameCard>
   );
 }
 
@@ -375,7 +373,6 @@ function blessHint(h: HeroState) {
   return "Благословение принесёт немного золота.";
 }
 
-const RARITY = ["обычная", "необычная", "редкая", "эпическая", "легендарная"];
 function raceName(h: HeroState) {
   return raceTitle(h.race, h.gender);
 }
