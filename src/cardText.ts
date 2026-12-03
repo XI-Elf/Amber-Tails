@@ -1,7 +1,7 @@
 // What a Keeper card does, shown in the hand and the encyclopedia.
 // Wording follows The Tale card descriptions (the-tale/game/cards/effects.py, BSD-3-Clause),
 // adapted to what the Amber Tails engine actually does with each effect.
-import { CARDS } from "../api/_lib/engine";
+import { CARDS, CLASS_LEVEL } from "../api/_lib/engine";
 
 type When = string;
 const T: Record<string, [string, When?]> = {
@@ -28,6 +28,9 @@ const T: Record<string, [string, When?]> = {
   Regeneration: ["Полностью восстанавливает здоровье героя."],
   StopIdleness: ["Заставляет героя, отдыхающего в городе, сразу взять задание.", "только в городе"],
   GiveCommonCards: ["Даёт несколько карт обычной редкости."],
+  ChangeRace: ["Меняет расу героя на выбранную. Уровень, способности и вещи остаются; религия, пришедшая со старой расой, меняется вместе с ней."],
+  ChangeArchetype: ["Меняет архетип героя (Рубака, Кудесник, Словоблуд). Если класс уже выбран, он сбрасывается, и героя попросят выбрать новый."],
+  ChangeClass: [`Меняет класс героя на другой из его архетипа, из тех, что подходят по способностям. Работает с ${CLASS_LEVEL}-го уровня; до тех пор карта лежит в руке.`],
 };
 
 export function cardText(id: number): { text: string; when?: string } {
