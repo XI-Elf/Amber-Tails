@@ -35,13 +35,44 @@ for m in C('mobs.csv'):
     mobs.append([m['Название'], int(m['Уровень'] or 1), m['Тип'], split(m['Добыча']) or ['трофей'], by_mob.get(m['Название'].lower(), []), ab, m['Архетип']])
 artifacts = [[a['Название'], int(a['Уровень'] or 1), SLOTS.index(a['Тип']), POW.get(a['Сила'], 0.5)] for a in arts]
 
+# all balance constants, evaluated in file order (later ones depend on earlier ones)
+import math
+def speed_from_safety(danger, battles_per_turn):  # game/balance/constants.py
+    return -danger / ((battles_per_turn + danger) * (1 - battles_per_turn))
+_env = {'speed_from_safety': speed_from_safety, 'math': math, 'int': int, 'float': float, 'round': round, 'min': min, 'max': max, 'sum': sum, 'abs': abs}
+balance = {}
+for b in J('balance.json'):
+    try:
+        val = eval(b['expr'], {'__builtins__': {}}, _env)
+    except Exception:
+        continue
+    _env[b['name']] = val
+    if isinstance(val, bool) or not isinstance(val, (int, float, tuple, list)):
+        continue
+    if isinstance(val, (tuple, list)):
+        if all(isinstance(x, (int, float)) for x in val):
+            val = [float(x) for x in val]
+        elif all(isinstance(x, (tuple, list)) and all(isinstance(y, (int, float)) for y in x) for x in val):
+            val = [[float(y) for y in x] for x in val]
+        else:
+            continue
+    else:
+        val = float(val)
+    balance[b['name']] = val
+bal = {b['name']: b['expr'] for b in J('balance.json')}
+balance['HABITS_RIGHT_BORDERS'] = eval(bal['HABITS_RIGHT_BORDERS'])
+
 # ---- companions ----
+class TT_POLITIC:  # tt_logic/politic_power/constants.py
+    MODIFIER_HERO_COMPANION = 1.5
+
 comp_eff = {}
 for x in J('enums/game.companions.abilities.effects.json')['ABILITIES']:
     eff = x['effect']['code'] if isinstance(x.get('effect'), dict) else str(x.get('effect'))
     m = re.match(r'(\w+)\((.*)\)$', eff)
     kind, args = (m.group(1), m.group(2)) if m else (eff, '')
-    nums = [float(n) for n in re.findall(r'-?\d+\.?\d*', args)] if kind != 'ChangeHabits' else []
+    nums = [float(eval(re.sub(r'c\.(\w+)', lambda mm: repr(_env[mm.group(1)]), a), {'__builtins__': {}}, {'tt_politic_power_constants': TT_POLITIC}))
+            for a in args.split(',') if a.strip()] if kind != 'ChangeHabits' else []
     if kind == 'ChangeHabits':
         src = re.search(r'COMPANION_([A-Z_]+)', args)
         nums = []; kind = 'ChangeHabits:' + ('HONOR' if 'HONOR' in args.split(',')[0] else 'PEACE') + ':' + (src.group(1) if src else '')
@@ -50,6 +81,19 @@ for x in J('enums/game.companions.abilities.effects.json')['ABILITIES']:
                                   'BattleAbilityFireball': 'FIREBALL', 'BattleAbilityPoisonCloud': 'POISON_CLOUD', 'BattleAbilityFreezing': 'FREEZING'}.get(kind, 'HIT')
     desc = x['description'] if isinstance(x['description'], str) else re.sub(r"[f']|%s.*|\{.*?\}", '', x['description']['code'])[:120]
     comp_eff[x['text']] = {'id': x['name'], 'kind': kind, 'args': nums, 'desc': desc}
+# records built by helper functions (quest_money_reward(), huckster() in companions/abilities/effects.py) are not
+# plain tuples and are missing from the extracted enum: rebuilt here with the same arguments
+QMR = [0.5, 1.0, 2.0]  # QUEST_MONEY_REWARD_BORDERS
+for name, text, desc, lft, rgt in [('CHARMING', 'очаровательный', 'очень симпатичен горожанам, герой получает крупный бонус к награде за задания', 1, 2),
+                                   ('CUTE', 'милый', 'симпатичен горожанам, герой получает небольшой бонус к награде за задания', 0, 1),
+                                   ('FRIGHTFUL', 'страшный', 'пугает горожан, герой получает меньшие награды за задания', 1, 0),
+                                   ('TERRIBLE', 'мороз по коже', 'сильно пугает горожан, герой получает значительно меньшие награды за задание', 2, 1)]:
+    sign = 1 if lft < rgt else -1
+    comp_eff[text] = {'id': name, 'kind': 'QuestMoneyReward', 'args': [sign * QMR[lft], sign * QMR[rgt]], 'desc': desc}
+_buy = abil['HUCKSTER']['params']['BUY_BONUS'][-1]  # heroes/abilities/nonbattle.py HUCKSTER
+_sell5 = ((1 + _buy) * 1.5 - _env['INCOME_ARTIFACTS_FRACTION']) / _env['INCOME_LOOT_FRACTION'] - 1  # _sell_bonus(5), MAX_MONEY_ABILITIES_BONUS = 1.5
+comp_eff['торгаш'] = {'id': 'HUCKSTER', 'kind': 'Huckster', 'args': [_buy / 2 / 5, _buy / 2, _sell5 / 2 / 5, _sell5 / 2],
+                      'desc': 'помогает герою торговаться, увеличивая цены продажи и уменьшая цены покупки'}
 RAR = ['обычный спутник', 'необычный спутник', 'редкий спутник', 'эпический спутник', 'легендарный спутник']
 DED = ['нерешительный', 'смелый', 'храбрый', 'доблестный', 'героический']
 companions = []
@@ -85,27 +129,6 @@ donothing = [x['text'] for x in qrel['DONOTHING_TYPE']]
 coll = C('collection_items.csv')
 collection = [[x['Книга'], x['Раздел'], x['Название']] for x in coll]
 
-# all balance constants, evaluated in file order (later ones depend on earlier ones)
-import math
-_env = {'math': math, 'int': int, 'float': float, 'round': round, 'min': min, 'max': max, 'sum': sum, 'abs': abs}
-balance = {}
-for b in J('balance.json'):
-    try:
-        val = eval(b['expr'], {'__builtins__': {}}, _env)
-    except Exception:
-        continue
-    _env[b['name']] = val
-    if isinstance(val, bool) or not isinstance(val, (int, float, tuple, list)):
-        continue
-    if isinstance(val, (tuple, list)):
-        if not all(isinstance(x, (int, float)) for x in val):
-            continue
-        val = [float(x) for x in val]
-    else:
-        val = float(val)
-    balance[b['name']] = val
-bal = {b['name']: b['expr'] for b in J('balance.json')}
-balance['HABITS_RIGHT_BORDERS'] = eval(bal['HABITS_RIGHT_BORDERS'])
 
 # ---- Amber Tails original content: bestiary and heroes (data/amber, replaces The Tale texts) ----
 A = os.path.join(root, 'data', 'amber')
@@ -122,6 +145,7 @@ for m, a in zip(mobs, amber_mobs):
     m[0], m[2], m[3] = a['name'], TYPE_LABEL.get(m[2], m[2]), a['loot']
 amber_heroes = json.load(open(os.path.join(A, 'heroes.json'), encoding='utf-8'))
 races = [[r[0], amber_heroes['races'].get(r[0], r[1])] for r in races]
+races += [[k, v] for k, v in amber_heroes['races'].items() if k not in {r[0] for r in races}]  # Amber Tails races
 archetypes = [[x[0], *amber_heroes['archetypes'].get(x[0], x[1:])] for x in archetypes]
 habits = amber_heroes['habits']
 donothing = amber_heroes['donothing']
@@ -133,6 +157,38 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import amber_content
 amber_ts = amber_content.apply(abil, mobs, artifacts, companions, comp_eff, cards, coll, SLOTS, RAR)
 collection = [[x['Книга'], x['Раздел'], x['Название']] for x in coll]
+
+# ---- special effects of rare and epic artifacts (game/artifacts/effects.py) ----
+# The Tale keeps per-artifact rare_effect / epic_effect in the database, not in the open repositories, so each artifact
+# gets a fixed pair here: a rare effect and an epic one from pools that fit its slot (and physical/magical share).
+RARE_POOLS = {0: ['PHYSICAL_DAMAGE', 'MAGICAL_DAMAGE', 'INITIATIVE'], 1: ['HEALTH', 'INITIATIVE', 'PHYSICAL_DAMAGE', 'MAGICAL_DAMAGE'],
+              2: ['EXPERIENCE', 'CONCENTRATION', 'HEALTH'], 3: ['HEALTH', 'INITIATIVE', 'POWER'], 4: ['HEALTH', 'BAG', 'INITIATIVE'],
+              5: ['PHYSICAL_DAMAGE', 'MAGICAL_DAMAGE', 'INITIATIVE'], 6: ['SPEED', 'POWER', 'BAG'], 7: ['HEALTH', 'BAG', 'SPEED'],
+              8: ['SPEED', 'INITIATIVE'], 9: ['POWER', 'CONCENTRATION', 'EXPERIENCE'], 10: ['CONCENTRATION', 'EXPERIENCE', 'POWER']}
+EPIC_POOLS = {0: ['GREAT_PHYSICAL_DAMAGE', 'GREAT_MAGICAL_DAMAGE', 'FLAME', 'ICE', 'POISON', 'VAMPIRE_STRIKE', 'CRITICAL_HIT', 'RECKLESSNESS'],
+              1: ['ASTRAL_BARRIER', 'LAST_CHANCE', 'GREAT_INITIATIVE', 'REGENERATION', 'TERRIBLE_VIEW', 'GREAT_HEALTH'],
+              2: ['GREAT_EXPERIENCE', 'CLOUDED_MIND', 'ESPRIT', 'PEACE_OF_MIND', 'TERRIBLE_VIEW', 'FORTITUDE'],
+              3: ['GREAT_HEALTH', 'ASTRAL_BARRIER', 'UNBREAKABLE', 'GREAT_POWER', 'TERRIBLE_VIEW'],
+              4: ['GREAT_HEALTH', 'REGENERATION', 'ASTRAL_BARRIER', 'UNBREAKABLE', 'REST_LENGTH', 'RESURRECT_LENGTH'],
+              5: ['CRITICAL_HIT', 'GREAT_INITIATIVE', 'SPEEDUP', 'VAMPIRE_STRIKE', 'CHARM', 'RECKLESSNESS'],
+              6: ['GREAT_SPEED', 'GREAT_POWER', 'TERRIBLE_VIEW', 'LUCK_OF_STRANGER', 'IDLE_LENGTH', 'GREAT_BAG'],
+              7: ['GREAT_BAG', 'GREAT_HEALTH', 'REST_LENGTH', 'UNBREAKABLE', 'RESURRECT_LENGTH'],
+              8: ['GREAT_SPEED', 'IDLE_LENGTH', 'REST_LENGTH', 'SPEEDUP'],
+              9: ['CONVICTION', 'CHARM', 'LUCK_OF_HERO', 'LUCK_OF_STRANGER', 'SPECIAL_AURA', 'IDEOLOGICAL'],
+              10: ['PEACE_OF_MIND', 'SPECIAL_AURA', 'FORTITUDE', 'IDEOLOGICAL', 'LAST_CHANCE', 'ESPRIT', 'GREAT_EXPERIENCE']}
+art_effects = json.load(open(os.path.join(root, 'data', 'amber', 'artifact_effects.json'), encoding='utf-8'))
+for k, v in art_effects.items():
+    v['text'] = re.sub(r'\{ability:(\w+)\}', lambda mm: abil[mm.group(1)]['name'], v['text'])
+for i, a in enumerate(artifacts):
+    slot, phys = a[2], a[3]
+    rare = RARE_POOLS[slot]
+    if 'PHYSICAL_DAMAGE' in rare and 'MAGICAL_DAMAGE' in rare:  # damage effect follows the artifact's power type
+        rare = [x for x in rare if x != ('MAGICAL_DAMAGE' if phys >= 0.5 else 'PHYSICAL_DAMAGE')]
+    epic = EPIC_POOLS[slot]
+    if 'GREAT_PHYSICAL_DAMAGE' in epic:
+        epic = [x for x in epic if x != ('GREAT_MAGICAL_DAMAGE' if phys >= 0.5 else 'GREAT_PHYSICAL_DAMAGE')]
+    a.extend([rare[(i * 7 + slot) % len(rare)], epic[(i * 5 + slot * 3) % len(epic)]])
+    for e in a[4:]: assert e in art_effects, e
 
 def ts(name, val, typ=''): return f'export const {name}{typ} = {json.dumps(val, ensure_ascii=False)};\n'
 out = ("// AUTO-GENERATED by scripts/build_tale_data.py from data/the-tale — do not edit by hand.\n"
@@ -146,8 +202,10 @@ out = ("// AUTO-GENERATED by scripts/build_tale_data.py from data/the-tale — d
        + "// [name, minLevel, type, loot[], artifactIdx[], abilityIds[], archetype]\n"
        + ts('MOB_RENAMES', mob_renames, ': Record<string, string>')
        + ts('MOBS', mobs, ': [string, number, string, string[], number[], string[], string][]')
-       + "// [name, minLevel, slot, physicalShare]\n"
-       + ts('ARTIFACTS', artifacts, ': [string, number, number, number][]')
+       + "// [name, minLevel, slot, physicalShare, rareEffect, epicEffect]\n"
+       + ts('ARTIFACTS', artifacts, ': [string, number, number, number, string, string][]')
+       + "export interface ArtifactEffectDef { name: string; text: string; ability?: string }\n"
+       + ts('ARTIFACT_EFFECTS', art_effects, ': Record<string, ArtifactEffectDef>')
        + "// [name, rarity 0..4, type, maxHealth, abilities[], dedication 0..4]\n"
        + ts('COMPANIONS', companions, ': [string, number, string, number, string[], number][]')
        + ts('COMPANION_ABILITIES', comp_eff, ': Record<string, CompAbilityDef>')

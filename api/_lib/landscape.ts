@@ -148,38 +148,13 @@ export function planPath(from: [number, number], to: [number, number], terrainAt
   return s;
 }
 
-// ---------- every hex has its own name and a line about it ----------
-const PLACE_NOUNS: Record<string, string[]> = {
-  HEATH: ["Пустошь", "Луговина", "Вересковая плешь", "Ложбина", "Пригорок", "Выгон", "Межа"],
-  HILLS: ["Холм", "Увал", "Горбыль", "Каменная гряда", "Седловина", "Курган"],
-  MOUNTAINS: ["Пик", "Перевал", "Зубец", "Утёс", "Ледник", "Круча"],
-  PUMICE: ["Пемзовое поле", "Лёгкая россыпь", "Плешь", "Карьерная яма", "Пемзовый бугор"],
-  FOREST: ["Бор", "Роща", "Смоляная чаща", "Подлесок", "Опушка", "Перелесок"],
-  DARK_FOREST: ["Чащоба", "Буреломь", "Глушь", "Дебри", "Тёмный ельник"],
-  SWAMP: ["Топь", "Зыбун", "Трясина", "Ржавая мочажина", "Кочкарник"],
-  MIST: ["Туманная низина", "Марь", "Лощина", "Молочная падь"],
-  RIVER: ["Плёс", "Перекат", "Брод", "Излучина", "Затон"],
-  FALLS: ["Водопад"],
-  LAKE: ["Заводь", "Омут", "Плёс", "Тихая вода"],
-  WRECKS: ["Обломки", "Корабельный остов", "Свалка килей", "Ржавый борт"],
-  CLIFF: ["Кромка", "Уступ", "Обрыв", "Карниз"],
-  FLOATING_ROCK: ["Летучая скала", "Парящий камень", "Островок", "Небесная глыба"],
-  SKY: ["Воздушный простор", "Ветряной коридор", "Облачная отмель", "Пустой небосклон"],
-  STORM: ["Грозовой клубок", "Громовая пасть", "Бурелом туч"],
-};
-const NAME_TAILS = [
-  "Кривого Пня", "Старого Котла", "Хромого Ветра", "Трёх Должников", "Пьяного Флюгера", "Забытой Пошлины", "Сломанного Киля",
-  "Ворчливой Совы", "Сухой Ложки", "Медного Гвоздя", "Тихого Писаря", "Бородатого Камня", "Последней Заплатки", "Сорванной Шляпы",
-  "Кислого Мёда", "Глухого Колокола", "Дырявого Паруса", "Сонного Громовика", "Рыжей Ржавчины", "Чужого Сапога", "Ленивой Пемзы",
-  "Пустого Кошеля", "Бегущей Смолы", "Шептуньи", "Косого Причала", "Одноглазой Козы", "Мокрой Справки", "Летучей Подковы",
-  "Вечного Ремонта", "Свистящей Трубы", "Седого Туманника", "Беглого Котла", "Солёной Кочки", "Каменного Деда", "Жестяного Сверчка",
-  "Невозвратного Займа", "Кислой Капусты", "Тёплого Пепла", "Звонкой Цепи", "Сердитого Ежа",
-];
-const hash2 = (x: number, y: number, k: number) => (((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) >>> 0);
-/** A name of its own for every hex, stable for its wild terrain (players may rename it through the Book of Fates). */
-export function hexName(x: number, y: number): string {
-  const nouns = PLACE_NOUNS[baseTerrain(x, y)] ?? PLACE_NOUNS.HEATH;
-  return `${nouns[hash2(x, y, 1) % nouns.length]} ${NAME_TAILS[hash2(x, y, 2) % NAME_TAILS.length]}`;
+// ---------- hexes: no names of their own until players give one; a line about each terrain ----------
+/**
+ * How an unnamed hex is called (as in The Tale: a map cell has no name, only its terrain and coordinates).
+ * A hex gets a name of its own only when players give it one through the Book of Fates.
+ */
+export function hexTitle(x: number, y: number, terrainName: string): string {
+  return `${terrainName.charAt(0).toUpperCase()}${terrainName.slice(1)} (${x}, ${y})`;
 }
 /** One line about what a hex is like. */
 export const TERRAIN_DESC: Record<string, string> = {

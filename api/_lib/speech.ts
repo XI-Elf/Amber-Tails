@@ -41,10 +41,27 @@ function load() {
 /** A game name (monster, artifact, companion, item, city) as a declinable word; unknown names stay as they are. */
 export function nameForm(name: string): WordForm {
   load();
-  const w = names!.get(name);
+  const w = names!.get(name) ?? extraNames.get(name);
   return w ? new WordForm(w) : text(name);
 }
-export const knownName = (name: string) => { load(); return names!.has(name); };
+export const knownName = (name: string) => { load(); return names!.has(name) || extraNames.has(name); };
+
+const extraNames = new Map<string, Word>(), extraKeys = new Map<string, string>();
+/**
+ * A city renamed by a law: players give the genitive and prepositional forms, the other cases are declined by rules
+ * (feminine for names ending in -а/-я). Inanimate, so the accusative is the nominative.
+ */
+export function registerPlaceName(name: string, forms: string[]) {
+  const key = forms.join("|");
+  if (!name || extraKeys.get(name) === key) return;
+  const fem = /[ая]$/i.test(name);
+  const r = nameWord(name, fem ? "f" : "m").forms;
+  const ruled = (c: string) => r[typeCache("сущ").keys.findIndex((k) => k[2] === c)] ?? name;
+  const cases = [name, forms[1] || ruled("рд"), ruled("дт"), name, ruled("тв"), forms[2] || ruled("пр")];
+  if (extraNames.size > 500) { extraNames.clear(); extraKeys.clear(); }
+  extraKeys.set(name, key);
+  extraNames.set(name, casesForm(cases, fem ? "f" : "m", false).word);
+}
 
 /** A thing with a suffix that never changes: «Шлем из панциря (редкий)». */
 export function withSuffix(f: WordForm, suffix: string): WordForm {
