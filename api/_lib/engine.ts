@@ -6,7 +6,13 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, placeInfo, PLACES, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import {
+  canDoStep as _canDoStep, doStep as qgDoStep, DONOTHING_TYPE, generateQuest, makeChoice as qgMakeChoice, MARKER_GROUPS, MARKERS, nearestChoice,
+  participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
+  type Interpreter, type KB, type QActor, type QJump, type QState, type QuestTargetSpec, type QWorld,
+} from "./questgen.js";
+import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
@@ -100,11 +106,23 @@ export interface Monster {
   abilities: Record<string, number>; fx: Effects;
 }
 export interface Companion { idx: number; name: string; type: string; hp: number; maxHp: number; coherence: number; abilities: string[]; dedication: number }
-export interface QuestChoice { habit: "honor" | "peace"; options: [string, string]; at: number; picked?: 0 | 1; vote?: 0 | 1 }
+/** the nearest fork of the quest: what the hero is going to do and, while it is still his own choice, what a player may pick instead */
+export interface QuestChoice { current: string; own: boolean; alts: { uid: string; text: string }[] }
+/** a (sub)quest in progress (The Tale QuestInfo): type, start state, title, markers of the options taken (marker → hero's own choice) */
+export interface QuestInfo { type: string; uid: string; title: string; markers: Record<number, boolean> }
+/** what the hero is doing for the quest right now (The Tale pushes move / battle / do-nothing actions on top of the quest) */
+export type QuestTask =
+  | { k: "move"; from: number; to: number; length: number; progress: number; stop: number; speed: number; danger: number }
+  | { k: "near"; place: number; left: number }
+  | { k: "wait"; type: string; left: number; prob: number };
+/** where the hero is for the quest: in a city, wandering near one, or a share of the road between two cities */
+export interface QuestPos { at?: number; near?: number; road?: [number, number, number] }
 export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string }
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
-  choice?: QuestChoice; huntMob?: string; huntLeft?: number;
+  choice?: QuestChoice;
+  /** questgen: the quest graph, the stack of (sub)quests, the current task and position, the last quest fight */
+  kb?: KB; stack?: QuestInfo[]; task?: QuestTask | null; pos?: QuestPos; percent?: number; fighting?: boolean; alive?: boolean;
   /** destination town (the hero arrives exactly there) */
   town?: string;
   /** card bonuses (The Tale: experience_bonus / power_bonus of the current quest) */
@@ -114,7 +132,9 @@ export interface Quest {
   placeId?: number; speed?: number; danger?: number; personId?: number;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
-export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string }
+export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string;
+  /** a Master the hero is friends / at odds with (person ids): quests to help or to harm them */
+  friend?: number | null; enemy?: number | null }
 /** Actions for the shared world (world.ts), applied by the server after the hero is saved; production = KeepersGoods */
 export type WorldAction = WorldActionBase | { kind: "production"; town?: string; placeId?: number; delta: number };
 /** `from` is set on "away" summaries: the start of the period they cover. */
@@ -153,6 +173,8 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** quests: when each quest type was last started (ticks) and persons the hero harmed (ticks) */
+  questHistory?: Record<string, number>; interfered?: Record<number, number>;
   stats: { kills: number; quests: number; deaths: number; goldEarned: number; ticks: number; companionsLost: number; cardsUsed: number;
     spent?: Record<string, number>; broken?: number };
   diary: DiaryEntry[];
@@ -458,7 +480,8 @@ export function migrate(h: any): HeroState {
   if (h.quest?.town && !PLACES.some((p) => p.name === h.quest!.town)) h.quest.town = placeByName(h.quest.town)?.name ?? h.quest.town;
   // original bestiary: monster names from The Tale -> Amber Tails names (idempotent)
   if (h.prefs?.mob && MOB_RENAMES[h.prefs.mob]) h.prefs.mob = MOB_RENAMES[h.prefs.mob];
-  if (h.quest?.huntMob && MOB_RENAMES[h.quest.huntMob]) h.quest.huntMob = MOB_RENAMES[h.quest.huntMob];
+  // quest chains: a quest of the old single-road format is dropped, the hero walks back to town
+  if (h.quest && !h.quest.kb) { h.quest = null; if (h.mode === "travel") { h.mode = "return"; h.modeTicks = Math.max(1, h.modeTicks); } if (h.prevMode === "travel") h.prevMode = "return"; }
   if (h.monster && MOBS[h.monster.mob]) { h.monster.name = MOBS[h.monster.mob][0]; h.monster.type = MOBS[h.monster.mob][2]; }
   return h as HeroState;
 }
@@ -805,6 +828,7 @@ function heroDies(h: HeroState, t: number, killer: string) {
   h.stats.deaths += 1;
   log(h, t, "death", `${killer} оказывается сильнее. ${h.name} ${v(h, "пал", "пала")} в бою.`);
   h.prevMode = h.prevMode === "fight" || h.prevMode === "dead" ? (h.quest ? "travel" : "return") : h.prevMode;
+  if (h.quest?.fighting) { h.quest.fighting = false; h.quest.alive = false; }
   h.monster = null; h.mode = "dead"; h.heroFx = emptyFx(); h.resting = false; h.religionLeft = 0;
   h.modeTicks = resurrectTicks(h);
 }
@@ -829,10 +853,7 @@ function finishFight(h: HeroState, t: number) {
       log(h, t, "loot", `${h.name} ${v(h, "добыл", "добыла")} артефакт «${a.name}», но свой лучше. Пойдёт на продажу.`);
     }
   } else if (rnd() < (BALANCE.GET_LOOT_PROBABILITY || 0.5) * 1.2 * lootMult) findLoot(h, t, m);
-  if (h.quest?.huntMob === m.name && h.quest.huntLeft) {
-    h.quest.huntLeft -= 1;
-    h.quest.progress = h.quest.length - h.quest.huntLeft;
-  }
+  if (h.quest?.fighting) { h.quest.fighting = false; h.quest.alive = true; }
   wearArtifacts(h, t);
   h.monster = null;
   h.heroFx = emptyFx();
@@ -926,26 +947,7 @@ function religionDue(h: HeroState, t: number): boolean {
   return false;
 }
 
-// ---------- quests (questgen types) ----------
-const CHOICES: Record<string, { habit: "honor" | "peace"; options: [string, string] }> = {
-  CARAVAN: { habit: "honor", options: ["ограбить караван", "честно охранять караван"] },
-  DELIVERY: { habit: "honor", options: ["присвоить посылку", "доставить посылку в целости"] },
-  SPYING: { habit: "honor", options: ["сдать сведения тому, кто больше заплатит", "передать сведения заказчику"] },
-  COLLECT_DEBT: { habit: "peace", options: ["выбить долг силой", "договориться миром"] },
-};
-const QUEST_TEXT: Record<string, (h: HeroState, mob: string, town: string) => string> = {
-  SPYING: (_h, _m, town) => `Шпионаж: разузнать, что замышляют в городе ${town}`,
-  HUNT: (_h, mob) => `Охота: добыть трёх существ «${mob}»`,
-  HOMETOWN: (_h, _m, town) => `Посетить родной город ${town} и навестить старых друзей`,
-  SEARCH_SMITH: () => "Найти кузнеца и привести снаряжение в порядок",
-  DELIVERY: (_h, _m, town) => `Доставка: отнести посылку в город ${town}`,
-  CARAVAN: (_h, _m, town) => `Караван: сопроводить обоз до города ${town}`,
-  COLLECT_DEBT: () => "Вернуть долг у нерадивого должника",
-  HELP_FRIEND: () => "Помочь соратнику в его делах",
-  INTERFERE_ENEMY: () => "Навредить давнему противнику",
-  HELP: () => "Помочь горожанам с их бедой",
-  PILGRIMAGE: () => "Паломничество к святым местам",
-};
+// ---------- quests: questgen chains (questgen.ts) run by The Tale's interpreter (game/quests/prototypes.py) ----------
 /** The Tale get_places_path_modifiers_effects: the road to a town of the hero's race or his home town is a bit shorter */
 function pathModifier(h: HeroState, town: string) {
   let m = 1;
@@ -953,90 +955,388 @@ function pathModifier(h: HeroState, town: string) {
   if (h.prefs.place === town) m -= B.PATH_MODIFIER_NORMAL_DELTA;
   return Math.max(B.PATH_MINIMUM_COST_MULTIPLIER, m);
 }
-export function newQuest(h: HeroState, t: number, target?: QuestTarget) {
-  const types = QUEST_TYPES.map((q) => q[0]);
-  const selfish = nb(h, "SELFISH", "MULTIPLIER", 0);
-  const type = target ? (target.action === "harm" ? "INTERFERE_ENEMY" : "HELP")
-    : weighted(types, (q) => q === "PILGRIMAGE" ? 0.4
-      : q === "HOMETOWN" ? (h.prefs.place && h.prefs.place !== h.town ? 1 + selfish * 2 : 0)
-      : q === "HUNT" ? (h.level < 3 ? 0 : h.prefs.mob ? 2 : 1) : 1)!;
-  const mobs = MOBS.map((_, i) => i).filter((i) => MOBS[i][1] <= h.level);
-  const preferred = h.prefs.mob ? MOBS.findIndex((m) => m[0] === h.prefs.mob && m[1] <= h.level) : -1;
-  const mob = MOBS[preferred >= 0 ? preferred : pick(mobs)][0];
-  // world: the quest leads to a real city along roads; length, speed and danger come from the route
+const QUEST_ID: Record<string, string> = Object.fromEntries(QUEST_RECORDS.map((r) => [r.type, r.id]));
+const QUEST_REGION_SIZE = 8;
+const INTERFERED_PERSONS_LIVE_TICKS = TICKS_PER_DAY;
+const PERSON_TYPES_NUMBER = 22; // persons_relations.PERSON_TYPE.records
+const questProfession = (type: string) => (type === "BLACKSMITH" ? QG_PROFESSION.BLACKSMITH : type === "ROGUE" ? QG_PROFESSION.ROGUE : QG_PROFESSION.NONE);
+const isHoly = (id: number) => placeInfo(id).modifier === "HOLY_CITY";
+/** heroes.logic_accessors.prefered_quest_markers: a marker of each character trait, with probability |trait| / border */
+function preferredMarkers(h: HeroState): number[] {
+  const out: number[] = [];
+  const border = B.HABITS_BORDER;
+  const add = (v: number, left: number, right: number) => {
+    const s = habitSign(v);
+    if (s !== 0 && rnd() < Math.abs(v) / border) out.push(s < 0 ? left : right);
+  };
+  add(h.habits.honor, MARKERS.DISHONORABLE, MARKERS.HONORABLE);
+  add(h.habits.peace, MARKERS.AGGRESSIVE, MARKERS.UNAGGRESSIVE);
+  return out;
+}
+/** QUEST_MARKERS_REWARD_BONUS: a choice that fits the hero's character pays up to HABIT_QUEST_REWARD_MAX_BONUS more */
+function markerRewardBonus(h: HeroState, marker: number) {
+  const [kind, good] = marker === MARKERS.HONORABLE ? ["honor", 1] : marker === MARKERS.DISHONORABLE ? ["honor", -1]
+    : marker === MARKERS.UNAGGRESSIVE ? ["peace", 1] : ["peace", -1];
+  const v = h.habits[kind as "honor" | "peace"];
+  return habitSign(v) === good ? (Math.abs(v) / B.HABITS_BORDER) * B.HABIT_QUEST_REWARD_MAX_BONUS : 0;
+}
+const upgradeEquipmentCost = (h: HeroState) => Math.round(normalActionPrice(h.level) * SPENDINGS.find((s) => s[0] === "BUYING_ARTIFACT")![3] * 0.75);
+/** game/quests/logic.py get_knowledge_base: the hero, the nearest cities, their Masters and the hero's preferences */
+function questWorld(h: HeroState): QWorld {
+  const here = heroPlace(h);
+  const size = h.stats.quests === 0 ? 2 : QUEST_REGION_SIZE;
+  const near = [...PLACES].sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y)).slice(0, size);
+  const friend = h.prefs.friend ?? undefined, enemy = h.prefs.enemy ?? undefined;
+  const mob = h.prefs.mob ? MOBS.findIndex((m) => m[0] === h.prefs.mob) : -1;
+  const w = getWorld() as any;
+  return {
+    heroPlace: here.id,
+    places: near.map((p) => ({ id: p.id, holy: isHoly(p.id) })),
+    persons: PERSONS.map((p) => ({ id: p.id, place: p.place, prof: questProfession(p.type) })),
+    social: Array.isArray(w?.social) ? w.social : undefined,
+    prefs: { mob: mob >= 0 ? mob : undefined, place: h.prefs.place ? placeByName(h.prefs.place)?.id : undefined,
+      friend: friend !== undefined && PERSONS[friend] ? friend : undefined, enemy: enemy !== undefined && PERSONS[enemy] ? enemy : undefined },
+    notFirst: Object.entries(h.interfered ?? {}).filter(([, at]) => h.stats.ticks - at < INTERFERED_PERSONS_LIVE_TICKS).map(([id]) => Number(id)),
+    upgradeCost: upgradeEquipmentCost(h),
+    markers: preferredMarkers(h),
+  };
+}
+/** heroes.objects.get_quests_priorities + modify_quest_priority */
+function questPriorities(h: HeroState): [string, number][] {
   const here = heroPlace(h).id;
-  const dest = target?.placeId ?? (target?.town ? placeByName(target.town)?.id : undefined)
-    ?? (type === "HOMETOWN" && h.prefs.place ? placeByName(h.prefs.place)?.id : undefined)
-    ?? (type === "HUNT" || type === "SEARCH_SMITH" ? here : questDestination(here, rnd));
-  const town = PLACES[dest].name;
-  const f = routeFactors(route(here, dest));
-  const cells = dest === here ? rint(12, 20) : f.length;
-  const length = Math.max(4, Math.round((Math.max(10, cells / Math.max(0.3, f.speed)) + h.level) * (type === "PILGRIMAGE" ? 2 : 1) * pathModifier(h, town)));
-  const reward = Math.round((15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC")));
-  const person = target?.personId !== undefined ? personById(target.personId) : undefined;
-  let title = target
-    ? `${target.action === "harm" ? "Навредить" : "Помочь"} ${target.emissaryName ? `эмиссару ${target.emissaryName} в ${town}` : person ? `жителю ${town} по имени ${person.name[0]}` : `городу ${town}`}`
-    : QUEST_TEXT[type]?.(h, mob, town) ?? QUEST_TYPES.find((x) => x[0] === type)![1];
-  // world: a Master of the destination city gives the quest (The Tale: quests are for persons and places)
-  let personId = target?.personId;
-  if (!target && type !== "HUNT" && type !== "PILGRIMAGE") {
-    personId = questPerson(dest, rnd);
-    const m = PERSONS[personId];
-    title += ` (по просьбе ${m.name[1] || m.name[0]})`;
+  const character = 1 + 2 * nb(h, "SELFISH", "MULTIPLIER", 0);
+  const out: [string, number][] = [];
+  for (const r of QUEST_RECORDS) {
+    let ok = r.kind === "NORMAL";
+    if (r.type === "hunt") ok = !!h.prefs.mob && MOBS.some((m) => m[0] === h.prefs.mob);
+    if (r.type === "hometown") ok = !!h.prefs.place && placeByName(h.prefs.place)?.id !== here;
+    if (r.type === "help_friend") ok = h.prefs.friend != null && PERSONS[h.prefs.friend]?.place !== here;
+    if (r.type === "interfere_enemy") ok = h.prefs.enemy != null && PERSONS[h.prefs.enemy]?.place !== here;
+    if (r.type === "pilgrimage") ok = PLACES.some((p) => isHoly(p.id)) && !isHoly(here);
+    if (ok) out.push([r.type, r.priority * (r.kind === "CHARACTER" ? character : 1)]);
   }
-  const q: Quest = { type, title, length, progress: 0, reward, town, target, personId,
-    placeId: dest, speed: dest === here ? 1 : f.speed, danger: dest === here ? 1 : f.danger };
-  if (!target && CHOICES[type]) q.choice = { ...CHOICES[type], at: Math.floor(length / 2) };
-  if (type === "HUNT") { q.huntMob = mob; q.huntLeft = 3; q.length = 3; }
-  h.quest = q;
-  h.mode = "travel"; h.modeTicks = 0;
-  log(h, t, "quest", `Новое задание: «${q.title}». ${h.name} отправляется в путь.`);
+  return out;
 }
-function resolveChoice(h: HeroState, t: number) {
-  const q = h.quest!, c = q.choice!;
-  const sign = habitSign(h.habits[c.habit]);
-  const own: 0 | 1 = sign > 0 ? 1 : sign < 0 ? 0 : (rnd() < 0.5 ? 0 : 1);
-  const picked: 0 | 1 = c.vote ?? own;
-  c.picked = picked;
-  const dir = picked === 1 ? 1 : -1;
-  const delta = c.vote !== undefined ? BALANCE.HABITS_ACTIVE_DELTA : 1;
-  changeHabit(h, c.habit, dir * delta);
-  if (picked === own && sign !== 0) q.reward = Math.round(q.reward * 1.25); // HABIT_QUEST_REWARD bonus
-  log(h, t, "habit", `${h.name} ${v(h, "решил", "решила")} ${c.options[picked]}${c.vote !== undefined ? " (по воле Янтарного духа)" : ""}. Теперь ${v(h, "он", "она")} — ${habitText(h, c.habit)}.`, true);
+/** quests.container.excluded_quests: the most recent half of the quest types is not offered again */
+function excludedQuests(h: HeroState, n: number) {
+  return Object.entries(h.questHistory ?? {}).sort((a, b) => b[1] - a[1]).slice(0, Math.floor(n / 2)).map(([type]) => type);
 }
-function completeQuest(h: HeroState, t: number) {
-  const q = h.quest!;
-  const [, , , expMod, rewardMod] = risk(h);
+
+// --- names for texts ---
+function actorName(a: QActor | undefined): string | undefined {
+  if (!a) return undefined;
+  if (a.k === "place") return PLACES[a.id]?.name;
+  if (a.k === "person") return a.emissary ? `эмиссар ${getWorld().emissaries?.find((e) => e.id === a.id)?.name ?? "гильдии"}` : PERSONS[a.id]?.name[0];
+  if (a.k === "mob") return MOBS[a.id]?.[0];
+  return undefined;
+}
+function actorPlace(a: QActor | undefined): number | undefined {
+  if (!a) return undefined;
+  if (a.k === "place") return a.id;
+  if (a.k === "person") return a.emissary ? getWorld().emissaries?.find((e) => e.id === a.id)?.place : PERSONS[a.id]?.place;
+  return undefined;
+}
+/** QuestInfo.substitution: participants by role and the places of persons as `<role>_position` */
+function questSubst(h: HeroState, kb: KB, start: string): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = { hero: h.name };
+  for (const p of participants(kb, start)) {
+    const a = kb.actors[p.who];
+    out[p.role] = actorName(a);
+    if (a?.k === "person") { const pl = actorPlace(a); out[p.role + "_position"] = pl !== undefined ? PLACES[pl].name : undefined; }
+  }
+  return out;
+}
+const infoOf = (q: Quest) => q.stack![q.stack!.length - 1];
+function questMessage(h: HeroState, t: number, q: Quest, key: string, extra: Record<string, string | number> = {}, important = false) {
+  const info = infoOf(q);
+  if (!info) return;
+  const text = QUEST_MESSAGES[info.type]?.[key];
+  if (!text) return;
+  log(h, t, "quest", fillText(text, { ...questSubst(h, q.kb!, info.uid), ...extra }), important);
+}
+
+// --- hero position during a quest (The Tale moves the hero cell by cell; here: a city, near a city or a share of a road) ---
+function questFrom(q: Quest, to: number): { from: number; extra: number } {
+  const pos = q.pos ?? {};
+  if (pos.at !== undefined) return { from: pos.at, extra: 0 };
+  if (pos.near !== undefined) return { from: pos.near, extra: 2 };
+  if (pos.road) {
+    const [a, b, pct] = pos.road;
+    const len = routeFactors(route(a, b)).length;
+    if (to === b) return { from: b, extra: Math.round((1 - pct) * len) };
+    return pct < 0.5 ? { from: a, extra: Math.round(pct * len) } : { from: b, extra: Math.round((1 - pct) * len) };
+  }
+  return { from: 0, extra: 0 };
+}
+function moveTask(h: HeroState, q: Quest, to: number, road?: { from: number; pct: number }): QuestTask {
+  let from: number, extra = 0;
+  if (road) {
+    const pos = q.pos ?? {};
+    if (pos.road && pos.road[0] === road.from && pos.road[1] === to) {
+      // already on this road: go on from where the hero is
+      const f = routeFactors(route(road.from, to));
+      const len = Math.max(2, Math.round(f.length * pathModifier(h, PLACES[to].name)));
+      return { k: "move", from: road.from, to, length: len, progress: pos.road[2] * len, stop: road.pct, speed: f.speed, danger: f.danger };
+    }
+    ({ from, extra } = questFrom(q, road.from));
+    if (from !== road.from) {
+      // first get to the start of the road
+      return moveTask(h, q, road.from);
+    }
+  } else ({ from, extra } = questFrom(q, to));
+  if (from === to) return { k: "move", from, to, length: Math.max(1, extra), progress: 0, stop: 1, speed: 1, danger: 1 };
+  const f = routeFactors(route(from, to));
+  const length = Math.max(2, Math.round((f.length + extra) * pathModifier(h, PLACES[to].name)));
+  return { k: "move", from, to, length, progress: 0, stop: road ? road.pct : 1, speed: f.speed, danger: f.danger };
+}
+const placeOfUid = (kb: KB, u: string | undefined) => (u && kb.actors[u]?.k === "place" ? kb.actors[u].id : undefined);
+const nearestQuestPlace = (h: HeroState, q: Quest) => {
+  const pos = q.pos ?? {};
+  return pos.at ?? pos.near ?? (pos.road ? (pos.road[2] < 0.5 ? pos.road[0] : pos.road[1]) : heroPlace(h).id);
+};
+
+// --- the interpreter ---
+function questInterpreter(h: HeroState, t: number, q: Quest): Interpreter {
+  const kb = q.kb!;
+  return {
+    check(r) {
+      const a = kb.actors[r.o];
+      if (r.k === "in") {
+        if (a?.k === "person") return actorPlace(a) === placeOfUid(kb, r.p);
+        return q.pos?.at === placeOfUid(kb, r.p);
+      }
+      if (r.k === "near") return a?.k === "hero" && q.pos?.near === placeOfUid(kb, r.p);
+      if (r.k === "road") {
+        const road = q.pos?.road;
+        return a?.k === "hero" && !!road && road[0] === placeOfUid(kb, r.from) && road[1] === placeOfUid(kb, r.to) && r.pct <= road[2] + 0.01;
+      }
+      if (r.k === "money") return a?.k === "hero" && h.gold >= r.money;
+      return a?.k !== "hero" || q.alive !== false;
+    },
+    satisfy(r) {
+      const a = kb.actors[r.o];
+      if (r.k === "in" && a?.k === "person") {
+        // the person (an emissary) moved: rewrite every requirement to the new place
+        const pl = actorPlace(a);
+        if (pl === undefined) return;
+        const pu = qgUid.place(pl);
+        kb.actors[pu] ??= { uid: pu, k: "place", id: pl };
+        for (const s of Object.values(kb.states)) for (const req of s.req) if (req.k === "in" && req.o === a.uid) req.p = pu;
+        return;
+      }
+      if (r.k === "in") q.task = moveTask(h, q, placeOfUid(kb, r.p)!);
+      else if (r.k === "near") q.task = { k: "near", place: placeOfUid(kb, r.p)!, left: rint(3, 6) };
+      else if (r.k === "road") q.task = moveTask(h, q, placeOfUid(kb, r.to)!, { from: placeOfUid(kb, r.from)!, pct: r.pct });
+    },
+    act(a) {
+      if (a.k === "msg") questMessage(h, t, q, a.t);
+      else if (a.k === "reward") giveQuestReward(h, t, q, a.t, a.scale);
+      else if (a.k === "fight") questFight(h, t, q, a.mob ? kb.actors[a.mob]?.id : undefined);
+      else if (a.k === "wait") {
+        const [turns, prob] = DONOTHING_TYPE[a.t] ?? [5, 0.3];
+        q.task = { k: "wait", type: a.t, left: ttTicks(turns * 10), prob };
+      } else if (a.k === "upgrade") upgradeEquipment(h, t, a.cost);
+      else if (a.k === "near") q.task = { k: "near", place: placeOfUid(kb, a.p) ?? nearestQuestPlace(h, q), left: rint(3, 6) };
+    },
+    onStart(s) {
+      // _start_quest: the info of a (sub)quest with its experience and power
+      (h.questHistory ??= {})[s.type!] = h.stats.ticks;
+      const subst = questSubst(h, kb, s.uid);
+      q.stack!.push({ type: s.type!, uid: s.uid, markers: {}, title: fillText(QUEST_TITLES[s.type!] ?? s.type!, subst) });
+    },
+    onFinish(s) { finishQuestInfo(h, t, q, s); },
+    onOption(j, def) {
+      // on_jump_end: markers of the option taken (a later marker of the same group replaces the earlier one)
+      const used = infoOf(q).markers;
+      for (const m of j.markers ?? []) {
+        for (const g of MARKER_GROUPS) if (g.includes(m)) for (const x of g) delete used[x];
+        used[m] = def;
+      }
+    },
+  };
+}
+/** _give_reward: an artifact of the quest level or money (sell_artifact_price × scale) */
+function giveQuestReward(h: HeroState, t: number, q: Quest, type: string, scale0: number) {
+  const info = infoOf(q);
+  const [, , , , rewardMod] = risk(h);
+  let scale = scale0 * (1 + rewardMod);
+  for (const m of Object.keys(info.markers)) scale += markerRewardBonus(h, Number(m));
+  const what = fillText(REWARD_TEXTS[info.type]?.[type] ?? "Задание выполнено", questSubst(h, q.kb!, info.uid));
+  if (rnd() < (B.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0)) {
+    const a = rollArtifact(h, undefined, Math.max(0, Math.ceil(Math.abs(scale)) - 1));
+    if (a) {
+      log(h, t, "quest", `${what}. Награда: ${artifactLabel(a)}.`, true);
+      if (!tryEquip(h, a, t, `${v(h, "получил", "получила")} в награду`) && h.inventory.length < bagSize(h)) h.inventory.push({ name: a.name, price: sellPrice(h, a) });
+      return;
+    }
+  }
+  const base = (15 + h.level * 8) * nb(h, "CHARISMA", "MULTIPLIER", 1) * (1 + 0.05 * abilityLevel(h, "CHARISMA") + 0.05 * abilityLevel(h, "DIPLOMATIC"));
+  const money = Math.max(1, Math.round(base * scale));
+  gainGold(h, money);
+  log(h, t, "quest", `${what}. Награда: ${money} зол.`, true);
+}
+/** _upgrade_equipment: buy, sharpen or repair at a smith (for money, or free after a service) */
+function upgradeEquipment(h: HeroState, t: number, cost0: number | null) {
+  const cost = cost0 === null ? null : Math.min(cost0, h.gold);
+  const choices = ["buy"];
+  const pref = h.prefs.slot !== null ? h.equipment[h.prefs.slot] : null;
+  if (pref) { choices.push("sharp"); if (canBeBroken(pref)) choices.push("repair"); }
+  const c = pick(choices);
+  let a: Artifact | null = null;
+  if (c === "buy") {
+    a = rollArtifact(h, undefined, 0, { better: true, slots: h.prefs.slot !== null ? [h.prefs.slot] : undefined });
+    if (a) tryEquip(h, a, t, `${v(h, "получил", "получила")} у кузнеца`, true);
+  } else if (c === "sharp") a = sharpArtifact(h, pref);
+  else { pref!.integrity = pref!.maxIntegrity; a = pref; }
+  if (cost !== null) spendGold(h, cost, c === "buy" ? "BUYING_ARTIFACT" : c === "sharp" ? "SHARPENING_ARTIFACT" : "REPAIRING_ARTIFACT");
+  const key = (cost === null ? "free_" : "") + (a ? c : "fail");
+  log(h, t, "quest", fillText(UPGRADE_TEXTS[key], { hero: h.name, artifact: a ? artifactLabel(a) : "", coins: cost ?? 0 }));
+}
+/** _fight: a boss of the quest (the hero's preferred mob on a hunt) */
+function questFight(h: HeroState, t: number, q: Quest, mob?: number) {
+  const m = spawnMonster(h);
+  if (mob !== undefined && MOBS[mob]) Object.assign(m, { name: MOBS[mob][0], type: MOBS[mob][2], mob });
+  h.monster = m; h.heroFx = emptyFx(); h.prevMode = "travel"; h.mode = "fight";
+  q.fighting = true; q.alive = undefined;
+  log(h, t, "fight", `${h.name} ${v(h, "вступает", "вступает")} в бой: ${m.name} (${m.type}, ур. ${m.level}).`);
+}
+/** _finish_quest: experience, power for every participant by result, habits from the markers used */
+function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
+  const info = q.stack!.pop();
+  if (!info) return;
+  const kb = q.kb!;
+  const [, , , expMod] = risk(h);
   h.stats.quests += 1;
-  // quest_money_reward_multiplier: 1 + risk level reward_modifier (VERY_HIGH ×3, LOW and below — almost nothing)
-  const reward = Math.max(1, Math.round(q.reward * (1 + rewardMod)));
-  gainGold(h, reward);
-  const exp = Math.round((20 + h.level * 15) * expMod * (1 + (q.placeId !== undefined ? placeAttr(q.placeId, "EXPERIENCE_BONUS") : 0))) + (q.expBonus || 0);
-  if (q.placeId !== undefined) setPlace(h, q.placeId);
-  log(h, t, "quest", `Задание «${q.title}» выполнено! Награда: ${reward} зол. и ${exp} опыта.`, true);
+  const places = new Set<number>();
+  for (const p of participants(kb, info.uid)) { const pl = actorPlace(kb.actors[p.who]); if (pl !== undefined) places.add(pl); }
+  const placeBonus = [...places].reduce((s, id) => s + placeAttr(id, "EXPERIENCE_BONUS"), 0);
+  const exp = Math.max(1, Math.round((20 + h.level * 15) * expMod * (1 + placeBonus))) + (q.expBonus || 0);
+  q.expBonus = 0;
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
-  // world: the quest brings political power (base_quest_power by level, city freedom, card bonus) to its Master and city;
-  // a harm target or a dishonest choice takes power away instead
-  if (q.target?.emissaryId !== undefined) {
-    // stage 3: a quest for a guild emissary brings power to the emissary (or harms it), not to the city
-    const amount = (q.target.placeId !== undefined ? questPower(h.level, q.target.placeId) : 0) + (q.powerBonus || 0);
-    worldAct(h, { kind: "emissary", op: "quest", emissaryId: q.target.emissaryId, action: q.target.action ?? "help", amount });
-  } else if (q.placeId !== undefined || q.target || q.powerBonus) {
-    const sign = q.target?.action === "harm" || q.choice?.picked === 0 ? -1 : 1;
-    const placeId = q.target?.placeId ?? q.placeId;
-    const amount = sign * ((placeId !== undefined ? questPower(h.level, placeId) : 0) + (q.powerBonus || 0));
-    worldAct(h, { kind: "power", town: q.target?.town ?? q.town, placeId, personId: q.target?.personId ?? q.personId, amount, clanId: h.clanId });
-    if (h.worldOutbox!.length > 200) h.worldOutbox!.splice(0, h.worldOutbox!.length - 200);
+  const bonus = q.powerBonus || 0;
+  for (const [who, result] of Object.entries(finish.results ?? {})) {
+    if (result === "neutral") continue;
+    const a = kb.actors[who];
+    const place = actorPlace(a);
+    if (place === undefined) continue;
+    const dir = result === "successed" ? 1 : -1;
+    let amount = dir * (questPower(h.level, place) + bonus);
+    if (a.k === "person" && a.emissary) {
+      worldAct(h, { kind: "emissary", op: "quest", emissaryId: a.id, action: dir > 0 ? "help" : "harm", amount: Math.abs(amount) });
+      continue;
+    }
+    if (a.k === "person") {
+      if (kb.prof.includes(a.uid)) amount /= PERSON_TYPES_NUMBER;
+      if (result === "failed") (h.interfered ??= {})[a.id] = h.stats.ticks;
+      worldAct(h, { kind: "power", placeId: place, personId: a.id, amount: Math.round(amount), clanId: h.clanId });
+    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId });
   }
-  if (rnd() < (BALANCE.ARTIFACT_FOR_QUEST_PROBABILITY || 0.2) + nb(h, "BUSINESSMAN", "PROBABILITY", 0) || q.type === "SEARCH_SMITH") {
-    const a = rollArtifact(h, undefined, q.type === "SEARCH_SMITH" ? 2 : 0);
-    if (a) tryEquip(h, a, t, `${v(h, "получил", "получила")} в награду`);
+  if (h.worldOutbox && h.worldOutbox.length > 200) h.worldOutbox.splice(0, h.worldOutbox.length - 200);
+  // HABIT_CHANGE_SOURCE: a player's choice moves the trait by the active delta, the hero's own one only against the trait
+  for (const [m, def] of Object.entries(info.markers)) {
+    const marker = Number(m);
+    const kind = marker <= MARKERS.DISHONORABLE ? "honor" : "peace";
+    const dir = marker === MARKERS.HONORABLE || marker === MARKERS.UNAGGRESSIVE ? 1 : -1;
+    if (!def) changeHabit(h, kind, dir * B.HABITS_ACTIVE_DELTA);
+    else if (h.habits[kind] * dir < 0) changeHabit(h, kind, dir * B.HABITS_PASSIVE_DELTA);
   }
-  if (q.type === "SEARCH_SMITH") { const r = repairArtifact(h); if (r) log(h, t, "loot", `Кузнец бесплатно чинит ${artifactLabel(r)}.`); }
-  if (q.type === "PILGRIMAGE") { h.energy = Math.min(MAX_ENERGY, h.energy + 30); log(h, t, "spirit", "Паломничество укрепило связь с Янтарным духом: +30 силы.", true); }
-  h.mode = "return";
-  h.modeTicks = Math.max(1, Math.ceil(q.length / 3));
+  log(h, t, "quest", `Задание «${info.title}» завершено (+${exp} опыта).`, finish.nesting === 0);
+}
+
+/** QuestTarget of a card → questgen constructor of a quest for a city, a Master or an emissary */
+function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
+  if (!target) return undefined;
+  const action = target.action ?? "help";
+  if (target.emissaryId !== undefined) return { kind: "emissary", emissaryId: target.emissaryId, placeId: target.placeId ?? 0, action };
+  if (target.personId !== undefined) return { kind: "person", personId: target.personId, action };
+  const placeId = target.placeId ?? (target.town ? placeByName(target.town)?.id : undefined);
+  return placeId === undefined ? undefined : { kind: "place", placeId, action };
+}
+/** create_random_quest_*: the quest graph for the hero (a card target: a quest for that city, Master or emissary) */
+function prepareQuest(h: HeroState, target?: QuestTarget): KB | null {
+  const spec = targetSpec(target);
+  const prios = questPriorities(h);
+  const types = spec ? shuffleByPriority(QUEST_RECORDS.filter((r) => r.cards).map((r): [string, number] => [r.type, r.priority]), rnd)
+    : shuffleByPriority(prios, rnd);
+  return generateQuest(questWorld(h), types, rnd, spec, spec ? 8 : 3, spec ? [] : excludedQuests(h, prios.length));
+}
+export function newQuest(h: HeroState, t: number, target?: QuestTarget): boolean {
+  const kb = prepareQuest(h, target);
+  if (!kb) {
+    if (!target) { log(h, t, "town", `${h.name} не ${v(h, "нашёл", "нашла")} подходящего задания и пока ${v(h, "остался", "осталась")} в городе.`); h.modeTicks = 0; }
+    return false;
+  }
+  startQuest(h, t, kb, target);
+  return true;
+}
+function startQuest(h: HeroState, t: number, kb: KB, target?: QuestTarget) {
+  const here = heroPlace(h).id;
+  const start = Object.values(kb.states).find((s) => s.k === "start" && s.nesting === 0)!;
+  const q: Quest = { type: QUEST_ID[start.type!] ?? start.type!.toUpperCase(), title: "", length: 1, progress: 0, reward: 0, target,
+    kb, stack: [], task: null, pos: { at: here }, percent: 0 };
+  h.quest = q;
+  h.mode = "travel"; h.modeTicks = 0;
+  // setup_quest_for_hero: the first step enters the start; then the hero goes where the start requires
+  const it = questInterpreter(h, t, q);
+  qgStep(kb, it, rnd);
+  const missing = unsatisfied(start, it)[0];
+  if (missing) it.satisfy(missing);
+  syncQuestUi(h, q, it);
+  log(h, t, "quest", `Новое задание: «${q.title}». ${h.name} отправляется в путь.`);
+}
+/** what the client shows: the quest line, overall progress, the move in progress and the nearest choice */
+function syncQuestUi(h: HeroState, q: Quest, it: Interpreter) {
+  q.title = q.stack![0]?.title ?? q.title;
+  q.percent = percents(q.kb!);
+  const task = q.task;
+  if (task?.k === "move") { q.length = Math.max(1, Math.round(task.length * task.stop)); q.progress = Math.min(q.length, Math.round(task.progress)); }
+  else { q.length = 100; q.progress = Math.round(q.percent * 100); }
+  const near = nearestChoice(q.kb!, it, rnd);
+  if (!near) { q.choice = undefined; return; }
+  const ns = /^q\d+_/.exec(near.choice.uid)?.[0] ?? "";
+  const type = Object.values(q.kb!.states).find((s) => s.k === "start" && s.uid.startsWith(ns))?.type ?? "";
+  const label = (o: QJump, i: 0 | 1) => OPTION_TEXTS[type]?.[o.type!]?.[i] ?? o.type!;
+  const chosen = q.kb!.jumps[near.path.o];
+  q.choice = {
+    current: chosen ? label(chosen, 0) : "",
+    own: near.path.d,
+    alts: near.path.d ? near.options.filter((o) => o.uid !== near.path.o && o.type !== "dummy_lie").map((o) => ({ uid: o.uid, text: label(o, 1) })) : [],
+  };
+  void h;
+}
+/** the quest is over (the outer finish is reached): the hero is in a city or walks to the nearest one */
+function endQuest(h: HeroState, t: number, q: Quest) {
+  const at = q.pos?.at;
+  if (at !== undefined) { setPlace(h, at); enterTown(h, t); return; }
+  setPlace(h, nearestQuestPlace(h, q));
+  h.quest = null;
+  h.mode = "return"; h.modeTicks = 3;
+}
+function runQuestTask(h: HeroState, t: number, q: Quest) {
+  const task = q.task!;
+  if (task.k === "move") {
+    let stepLen = moveSpeed(h) * task.speed;
+    if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
+      stepLen += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
+    }
+    task.progress = Math.min(task.length * task.stop, task.progress + stepLen);
+    if (task.progress >= task.length * task.stop - 1e-9) { arrive(h, q, task); return; }
+    travelEvents(h, t, task.danger);
+  } else if (task.k === "near") {
+    task.left -= 1;
+    if (task.left <= 0) { q.pos = { near: task.place }; q.task = null; return; }
+    travelEvents(h, t, 1);
+  } else if (task.k === "wait") {
+    task.left -= 1;
+    if (rnd() < task.prob) log(h, t, "flavor", `${h.name} в городе: ${pick(DONOTHING)}.`);
+    if (task.left <= 0) q.task = null;
+  } else q.task = null;
+}
+function arrive(h: HeroState, q: Quest, task: Extract<QuestTask, { k: "move" }>) {
+  q.task = null;
+  if (task.stop >= 1) { q.pos = { at: task.to }; setPlace(h, task.to); }
+  else q.pos = { road: [task.from, task.to, task.stop] };
 }
 
 // ---------- town ----------
@@ -1174,9 +1474,9 @@ function encounterChance(h: HeroState, base: number) {
   for (const [a, b = a] of compEff(h, "BattleProbability")) add += a + (b - a) * (h.companion!.coherence / 100);
   return Math.max(0, base * (1 + add));
 }
-function travelEvents(h: HeroState, t: number) {
+function travelEvents(h: HeroState, t: number, danger = 1) {
   const r = rnd();
-  if (r < encounterChance(h, 0.15 * (h.quest?.danger ?? 1))) { startFight(h, t); return; }
+  if (r < encounterChance(h, 0.15 * danger)) { startFight(h, t); return; }
   if (r < 0.27) log(h, t, "flavor", flavor(h));
   else if (r < 0.34) findLoot(h, t);
   if (rnd() < 2 / TICKS_PER_DAY * 4) findCollectionItem(h, t);
@@ -1185,30 +1485,15 @@ function travelEvents(h: HeroState, t: number) {
 }
 function tickTravel(h: HeroState, t: number) {
   const q = h.quest!;
+  if (!q.kb) { endQuest(h, t, q); return; }
   if (restInMove(h, t)) return;
   if (religionDue(h, t)) return;
-  if (q.type !== "HUNT") {
-    let step = moveSpeed(h) * (q.speed ?? 1);
-    if (h.companion && (compHas(h, "CompanionTeleport") || compHas(h, "CompanionFly")) && rnd() < 0.05) {
-      step += 3; log(h, t, "companion", `${h.companion.name} переносит ${h.name} вперёд по дороге.`);
-    }
-    q.progress = Math.min(q.length, q.progress + step);
-    if (q.choice && q.choice.picked === undefined && q.progress >= q.choice.at) resolveChoice(h, t);
-  } else if (rnd() < 0.35) {
-    // hunting: look for the prey
-    const m = spawnMonster(h);
-    const idx = MOBS.findIndex((x) => x[0] === q.huntMob);
-    if (idx >= 0) Object.assign(m, { name: MOBS[idx][0], type: MOBS[idx][2], mob: idx });
-    h.monster = m; h.heroFx = emptyFx(); h.prevMode = "travel"; h.mode = "fight";
-    log(h, t, "fight", `${h.name} ${v(h, "выследил", "выследила")} добычу: ${m.name}.`);
-    return;
+  const it = questInterpreter(h, t, q);
+  if (q.task) runQuestTask(h, t, q);
+  else for (let i = 0; i < 20 && h.quest === q && h.mode === "travel" && !q.task; i++) {
+    if (!qgDoStep(q.kb, it, rnd)) { endQuest(h, t, q); return; }
   }
-  if (q.progress >= q.length) { completeQuest(h, t); return; }
-  travelEvents(h, t);
-  if (h.inventory.length >= bagSize(h) && h.mode === "travel" && rnd() < 0.3) {
-    h.mode = "return"; h.modeTicks = Math.max(3, Math.ceil(q.progress / 2));
-    log(h, t, "town", `Сумка ломится от добра. ${h.name} идёт в город торговать.`);
-  }
+  if (h.quest === q) syncQuestUi(h, q, it);
 }
 function tickReturn(h: HeroState, t: number) {
   if (restInMove(h, t)) return;
@@ -1290,6 +1575,7 @@ const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_powe
 const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
 export const PREFERENCES: Record<string, string> = {
   risk: "уровень риска", slot: "экипировка", favorite: "любимая вещь", mob: "любимая добыча", place: "родной город", religion: "религиозность", archetype: "архетип",
+  friend: "соратник", enemy: "противник",
 };
 export const HISTORY: Record<string, [string, string[]]> = {
   upbringing: ["воспитание", UPBRINGINGS], deathAge: ["возраст смерти", DEATH_AGES], firstDeath: ["первая смерть", FIRST_DEATHS],
@@ -1321,6 +1607,14 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
     }
     case "place": { const val = raw ?? choose(TOWNS, p.place ?? ""); if (!TOWNS.includes(val)) return "Нет такого города"; if (val === p.place) return "Предпочтение уже такое"; p.place = val; return `родной город: ${val}`; }
     case "religion": { const val = raw ?? choose(Object.keys(RELIGIONS), p.religion); if (!RELIGIONS[val]) return "Нет такой религии"; if (val === p.religion) return "Предпочтение уже такое"; p.religion = val; return `религиозность: ${RELIGIONS[val][0]}`; }
+    case "friend": case "enemy": {
+      const other = key === "friend" ? p.enemy : p.friend;
+      const val = raw !== undefined ? Number(raw) : choose(PERSONS.map((x) => x.id).filter((id) => id !== other), p[key] ?? -1);
+      if (!PERSONS[val]) return "Нет такого жителя";
+      if (val === other) return key === "friend" ? "Этот житель — противник героя" : "Этот житель — соратник героя";
+      if (val === p[key]) return "Предпочтение уже такое";
+      p[key] = val; return `${PREFERENCES[key]}: ${PERSONS[val].name[0]} из города ${PLACES[PERSONS[val].place].name}`;
+    }
     case "archetype": { const val = raw ?? choose(ARCHETYPES.map((a) => a[0]), h.archetype); if (!ARCHETYPES.some((a) => a[0] === val)) return "Нет такого архетипа"; if (val === h.archetype) return "Предпочтение уже такое"; h.archetype = val; return `архетип: ${ARCHETYPES.find((a) => a[0] === val)![1]}`; }
   }
   return "Нет такого предпочтения";
@@ -1407,13 +1701,11 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       // The Tale: only while moving; short — to the nearest key point of the quest (or town), long — to the end of the road
       if (h.mode === "return") { h.modeTicks = 0; say("герой перенесён к городу."); enterTown(h, t); break; }
       if (!h.quest || h.mode !== "travel") return "Герой не находится в движении";
-      if (h.quest.type === "HUNT") return "На охоте герой не идёт по дороге — телепорт не поможет";
-      const q = h.quest;
-      const keyPoint = q.choice && q.choice.picked === undefined && q.progress < q.choice.at ? q.choice.at : q.length;
-      q.progress = c.effect === "LongTeleport" ? q.length : Math.max(q.progress, keyPoint);
-      if (q.choice && q.choice.picked === undefined && q.progress >= q.choice.at) resolveChoice(h, t);
+      const task = h.quest.task;
+      if (!task || task.k !== "move") return "Герой не находится в движении";
+      task.progress = task.length * task.stop;
+      arrive(h, h.quest, task);
       say(c.effect === "LongTeleport" ? "герой перенесён в конец пути." : "герой перенесён к ближайшей точке задания.");
-      if (q.progress >= q.length) completeQuest(h, t);
       break;
     }
     case "SharpRandomArtifact": { const own = h.equipment.filter(Boolean) as Artifact[]; if (!own.length) return "У героя нет снаряжения"; const a = sharpArtifact(h, pick(own))!; say(`${a.name} улучшен до силы ${a.power}.`); break; }
@@ -1531,9 +1823,12 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
         personId = person.id; pl = PLACES[person.place];
       }
       if (c.effect === "QuestForPlace" && vVal && !findPlace(vVal)) return "Город не найден";
+      const target: QuestTarget = { town: pl.name, placeId: pl.id, personId, action: harm ? "harm" : "help" };
+      const kb = prepareQuest(h, target);
+      if (!kb) return "Сейчас для этой цели не нашлось задания";
       killMonster();
       h.quest = null; h.resting = false;
-      newQuest(h, t, { town: pl.name, placeId: pl.id, personId, action: harm ? "harm" : "help" });
+      startQuest(h, t, kb, target);
       say(`новое задание: ${h.quest!.title}.`); break;
     }
     case "QuestForEmissary": {
@@ -1543,9 +1838,12 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       const harm = vKey === "harm";
       const em = /^\d+$/.test(vVal) ? getWorld().emissaries?.find((e) => e.id === Number(vVal)) : undefined;
       if (!em) return "Эмиссар не найден";
+      const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
+      const kb = prepareQuest(h, target);
+      if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
       killMonster();
-      h.quest = null;
-      newQuest(h, t, { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name });
+      h.quest = null; h.resting = false;
+      startQuest(h, t, kb, target);
       say(`задание эмиссара гильдии: ${harm ? "навредить" : "помочь"}.`); break;
     }
     case "CreateClan": {
@@ -1653,9 +1951,14 @@ export function bless(h: HeroState, t: number): string | null {
   else { gainGold(h, 5 * h.level); log(h, t, "spirit", `${h.name} ${v(h, "нашёл", "нашла")} в кармане ${5 * h.level} зол., которых там точно не было.`); }
   return null;
 }
-export function vote(h: HeroState, option: 0 | 1): string | null {
-  const c = h.quest?.choice;
-  if (!c || c.picked !== undefined) return "Сейчас нет выбора в задании";
-  c.vote = option;
+/** QuestPrototype.make_choice: the player overrides the hero's own choice at the nearest fork (once) */
+export function vote(h: HeroState, option: unknown, t = Date.now()): string | null {
+  const q = h.quest;
+  if (!q?.kb || typeof option !== "string") return "Сейчас нет выбора в задании";
+  const it = questInterpreter(h, t, q);
+  if (!qgMakeChoice(q.kb, option, it, rnd)) return "Этот выбор уже нельзя изменить";
+  const j = q.kb.jumps[option];
+  syncQuestUi(h, q, it);
+  log(h, t, "habit", `Янтарный дух подсказал ${h.name} иной путь: ${q.choice?.current ?? j.type}.`);
   return null;
 }
