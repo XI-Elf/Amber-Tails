@@ -6,12 +6,10 @@ import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import { supabase } from "./supabase";
 
-// halflings come with the heroes' update of the race list; used until their labels are in RACE_INFO
-const PEOPLES_FALLBACK: Record<string, string> = { HALFLING: "полурослики" };
-const RACE_NAMES: Record<string, string> = { ...PEOPLES_FALLBACK, ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
+const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
 const peoples = (races: Record<string, number>) =>
   Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
-const RACE_ONE: Record<string, [string, string]> = { HALFLING: ["полурослик", "полурослица"], ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
+const RACE_ONE: Record<string, [string, string]> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
@@ -38,7 +36,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
   return (
     <>
     <section className="card">
-      <h2>Карта мира <span className="muted small">{places.length} городов</span></h2>
+      <h2>Карта мира</h2>
       <p className="muted small">Янтарный Уступ: земля, которая обрывается в небо. За Великим Срывом лежит Небесная Пучина с летучими скалами, куда ходят воздушные корабли. Нажмите на город, чтобы увидеть его параметры, или на любую землю, чтобы узнать о ней всё.</p>
       <p className="muted small">Мир живой. Растущие города распахивают огороды, вырубают лес, строят слободы и причальные скалы, а заброшенные земли снова дичают. Каждое задание и каждая карта для города понемногу продвигают его людей в неизведанное: открыто {w.known?.length ?? 0} новых земель за краем Уступа.</p>
       <div className="world-map">

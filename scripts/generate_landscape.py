@@ -209,8 +209,9 @@ RACE_IDS = ['HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'HALFLING']  # челов�
 REL = {
     ('ELF', 'ORC'): -1, ('ELF', 'GOBLIN'): -1, ('DWARF', 'GOBLIN'): -1,
     ('ORC', 'GOBLIN'): 1, ('DWARF', 'ORC'): 1,
+    ('HUMAN', 'ELF'): 1, ('HUMAN', 'DWARF'): 1,
     ('HALFLING', 'HUMAN'): 1, ('HALFLING', 'DWARF'): 1,
-}  # people are neutral to everyone; the rest is neutral
+}  # other pairs are neutral
 def rel(a, b):
     if a == b: return 1
     return REL.get((a, b), REL.get((b, a), 0))
