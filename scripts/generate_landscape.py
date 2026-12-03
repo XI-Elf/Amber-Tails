@@ -205,16 +205,13 @@ for old in OLD_PLACES:
 
 # ---------- cities v2: one city per region, several peoples in each ----------
 # Relations of peoples, symmetric: 1 friends, 0 neutral, -1 don't get along. A city only mixes peoples with >= 0.
-RACE_IDS = ['HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'WINGED', 'MYCO', 'ATTIC', 'ABYSS', 'WRITTEN_OFF']
+RACE_IDS = ['HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'HALFLING']  # человек, эльф, орк, гоблин, гном, полурослик
 REL = {
-    ('HUMAN', 'ELF'): 1, ('HUMAN', 'DWARF'): 1, ('ELF', 'ORC'): -1, ('ELF', 'GOBLIN'): -1, ('DWARF', 'ORC'): 1,
-    ('DWARF', 'GOBLIN'): -1, ('ORC', 'GOBLIN'): 1,
-    ('WINGED', 'HUMAN'): 1, ('WINGED', 'ORC'): 1, ('WINGED', 'DWARF'): -1,
-    ('MYCO', 'ORC'): 1, ('MYCO', 'GOBLIN'): 1, ('MYCO', 'ELF'): -1,
-    ('ATTIC', 'HUMAN'): 1, ('ATTIC', 'GOBLIN'): 1,
-    ('ABYSS', 'ELF'): -1,
-    **{('WRITTEN_OFF', r): (-1 if r == 'HUMAN' else 1) for r in ['HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'WINGED', 'MYCO', 'ATTIC', 'ABYSS']},
-}
+    ('ELF', 'ORC'): -1, ('ELF', 'GOBLIN'): -1, ('DWARF', 'GOBLIN'): -1,
+    ('ORC', 'GOBLIN'): 1, ('DWARF', 'ORC'): 1,
+    ('HUMAN', 'ELF'): 1, ('HUMAN', 'DWARF'): 1,
+    ('HALFLING', 'HUMAN'): 1, ('HALFLING', 'DWARF'): 1,
+}  # other pairs are neutral
 def rel(a, b):
     if a == b: return 1
     return REL.get((a, b), REL.get((b, a), 0))
@@ -222,37 +219,38 @@ RACE_RELATIONS = {a: {b: rel(a, b) for b in RACE_IDS if b != a} for a in RACE_ID
 
 # kept v1 city -> (merged v1 cities, new size, peoples, description)
 MERGE = [
-    (0, [7, 15], 6, {'HUMAN': .40, 'DWARF': .20, 'ORC': .15, 'ATTIC': .10, 'MYCO': .10, 'ABYSS': .05},
+    (0, [7, 15], 6, {'HUMAN': .45, 'DWARF': .25, 'HALFLING': .15, 'ORC': .15},
      'Столица Уступа и главная верфь Пемзовых Пустошей. Корабли здесь не строят, а выращивают из китового хряща, жести и долгов. '
-     'Люди ведут бумаги, скальники держат пемзовую шахту, заплатники чинят котлы, а чердачники живут над всеми и знают всё. '
-     'Грибняков выращивают прямо в чанах верфи, а пучинники с бывшей Последней Капли поднимаются к причалам по ночам. Дым считается гражданской добродетелью.'),
-    (1, [], 5, {'HUMAN': .35, 'ELF': .25, 'WINGED': .25, 'ATTIC': .15},
+     'Люди ведут бумаги, гномы держат пемзовую шахту, орки чинят громовые котлы, а полурослики кормят всех и записывают, кто сколько должен. '
+     'Дым считается гражданской добродетелью, а водопад бывшей Последней Капли — городским фонтаном.'),
+    (1, [], 5, {'HUMAN': .40, 'ELF': .30, 'HALFLING': .20, 'DWARF': .10},
      'Летучий город над Небесной Пучиной, привязанный к небу честным словом. Квартплата зависит от высоты и ветра. '
-     'Туманники живут на верхних ярусах, крыланы на карнизах, люди посередине, а чердачники везде, где есть чердак.'),
-    (2, [4, 8], 5, {'ELF': .40, 'HUMAN': .35, 'DWARF': .15, 'ATTIC': .10},
+     'Эльфы живут на верхних ярусах, люди посередине, полурослики держат трактиры у причалов, а гномы следят, чтобы скала не передумала лететь.'),
+    (2, [4, 8], 5, {'ELF': .45, 'HUMAN': .30, 'HALFLING': .15, 'DWARF': .10},
      'Город Смоляной Чащи: смолокурни, кроны, которые сами решают, когда ночь, и омут, в котором отражается то, что о нём думают. '
-     'Туманники и люди гонят смолу для корабельных пузырей, скальники ставят котлы, а деревья подают на всех жалобы, и их иногда рассматривают.'),
-    (3, [13], 5, {'DWARF': .50, 'ORC': .25, 'HUMAN': .15, 'MYCO': .10},
-     'Кузня под Хребтом Старого Грома. Скальники куют громовые котлы и продают грозы оптом, заплатники испытывают котлы на себе, '
-     'грибняки растут в тёплых подвалах. Мелкие молнии отпускаются только по рецепту, а светлячков с бывшей Поляны доят на фонарное масло.'),
-    (5, [], 4, {'HUMAN': .45, 'GOBLIN': .20, 'ORC': .15, 'ATTIC': .10, 'ABYSS': .10},
+     'Эльфы и люди гонят смолу для корабельных пузырей, полурослики растят огороды на опушках, гномы ставят котлы, а деревья подают на всех жалобы, и их иногда рассматривают.'),
+    (3, [13], 5, {'DWARF': .55, 'ORC': .20, 'HUMAN': .15, 'HALFLING': .10},
+     'Кузня под Хребтом Старого Грома. Гномы куют громовые котлы и продают грозы оптом, орки испытывают котлы на себе, '
+     'полурослики варят кузнецам обед. Мелкие молнии отпускаются только по рецепту, а светлячков с бывшей Поляны доят на фонарное масло.'),
+    (5, [], 4, {'HUMAN': .45, 'HALFLING': .25, 'GOBLIN': .15, 'ORC': .15},
      'Брод через Медвянку по канатам посреди Верескового Простора. Пошлину берут и за переход, и за раздумья перед ним. '
-     'Здесь встречаются все обозы, поэтому в городе живут все, кто на обозах зарабатывает.'),
-    (9, [12], 4, {'GOBLIN': .40, 'ORC': .25, 'MYCO': .20, 'WRITTEN_OFF': .15},
+     'Здесь встречаются все обозы, поэтому в городе живут все, кто на обозах зарабатывает: люди и полурослики держат постоялые дворы, гоблины и орки — всё остальное.'),
+    (9, [12], 4, {'GOBLIN': .45, 'ORC': .30, 'HUMAN': .15, 'HALFLING': .10},
      'Город на сваях из упавших кораблей посреди Ржавых Трясин, с рынком живых запчастей: моторы мурлычут, котлы кусаются. '
-     'Шныри торгуют, заплатники примеряют, грибняки растут на всём, что не двигается, а списанные живут тут, потому что их здесь никто не ищет.'),
-    (11, [10], 4, {'ORC': .35, 'WINGED': .25, 'GOBLIN': .15, 'ABYSS': .15, 'WRITTEN_OFF': .10},
+     'Гоблины торгуют, орки примеряют, люди и полурослики приезжают за дешёвым и уезжают без кошелька.'),
+    (11, [10], 4, {'ORC': .45, 'GOBLIN': .30, 'HUMAN': .25},
      'Пиратский насест в Грозовом Вале, куда перебралось Почётное общество вольных воздухоплавателей с Клыкастого Утёса. '
-     'Заплатники и крыланы ходят в рейды, шныри делят добычу, пучинники знают дорогу вниз, а списанным терять уже нечего.'),
-    (14, [6], 3, {'HUMAN': .50, 'ELF': .25, 'ATTIC': .15, 'DWARF': .10},
+     'Орки ходят в рейды, гоблины делят добычу, люди ведут бухгалтерию благотворительности.'),
+    (14, [6], 3, {'HUMAN': .50, 'ELF': .25, 'HALFLING': .15, 'DWARF': .10},
      'Застава Молочного Дола, где туман оформляют по всем правилам, а флюгера с бывшей Флюгерни спорят о ветре и подают апелляции. '
-     'Без справки о существовании через неё не пройти. Списанных сюда не пускают: по документам их нет.'),
+     'Без справки о существовании через неё не пройти. Люди и эльфы пишут справки, полурослики их подшивают, гномы хранят архив в камне.'),
 ]
 for _, _, _, mix, _ in MERGE:
     assert abs(sum(mix.values()) - 1) < 1e-9 and all(r in RACE_IDS for r in mix), mix
     for a in mix:
         for b in mix: assert rel(a, b) >= 0, (a, b)
-MASTER_RACES = {'HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF'}  # peoples with Masters (names generated for them)
+MASTER_RACES = {'HUMAN', 'ELF', 'ORC', 'GOBLIN', 'DWARF', 'HALFLING'}
+NAME_SOURCE = {'HALFLING': 'HUMAN'}  # halfling Masters are taken from the human ones (same names)
 PLACE_MAX_PERSONS = json.loads(BALANCE_SRC)['PLACE_MAX_PERSONS']
 
 old_to_new = [0] * len(OLD_PLACES)
@@ -270,18 +268,19 @@ for nid, (keep, merged, size, mix, desc) in enumerate(MERGE):
     cnt = {r: int(v) for r, v in want.items()}
     for r in sorted(want, key=lambda r: -(want[r] - cnt[r]))[: n - sum(cnt.values())]: cnt[r] += 1
     home = [i for o in [keep, *merged] for i in by_old[o]['persons']]
-    chosen = []
+    chosen, race_of = [], {}
     for r in sorted(cnt, key=lambda r: -master_mix[r]):
-        local = [i for i in home if i not in used and OLD_PERSONS[i]['race'] == r]
+        src_r = NAME_SOURCE.get(r, r)
+        local = [i for i in home if i not in used and OLD_PERSONS[i]['race'] == src_r]
         far = sorted((hex_dist((k['x'], k['y']), (by_old[OLD_PERSONS[i]['place']]['x'], by_old[OLD_PERSONS[i]['place']]['y'])), i)
-                     for i in range(len(OLD_PERSONS)) if i not in used and i not in home and OLD_PERSONS[i]['race'] == r)
-        for i in (local + [i for _, i in far])[: cnt[r]]: used.add(i); chosen.append(i)
+                     for i in range(len(OLD_PERSONS)) if i not in used and i not in home and OLD_PERSONS[i]['race'] == src_r)
+        for i in (local + [i for _, i in far])[: cnt[r]]: used.add(i); chosen.append(i); race_of[i] = r
     for i in home:  # not enough Masters of some people: fill up with the city's own
         if len(chosen) >= n: break
         if i not in used: used.add(i); chosen.append(i)
     ids = []
     for i in chosen:
-        q = dict(OLD_PERSONS[i]); q['id'] = len(persons); q['place'] = nid
+        q = dict(OLD_PERSONS[i]); q['id'] = len(persons); q['place'] = nid; q['race'] = race_of.get(i, q['race'])
         person_to_new[i] = q['id']; persons.append(q); ids.append(q['id'])
     race = max(mix, key=lambda r: mix[r])
     places.append({'id': nid, 'name': k['name'], 'forms': k['forms'], 'x': k['x'], 'y': k['y'], 'race': race,

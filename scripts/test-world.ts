@@ -1,7 +1,7 @@
 // Living landscape checks: run with `npm test`. Plain assertions, no framework.
 import {
   addExplore, applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
-  removeRoad, roadCells, route, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
+  removeRoad, roadCells, route, hexLabel, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
   CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, RACE_RELATIONS, worldSummary,
 } from "../api/_lib/world.js";
 import { migrate, newHero } from "../api/_lib/engine.js";
@@ -100,11 +100,11 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   setWorld(w5);
   const c = PLACES[0];
   const info = hexInfo(c.x + 1, c.y);
-  check("hex has a name", info.name.length > 5 && info.known, info.name);
+  check("an unnamed hex has no name of its own", info.name === "" && info.known, info.name);
+  check("an unnamed hex is called by terrain and coordinates", hexLabel(info).toLowerCase() === `${info.terrainName} (${c.x + 1}, ${c.y})`.toLowerCase(), hexLabel(info));
   check("city hex is named after the city", hexInfo(c.x, c.y).name === c.name && hexInfo(c.x, c.y).city === 0);
   check("hex knows terrain, safety and transport", !!info.terrainName && info.safety > 0 && info.transport > 0);
   check("developed hex knows its developer", hexInfo(c.x + 1, c.y).development === 0 || hexInfo(c.x + 1, c.y).developer !== undefined);
-  check("names differ between hexes", new Set([0, 1, 2, 3, 4, 5].map((d) => hexInfo(c.x - d, c.y + 2).name)).size > 2);
   const road = currentRoads()[0], mid = roadCells(road, true)[2];
   check("hex on a road lists it", hexInfo(mid[0], mid[1]).roads.length > 0);
   const river = RIVERS[0].cells[3];
@@ -183,11 +183,26 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   v1.cells = { 5: { by: 12, at: 1 } };
   v1.emissaries = [{ id: 1, clan: "c1", name: "E", gender: "m", race: "ORC", place: 10, createdAt: 0, health: 1, maxHealth: 1, power: 0, abilities: {}, events: [] }];
   v1.bills = [{ id: 2, type: "ROAD_CREATE", place: 4, value: "12", author: "a", authorName: "A", createdAt: 0, endsAt: 1, votes: {}, state: "voting" }];
+  v1.placeNames = { 14: { name: "Справочная", forms: ["Справочная", "Справочной", "Справочной"] }, 6: { name: "Флюг", forms: ["Флюг", "Флюга", "Флюге"] } };
+  v1.oldNames = { "Туманная Канцелярия": 14 };
+  v1.races = { 0: { HUMAN: 1 } }; v1.placeRace = { 0: "HUMAN" };
+  const stay = OLD_PERSON_TO_NEW.findIndex((n) => n >= 0), gone = OLD_PERSON_TO_NEW.findIndex((n) => n < 0);
+  v1.buildings = { [stay]: { name: "Башня", x: 1, y: 1, createdAt: 0 }, [gone]: { name: "Сарай", x: 2, y: 2, createdAt: 0 } };
+  v1.social = [{ a: stay, b: gone, type: "PARTNER", createdAt: 0 }];
+  v1.exchanges = [{ bill: 9, a: 14, b: 11, r1: "NONE", r2: "NONE", createdAt: 0 }, { bill: 10, a: 6, b: null, r1: "NONE", r2: "NONE", createdAt: 0 }];
+  v1.personPlace = { [stay]: 15 };
   v1.protector = { 11: "c1", 10: "c2" };
   v1.tokens = { "c1:11:FEST": 1, "c2:10:FEST": 1, "c1::X": 1 };
   setWorld(v1);
   check("protectorates move, gone towns dropped", JSON.stringify(v1.protector) === JSON.stringify({ [OLD_PLACE_TO_NEW[11]]: "c1" }));
   check("tokens move", JSON.stringify(Object.keys(v1.tokens).sort()) === JSON.stringify(["c1::X", `c1:${OLD_PLACE_TO_NEW[11]}:FEST`].sort()));
+  check("renamed kept city keeps its name, gone towns' names dropped", JSON.stringify(Object.keys(v1.placeNames)) === JSON.stringify([String(OLD_PLACE_TO_NEW[14])]));
+  check("old names point to new ids", v1.oldNames["Туманная Канцелярия"] === OLD_PLACE_TO_NEW[14]);
+  check("peoples restart from the new mix", v1.races === undefined && v1.placeRace === undefined);
+  check("buildings of Masters who stay are kept", Object.keys(v1.buildings).length === 1 && v1.buildings[OLD_PERSON_TO_NEW[stay]]?.name === "Башня");
+  check("ties with Masters who left are dropped", v1.social.length === 0);
+  check("exchanges between kept cities move", v1.exchanges.length === 1 && v1.exchanges[0].a === OLD_PLACE_TO_NEW[14] && v1.exchanges[0].b === OLD_PLACE_TO_NEW[11]);
+  check("moved Master follows the merge", v1.personPlace[OLD_PERSON_TO_NEW[stay]] === undefined || v1.personPlace[OLD_PERSON_TO_NEW[stay]] === OLD_PLACE_TO_NEW[15]);
   check("old row is moved to the new layout", v1.cities === CITY_LAYOUT);
   check("sizes only for new cities", Object.keys(v1.size).length === PLACES.length && PLACES.every((p) => v1.size[p.id] >= 1));
   check("merged city takes the largest size", v1.size[OLD_PLACE_TO_NEW[13]] === Math.max(...[...Array(16).keys()].filter((o) => OLD_PLACE_TO_NEW[o] === OLD_PLACE_TO_NEW[13]).map((o) => 2 + (o % 5))));

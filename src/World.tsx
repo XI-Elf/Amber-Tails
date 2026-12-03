@@ -6,12 +6,10 @@ import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import { supabase } from "./supabase";
 
-// peoples added by the heroes' update; used until their labels are in RACE_INFO
-const PEOPLES_FALLBACK: Record<string, string> = { WINGED: "крыланы", MYCO: "грибняки", ATTIC: "чердачники", ABYSS: "пучинники", WRITTEN_OFF: "списанные" };
-const RACE_NAMES: Record<string, string> = { ...PEOPLES_FALLBACK, ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
+const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
 const peoples = (races: Record<string, number>) =>
   Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
-const RACE_ONE: Record<string, [string, string]> = Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person]));
+const RACE_ONE: Record<string, [string, string]> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 const fmt = (k: string, v: number) =>
   ["SAFETY", "TRANSPORT", "FREEDOM", "TAX", "STABILITY", "CULTURE", "EXPERIENCE_BONUS", "BUY_PRICE", "SELL_PRICE", "HERO_REGEN_CHANCE",
@@ -54,7 +52,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {cell ? null : p ? (
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
-          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_INFO[p.race]?.many ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_NAMES[p.race] ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -67,7 +65,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </tbody></table>
           <h4>Мастера</h4>
           <ul className="persons">
-            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%
+            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race]?.[q.gender === "f" ? 1 : 0] ?? q.race} · влияние {q.power}%
               {q.building && <> · постройка «{q.building.name}»</>}
               {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
             </li>)}
