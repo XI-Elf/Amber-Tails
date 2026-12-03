@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 
 /* ---------- section icons: small filled silhouettes, 24×24, currentColor ---------- */
-const ICONS: Record<string, ReactNode> = {
+export const ICONS: Record<string, ReactNode> = {
   // hooded wanderer
   hero: <path d="M12 2c-3.2 0-5.4 2.6-5.4 6.1 0 1.6.5 3 1.3 4.1L4 22h16l-3.9-9.8c.8-1.1 1.3-2.5 1.3-4.1C17.4 4.6 15.2 2 12 2Zm0 4.2c1.3 0 2.2 1.1 2.2 2.6S13.3 11.4 12 11.4 9.8 10.3 9.8 8.8 10.7 6.2 12 6.2Z" />,
   // peak, sun and a crooked tower

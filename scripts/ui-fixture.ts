@@ -19,7 +19,10 @@ while (t < end) {
   }
 }
 const out = best ?? h;
-if (out.cards.length < 3) out.cards.push(0, 5, 12);
+// a varied hand for the card fan: every rarity and a gift card that asks for a choice (new race), placed around the middle
+const showcase = [26, 40, 33, 76, 52].filter((c) => !out.cards.includes(c)).slice(0, Math.max(0, 20 - out.cards.length));
+out.cards.splice(Math.floor(out.cards.length / 2) - 1, 0, ...showcase);
+out.cardMeta?.splice(Math.floor(out.cardMeta.length / 2) - 1, 0, ...showcase.map(() => null));
 mkdirSync(".tmp", { recursive: true });
 writeFileSync(".tmp/hero.json", JSON.stringify({ hero: out, lastTick: Date.now(), serverTime: Date.now(), tickSec: 3600 }));
 console.log(`fixture: ${out.name}, level ${out.level}, mode ${out.mode}, companion ${out.companion?.name ?? "none"}, chronicle ${out.chronicle.length}`);
