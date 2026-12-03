@@ -2367,7 +2367,126 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
   return null;
 }
 
-// ---------- main loop ----------
+// ---------- combining cards (The Tale game/cards/logic.py get_combined_cards + reactors.py) ----------
+/** The Tale relations.COMBINED_CARD_RESULT texts */
+export const COMBINE_ERRORS = {
+  NO_CARDS: "Нечего превращать",
+  EQUAL_RARITY_REQUIRED: "Карты должны быть одной редкости",
+  DUPLICATE_IDS: "Попытка передать одну карту как две",
+  COMBINE_1_COMMON: "Нельзя превращать одну обычную карту",
+  COMBINE_3_LEGENDARY: "Нельзя превращать три легендарные карты",
+  TOO_MANY_CARDS: "Вы пытаетесь объединить слишком много карт",
+  GIFT: "Подарочные карты смены расы, архетипа и класса не превращаются",
+  HAND_FULL: "После превращения карты не поместятся в руку",
+} as const;
+/** most cards one combination takes: «судовая артель» is made of 9 emissary quests */
+export const COMBINE_MAX = 9;
+const RARITY_NAMES = ["обычная", "необычная", "редкая", "эпическая", "легендарная"];
+/** Simple3 families (types.py): 3 equal cards → the card of the same effect one rarity higher, where one exists */
+const SIMPLE3 = new Set(["AddGold", "GetArtifact", "KeepersGoods", "AddExperience", "AddPoliticPower", "GetCompanion", "HealCompanion",
+  "ChangeHabit", "AddCompanionExpirence", "GiveCommonCards", "GiveStability", "AddClansPoints"]);
+/** Special(n, target, count) reactors of types.py, by the effect of the combined cards; target = [effect, rarity?] */
+const SPECIAL: Record<string, [number, string, number | undefined, number][]> = {
+  ChangeAbilitiesChoices: [[3, "ResetAbilities", undefined, 1]],
+  RepairRandomArtifact: [[3, "RepairAllArtifacts", undefined, 1]],
+  CancelQuest: [[2, "StopIdleness", undefined, 1]],
+  InstantMonsterKill: [[2, "HealCompanion", 0, 1]],
+  ShortTeleport: [[3, "LongTeleport", undefined, 1]],
+  SharpRandomArtifact: [[3, "SharpAllArtifacts", undefined, 1]],
+  ReleaseCompanion: [[3, "FreezeCompanion", undefined, 1]],
+  CreateClan: [[1, "QuestForEmissary", undefined, 9]],
+  AddCompanionExpirence: [[2, "HealCompanion", 0, 1]], // only the common card (ADD_COMPANION_EXPERIENCE_COMMON)
+  QuestForEmissary: [[2, "StopIdleness", undefined, 1], [9, "CreateClan", undefined, 1]],
+  StopIdleness: [[2, "QuestForEmissary", undefined, 1]],
+  QuestForPlace: [[3, "QuestForPerson", undefined, 1]],
+  QuestForPerson: [[1, "QuestForPlace", undefined, 3]],
+};
+const findCard = (effect: string, rarity?: number) => CARDS.findIndex((c) => c.effect === effect && (rarity === undefined || c.rarity === rarity) && !c.gift);
+
+type CombinePlan =
+  | { error: string }
+  | { kind: "exact"; out: number[]; text: string; meta?: "otherCompanion" }
+  | { kind: "random"; rarity: number; exclude: number[]; text: string };
+
+/**
+ * What combining the given hand cards gives, without rolling the dice (shown in the hand before the player confirms).
+ * Follows get_combined_cards: same rarity, distinct cards; the reactors of the first card's type are tried first, then
+ * 1 card → a random card one rarity lower (not for common), 2 → a random card of the same rarity (other than the two),
+ * 3 → a random card one rarity higher (not for legendary), more → only by a reactor.
+ * Amber Tails deviation: the Same2 / SameEqual2 / SameHabbits3 reactors re-roll a card's data (which habit, which city);
+ * here those are chosen when the card is played, so they apply only to companion cards (a new card with another companion).
+ */
+export function combinePlan(h: HeroState, indices: number[]): CombinePlan {
+  if (!indices.length) return { error: COMBINE_ERRORS.NO_CARDS };
+  if (new Set(indices).size !== indices.length) return { error: COMBINE_ERRORS.DUPLICATE_IDS };
+  if (indices.some((i) => !Number.isInteger(i) || i < 0 || i >= h.cards.length)) return { error: "Карты нет" };
+  const ids = indices.map((i) => h.cards[i]);
+  if (ids.some((id) => CARDS[id].gift)) return { error: COMBINE_ERRORS.GIFT };
+  const rarity = CARDS[ids[0]].rarity;
+  if (ids.some((id) => CARDS[id].rarity !== rarity)) return { error: COMBINE_ERRORS.EQUAL_RARITY_REQUIRED };
+  const n = ids.length;
+  if (n === 1 && rarity === 0) return { error: COMBINE_ERRORS.COMBINE_1_COMMON };
+  const first = CARDS[ids[0]];
+  const sameType = ids.every((id) => id === ids[0]);
+  const named = (id: number, k = 1) => `${k > 1 ? `${k} × ` : ""}«${CARDS[id].title}»`;
+  // reactors, in the order of types.py
+  if (sameType) {
+    if (n === 2 && first.effect === "GetCompanion")
+      return { kind: "exact", out: [ids[0]], meta: "otherCompanion", text: `${named(ids[0])} с другим спутником` };
+    const special = (SPECIAL[first.effect] ?? []).filter(([k]) => k === n)
+      .filter(() => first.effect !== "AddCompanionExpirence" || rarity === 0)[0];
+    const simpleNext = n === 3 && SIMPLE3.has(first.effect) ? findCard(first.effect, rarity + 1) : -1;
+    // types.py order: Special goes first for AddCompanionExpirence; the families never have both at the same n otherwise
+    if (special) {
+      const target = findCard(special[1], special[2]);
+      if (target >= 0) return { kind: "exact", out: Array(special[3]).fill(target), text: named(target, special[3]) };
+    }
+    if (simpleNext >= 0) return { kind: "exact", out: [simpleNext], text: named(simpleNext) };
+  }
+  if (n === 1) return { kind: "random", rarity: rarity - 1, exclude: [], text: `случайная ${RARITY_NAMES[rarity - 1]} карта` };
+  if (n === 2) return { kind: "random", rarity, exclude: ids, text: `случайная ${RARITY_NAMES[rarity]} карта (другая)` };
+  if (n === 3) {
+    if (rarity === 4) return { error: COMBINE_ERRORS.COMBINE_3_LEGENDARY };
+    return { kind: "random", rarity: rarity + 1, exclude: [], text: `случайная ${RARITY_NAMES[rarity + 1]} карта` };
+  }
+  return { error: COMBINE_ERRORS.TOO_MANY_CARDS };
+}
+
+/** create_card(rarity, exclude): a random card of that rarity, all equally likely, not of an excluded type */
+function randomCardOfRarity(rarity: number, exclude: number[]): number {
+  const ids = CARDS.map((_, i) => i).filter((i) => cardPlayable(i) && !CARDS[i].gift && CARDS[i].rarity === rarity && !exclude.includes(i));
+  return pick(ids);
+}
+
+/** Combine hand cards (by their positions in the hand). Returns an error or null; the new cards go to the end of the hand. */
+export function combineCards(h: HeroState, indices: unknown, t: number): string | null {
+  if (!Array.isArray(indices) || indices.length > COMBINE_MAX) return Array.isArray(indices) ? COMBINE_ERRORS.TOO_MANY_CARDS : COMBINE_ERRORS.NO_CARDS;
+  const idx = indices.map(Number);
+  const plan = combinePlan(h, idx);
+  if ("error" in plan) return plan.error;
+  const outCount = plan.kind === "exact" ? plan.out.length : 1;
+  if (h.cards.length - idx.length + outCount > MAX_CARDS) return COMBINE_ERRORS.HAND_FULL;
+  h.cardMeta ??= h.cards.map(() => null);
+  const inIds = idx.map((i) => h.cards[i]);
+  const inMeta = idx.map((i) => h.cardMeta![i]);
+  // a random card excludes the types of the combined ones (is_same_effect: the same type and the same data)
+  const out: [number, Record<string, any> | null][] = plan.kind === "random"
+    ? [[randomCardOfRarity(plan.rarity, plan.exclude.filter((_, k) => !inMeta[k])), null]]
+    : plan.out.map((id) => [id, null]);
+  if (plan.kind === "exact" && plan.meta === "otherCompanion") {
+    // Same2: a card of the same type whose companion differs from the companions of both combined cards
+    const had = new Set(inMeta.map((m) => m?.companionIdx).filter((x) => x !== undefined));
+    const pool = COMPANIONS.map((c, i) => [c, i] as const).filter(([c, i]) => c[1] === Math.min(4, CARDS[inIds[0]].rarity) && !had.has(i)
+      && !c[4].some((a) => COMPANION_ABILITIES[a]?.id === "SPECIAL"));
+    if (pool.length) { const [c, i] = pick(pool); out[0][1] = { companionIdx: i, name: c[0] }; }
+  }
+  for (const i of [...idx].sort((a, b) => b - a)) removeCard(h, i);
+  for (const [id, meta] of out) addCard(h, id, meta);
+  const names = (list: [number, Record<string, any> | null][]) => list.map(([id, m]) => `«${CARDS[id].title}»${m?.name ? ` (${m.name})` : ""}`).join(", ");
+  log(h, t, "card", `Превращение карт: ${names(inIds.map((id, k) => [id, inMeta[k]]))} → ${names(out)}.`);
+  return null;
+}
+
 export function step(h: HeroState, t: number) {
   h.stats.ticks += 1;
   h.energy = Math.min(MAX_ENERGY, h.energy + ENERGY_PER_TICK);

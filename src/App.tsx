@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -264,12 +264,7 @@ function Game() {
       </section>
 
       <section className="card">
-        <h3>Карты Хранителя <span className="muted small">{h.cards.length}</span></h3>
-        {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
-          <ul className="cards">
-            {h.cards.map((c, i) => <CardRow key={`${i}:${c}`} h={h} id={c} onUse={(value) => call("card", value === undefined ? { index: i } : { index: i, value })} />)}
-          </ul>
-        )}
+        <HandOfCards h={h} call={call} />
         <h3>Коллекция <span className="muted small">{h.collection.length} / {COLLECTION.length}</span></h3>
         {h.collection.length === 0 ? <p className="muted small">Герой находит страницы книг в пути.</p> : (
           <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
@@ -279,16 +274,78 @@ function Game() {
   );
 }
 
+/** The Keeper's hand: play a card, or pick several and combine them (The Tale «превращение карт»). */
+function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?: Record<string, unknown>) => Promise<void> }) {
+  const [merging, setMerging] = useState(false);
+  // picked cards as [position in the hand, card id]: a new card drawn meanwhile keeps the choice, a played one drops it
+  const [pickedRaw, setPicked] = useState<[number, number][]>([]);
+  const [busy, setBusy] = useState(false);
+  const picked = pickedRaw.filter(([i, id]) => h.cards[i] === id).map(([i]) => i);
+  const plan = picked.length ? combinePlan(h, picked) : null;
+  const toggle = (i: number) => setPicked(() => picked.includes(i) ? picked.filter((x) => x !== i).map((x) => [x, h.cards[x]])
+    : picked.length >= COMBINE_MAX ? picked.map((x) => [x, h.cards[x]]) : [...picked, i].map((x) => [x, h.cards[x]]));
+  const stop = () => { setMerging(false); setPicked([]); };
+  async function combine() {
+    setBusy(true);
+    await call("combine", { indices: picked });
+    setBusy(false); setPicked([]);
+  }
+  return (
+    <>
+      <div className="hand-head">
+        <h3>Карты Хранителя <span className="muted small">{h.cards.length} / {MAX_CARDS}</span></h3>
+        {h.cards.length > 0 && (
+          <button className={`linkish${merging ? " on" : ""}`} aria-pressed={merging} onClick={() => merging ? stop() : setMerging(true)}>
+            {merging ? "Готово" : "Превратить карты"}
+          </button>
+        )}
+      </div>
+      {merging && (
+        <div className="combine-panel">
+          <p className="small">Отметьте карты одной редкости. Одна карта даёт случайную карту редкостью ниже, две — случайную другую карту
+            той же редкости, три — случайную карту редкостью выше. Некоторые одинаковые карты складываются в особые.</p>
+          <div className="combine-bar" aria-live="polite">
+            <span className="small">
+              {!plan ? "Карты не выбраны" : "error" in plan ? <span className="err">{plan.error}</span>
+                : <>Выбрано {picked.length}: получится <b>{plan.text}</b></>}
+            </span>
+            <button disabled={!plan || "error" in plan || busy} onClick={combine}>Превратить</button>
+          </div>
+        </div>
+      )}
+      {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
+        <ul className={`cards${merging ? " merging" : ""}`}>
+          {h.cards.map((c, i) => <CardRow key={`${i}:${c}`} h={h} id={c} meta={h.cardMeta?.[i] ?? null}
+            pick={merging ? { on: picked.includes(i), toggle: () => toggle(i) } : undefined}
+            onUse={(value) => call("card", value === undefined ? { index: i } : { index: i, value })} />)}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** A card in the hand. Race / archetype / class change cards let the player pick the new value first. */
-function CardRow({ h, id, onUse }: { h: HeroState; id: number; onUse: (value?: string) => void }) {
+function CardRow({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta: Record<string, any> | null;
+  pick?: { on: boolean; toggle: () => void }; onUse: (value?: string) => void }) {
   const c = CARDS[id];
+  if (pick) return (
+    <li className={`r${c.rarity}${pick.on ? " picked" : ""}${c.gift ? " nocombine" : ""}`}>
+      <label className="card-pick">
+        <input type="checkbox" checked={pick.on} disabled={!!c.gift} onChange={pick.toggle} />
+        <span>
+          <b>{c.title}</b>{meta?.name && <span className="small"> · {meta.name}</span>} <span className="muted small">{RARITY[c.rarity]}</span>
+          {c.gift && <span className="muted small"> · подарок, не превращается</span>}
+        </span>
+      </label>
+    </li>
+  );
   const change = ["ChangeRace", "ChangeArchetype", "ChangeClass"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const [val, setVal] = useState("");
   const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
   return (
     <li className={`r${c.rarity}`}>
       <div>
-        <b>{c.title}</b> <span className="muted small">{RARITY[c.rarity]}{cardText(id).when ? ` · ${cardText(id).when}` : ""}</span>
+        <b>{c.title}</b>{meta?.name && <span className="small"> · {meta.name}</span>} <span className="muted small">{RARITY[c.rarity]}{cardText(id).when ? ` · ${cardText(id).when}` : ""}</span>
         <p className="muted small card-desc">{cardText(id).text}</p>
         {change?.blocked && <p className="muted small">{change.blocked}</p>}
         {change && !change.blocked && (
