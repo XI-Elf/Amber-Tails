@@ -6,7 +6,7 @@ import {
   ABILITIES, ARCHETYPES, ARTIFACT_RENAMES, ARTIFACTS, BALANCE, CARDS, COMPANION_TRAIT_RENAMES, COLLECTION, COMPANION_ABILITIES, COMPANIONS,
   DONOTHING, HABITS, MOB_RENAMES, MOBS, QUEST_TYPES, RACES, SLOTS,
 } from "./tale.js";
-import { getWorld, heroPlace, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
+import { CITY_LAYOUT, getWorld, heroPlace, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, personById, PERSONS, placeAttr, placeByName, placeForm, PLACES, questDestination, questPerson, questPower, randomPlace, route, routeFactors, type WorldAction as WorldActionBase } from "./world.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 export { ABILITIES, ARCHETYPES, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
@@ -137,6 +137,8 @@ export interface HeroState {
   placeId?: number;
   /** world: actions for the shared world, applied by the server after saving (see world.ts applyWorldAction) */
   worldOutbox?: WorldAction[];
+  /** city layout the ids of this hero refer to (world CITY_LAYOUT) */
+  cities?: number;
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
   companion: Companion | null; companionWait: number;
   cards: number[]; cardTicks: number;
@@ -181,10 +183,19 @@ function weighted<T>(items: T[], weight: (t: T) => number): T | null {
 const emptyFx = (): Effects => ({ rage: [], miss: [], init: [], dot: [], stun: 0 });
 
 // ---------- world hooks (the shared world lives in its own module and plugs in here) ----------
-let placeRaceResolver: (town: string) => string | undefined = (town) => placeByName(town)?.race;
-/** The world module tells the engine which race lives in a town (The Tale: place.race). */
-export function setPlaceRaceResolver(fn: (town: string) => string | undefined) { placeRaceResolver = fn; }
-export const townRace = (town: string | undefined) => (town ? placeRaceResolver(town) : undefined);
+let placeRacesResolver: (town: string) => Record<string, number> | undefined = (town) => placeByName(town)?.races;
+/** The world module tells the engine which peoples live in a town and in what shares (The Tale: place.races). */
+export function setPlaceRacesResolver(fn: (town: string) => Record<string, number> | undefined) { placeRacesResolver = fn; }
+/** older hook: a single race per town */
+export function setPlaceRaceResolver(fn: (town: string) => string | undefined) { placeRacesResolver = (town) => { const r = fn(town); return r ? { [r]: 1 } : undefined; }; }
+export const townRaces = (town: string | undefined) => (town ? placeRacesResolver(town) : undefined);
+/** the largest people of a town */
+export const townRace = (town: string | undefined) => {
+  const r = townRaces(town);
+  return r ? Object.keys(r).reduce((a, b) => (r[b] > r[a] ? b : a), Object.keys(r)[0]) : undefined;
+};
+/** a people counts as "living in the town" when it makes up at least this share (cities are mixed since cities v2) */
+export const TOWN_RACE_SHARE = 0.25;
 /** Queue an action for the shared world; the server applies it after saving the hero. */
 export function worldAct(h: HeroState, a: WorldAction) { (h.worldOutbox ??= []).push(a); }
 
@@ -378,7 +389,7 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, contentV: 1, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, cities: CITY_LAYOUT, name, gender, race, archetype, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
     abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
@@ -410,6 +421,21 @@ function renameContent(h: any) {
     c.abilities = (c.abilities ?? []).map((a: string) => COMPANION_TRAIT_RENAMES[a] ?? a);
   }
   h.contentV = 1;
+}
+
+/** Cities v2 (16 cities merged into one per region): move ids saved by the hero to the new cities and Masters. */
+function moveToCitiesV2(h: any) {
+  const place = (id: number | undefined) => (id === undefined ? undefined : OLD_PLACE_TO_NEW[id] ?? 0);
+  const person = (id: number | undefined) => { const n = id === undefined ? -1 : OLD_PERSON_TO_NEW[id] ?? -1; return n >= 0 ? n : undefined; };
+  if (h.placeId !== undefined) { h.placeId = place(h.placeId); h.town = PLACES[h.placeId].name; }
+  for (const q of [h.quest, h.quest?.target].filter(Boolean)) {
+    if (q.placeId !== undefined) { q.placeId = place(q.placeId); q.town = PLACES[q.placeId].name; }
+    else if (q.town) q.town = placeByName(q.town)?.name ?? q.town;
+    if (q.personId !== undefined) q.personId = person(q.personId);
+  }
+  if (h.prefs?.place) h.prefs.place = placeByName(h.prefs.place)?.name ?? h.prefs.place;
+  delete h.worldOutbox; // actions with old ids; the server applies and clears the outbox after every save
+  h.cities = CITY_LAYOUT;
 }
 
 /** Bring older heroes to the current shape. */
@@ -451,6 +477,7 @@ export function migrate(h: any): HeroState {
     if (!SPENDINGS.some((x) => x[0] === h.nextSpending)) switchSpending(h);
   }
   if ((h.contentV ?? 0) < 1) renameContent(h);
+  if ((h.cities ?? 1) < CITY_LAYOUT) moveToCitiesV2(h);
   if (h.placeId === undefined) setPlace(h, heroPlace(h).id);
   // landscape v2 renamed the cities: keep saved names in step with the city ids
   if (h.town !== PLACES[h.placeId!].name) h.town = PLACES[h.placeId!].name;
@@ -946,10 +973,10 @@ const QUEST_TEXT: Record<string, (h: HeroState, mob: string, town: string) => st
   HELP: () => "Помочь горожанам с их бедой",
   PILGRIMAGE: () => "Паломничество к святым местам",
 };
-/** The Tale get_places_path_modifiers_effects: the road to a town of the hero's race or his home town is a bit shorter */
+/** The Tale get_places_path_modifiers_effects: the road to a town where the hero's people live or his home town is a bit shorter */
 function pathModifier(h: HeroState, town: string) {
   let m = 1;
-  if (townRace(town) === h.race) m -= B.PATH_MODIFIER_MINOR_DELTA;
+  if ((townRaces(town)?.[h.race] ?? 0) >= TOWN_RACE_SHARE) m -= B.PATH_MODIFIER_MINOR_DELTA;
   if (h.prefs.place === town) m -= B.PATH_MODIFIER_NORMAL_DELTA;
   return Math.max(B.PATH_MINIMUM_COST_MULTIPLIER, m);
 }
