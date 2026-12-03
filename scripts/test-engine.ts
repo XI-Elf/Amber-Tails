@@ -111,6 +111,13 @@ for (let n = 0; n < 40; n++) {
   for (let i = 0; i < 5000; i++) step(h, T + i * 15000);
   check("old gold gets spent", h.gold < 15000, String(h.gold));
 }
+{
+  const a = newHero("Крылан", "m", T, "HUMAN"); (a as any).race = "WINGED"; a.prefs.religion = "MEDITATION";
+  const b = newHero("Чердачница", "f", T, "HUMAN"); (b as any).race = "ATTIC"; b.prefs.religion = "PRAY";
+  migrate(a); migrate(b);
+  check("retired races move to standard ones", a.race === "ELF" && a.prefs.religion === "INCENSE" && b.race === "HALFLING" && b.prefs.religion === "PRAY");
+  check("halfling hero can be created", newHero("Пип", "m", T, "HALFLING").race === "HALFLING");
+}
 
 // 6. Balance over 3 days: heroes sometimes die, gold does not pile up
 {

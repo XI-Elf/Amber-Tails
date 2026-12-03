@@ -18,7 +18,7 @@ for (let h = 1; h <= days * 24; h++) {
 buildRoad(w, 2, 4, w.updatedAt);
 // players' tickets from the Book of Fates: a legend next to a city and an expedition to the nearest unknown land in the west
 const p4 = PLACES[4];
-setHexLegend(w, cellIndex(p4.x + 2, p4.y + 1), "Поляна Первой Ссоры", "Здесь два туманника спорили, чей туман гуще. Спорят до сих пор, туман уже по колено.", "Картограф", w.updatedAt);
+setHexLegend(w, cellIndex(p4.x + 2, p4.y + 1), "Поляна Первой Ссоры", "Здесь два эльфа спорили, чей туман гуще. Спорят до сих пор, туман уже по колено.", "Картограф", w.updatedAt);
 for (let x = 0; x < MAP_W; x++) { const i = cellIndex(x, p4.y); if (!isKnown(i, w)) continue; if (x >= 3) { sendExpedition(w, 4, cellIndex(x - 3, p4.y), 1, "Говорят, за Чащей шипы цветут долгами. Проверим.", "Картограф", w.updatedAt); } break; }
 void MAP_H;
 mkdirSync(".tmp", { recursive: true });

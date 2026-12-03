@@ -415,6 +415,21 @@ main { min-width:0; }
 .map-zoom-ctl button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 600px) { .map-zoom-ctl { top: 6px; right: 6px; } .map-zoom-ctl button { width: 30px; height: 30px; font-size: 18px; } }
 .quest-line { margin: 0.2em 0 0.4em 1.2em; padding: 0; color: var(--muted, #888); }
+
+/* hero creation: race picker */
+.pick-title { margin: 12px 0 4px; font-size: 1rem; }
+.race-group { margin-bottom: 8px; }
+.race-group-title { margin: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
+.race-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.race-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; }
+.race-btn span { opacity: .8; line-height: 1.25; }
+.race-btn.on { background: var(--teal); border-color: var(--teal); color: var(--on-dark); }
+.race-detail { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--teal); background: rgba(127,127,127,.06); border-radius: 6px; }
+.race-detail h4 { margin: 0 0 4px; }
+.race-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 6px 0 0; }
+.race-detail dt { font-weight: 600; }
+.race-detail dd { margin: 0; }
+@media (max-width: 480px) { .race-detail dl { grid-template-columns: 1fr; } .race-detail dd { margin-bottom: 4px; } }
 .choices.pick { flex-direction: column; align-items: stretch; margin: 10px 0; }
 .choices.pick h3 { margin: 0; }
 .choices.pick button { text-align: left; white-space: normal; }
