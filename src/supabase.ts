@@ -27,3 +27,16 @@ export async function gameCall(action: string, extra: Record<string, unknown> = 
   if (!r.ok) throw new Error(j.error || "Ошибка сервера");
   return j;
 }
+
+export async function arenaCall(op: string, extra: Record<string, unknown> = {}) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const r = await fetch("/api/arena", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ op, ...extra }),
+  });
+  const j = await r.json().catch(() => ({ error: "Сервер недоступен" }));
+  if (!r.ok) throw new Error(j.error || "Ошибка сервера");
+  return j;
+}
