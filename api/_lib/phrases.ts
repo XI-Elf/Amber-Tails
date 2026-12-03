@@ -113,6 +113,8 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
   EQUIP_BUY_REPLACE: ["[Hero] [купил|hero] [artifact|вн] за [coins] [монета|coins|вн] ([slot], сила [power]) вместо «[old]»."],
   EQUIP_HABIT: ["[Hero] [what] и [получил|hero] [artifact|вн] ([slot], сила [power])."],
   EQUIP_HABIT_REPLACE: ["[Hero] [what] и [получил|hero] [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
+  EQUIP_SMITH: ["[Hero] [получил|hero] у кузнеца [artifact|вн] ([slot], сила [power])."],
+  EQUIP_SMITH_REPLACE: ["[Hero] [получил|hero] у кузнеца [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
   EQUIP_KEEPER: ["[Hero] [получил|hero] от Янтарного духа [artifact|вн] ([slot], сила [power])."],
   EQUIP_KEEPER_REPLACE: ["[Hero] [получил|hero] от Янтарного духа [artifact|вн] ([slot], сила [power]) вместо «[old]»."],
   LOOT_WORSE: [
@@ -135,10 +137,6 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
   BAG_FULL: [
     "[Hero] [нашёл|hero] [item|вн], но сумка уже полна.",
     "[Item] так и [остался|item] лежать на дороге: в сумке [hero|рд] нет места.",
-  ],
-  BAG_HEAVY: [
-    "Сумка ломится от добра. [Hero] идёт в город торговать.",
-    "Ремни сумки трещат. [Hero] [повернул|hero] к ближайшему рынку.",
   ],
   POTION: [
     "[Hero] [выпил|hero] зелье и снова [бодрый|hero|крприл].",
@@ -200,10 +198,6 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "Янтарный свет вернул [hero|вн] к жизни прямо на месте!",
     "Янтарный дух не позволил [hero|дт] долго лежать: [hero] снова на ногах!",
   ],
-  HUNT_TRACKED: [
-    "[Hero] [выследил|hero] добычу: [mob].",
-    "По свежим следам [hero] [вышел|hero] на [mob|вн].",
-  ],
 
   // ---------- spirit and religion ----------
   RELIGION_PRAY: [
@@ -235,14 +229,15 @@ export const PHRASES: Record<string, (string | [string, string[]])[]> = {
     "Новое задание: «[title]». [Hero] [отправился|hero] в путь.",
     "[Hero] [взялся|hero] за дело: «[title]».",
   ],
-  QUEST_CHOICE: ["[Hero] [решил|hero] [option]. Теперь [он|hero] — [habit]."],
-  QUEST_CHOICE_SPIRIT: ["[Hero] [решил|hero] [option] (по воле Янтарного духа). Теперь [он|hero] — [habit]."],
   QUEST_DONE: [
-    "Задание «[title]» выполнено! Награда: [coins] [монета|coins|им] и [exp] опыта.",
-    "«[title]» — готово! [Hero] [получил|hero] [coins] [монета|coins|вн] и [exp] опыта.",
+    "Задание «[title]» выполнено! +[exp] опыта.",
+    "«[title]» — готово! [Hero] [набрался|hero] опыта: +[exp].",
   ],
-  SMITH_REPAIR: ["Кузнец бесплатно чинит [artifact|вн].", "Кузнец по старой дружбе подлатал [artifact|вн]. Бесплатно!"],
-  PILGRIMAGE_DONE: ["Паломничество укрепило связь с Янтарным духом: +[energy] силы."],
+  QUEST_REWARD_COINS: ["[What]. Награда: [coins] [монета|coins|им].", "[What]. В кошельке у [hero|рд] прибавилось [coins] [монета|coins|рд]."],
+  QUEST_REWARD_ARTIFACT: ["[What]. Награда: [artifact].", "[What]. В награду [hero] [получил|hero] [artifact|вн]."],
+  QUEST_NONE: ["[Hero] не [нашёл|hero] подходящего задания и пока [остался|hero] [в|town] [town|пр].",
+    "Доска объявлений [town|рд] пуста. [Hero] [решил|hero] передохнуть."],
+  QUEST_SPIRIT_CHOICE: ["Янтарный дух подсказал [hero|дт] иной путь: [option].", "[Hero] [прислушался|hero] к Янтарному духу и [выбрал|hero] иной путь: [option]."],
 
   // ---------- towns ----------
   TOWN_ENTER: [

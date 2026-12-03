@@ -5,12 +5,14 @@ import { NAMES, VOCAB } from "./lexicon_data.js";
 import { PHRASES } from "./phrases.js";
 import { nameWord } from "./utg/names.js";
 import { Lexicon, Template, type Externals } from "./utg/templates.js";
-import { Dictionary, integer, Properties, text, Word, WordForm } from "./utg/words.js";
+import { Dictionary, integer, Properties, text, typeCache, Word, WordForm } from "./utg/words.js";
 import type { WordType } from "./utg/relations.js";
 
 export const EXTERNALS = ["hero", "mob", "companion", "actor", "killer", "artifact", "item", "old", "town", "coins", "exp", "level",
   "energy", "hp", "power", "value", "count", "price", "ability", "title", "book", "page", "rite", "habit", "option", "card", "slot",
-  "mtype", "ctype", "race", "what", "honor", "peace"];
+  "mtype", "ctype", "race", "what", "honor", "peace",
+  // quest chains (api/_lib/quest_texts.ts)
+  "initiator", "receiver", "antagonist", "initiator_position", "receiver_position", "antagonist_position"];
 
 function decode(s: string): string[] {
   const parts = s.split("|");
@@ -62,6 +64,15 @@ export function heroForm(h: { name: string; gender: "m" | "f" }): WordForm {
   return f;
 }
 
+/** A noun from its six singular case forms (им, рд, дт, вн, тв, пр), e.g. a Master's name; plural slots repeat them. */
+export function casesForm(cases: string[], gender: "m" | "f" | "n" = "m", animate = true): WordForm {
+  const idx: Record<string, number> = { "им": 0, "рд": 1, "дт": 2, "вн": 3, "тв": 4, "пр": 5 };
+  const forms = typeCache("сущ").keys.map((k) => cases[idx[k[2] as string]] || cases[0]);
+  return new WordForm(new Word("сущ", forms, new Properties(animate ? "од" : "но", gender === "f" ? "жр" : gender === "n" ? "ср" : "мр")));
+}
+/** «эмиссар Ильмар»: a declined head word followed by text that does not change */
+export function titled(head: string, rest: string): WordForm { load(); return withSuffix(new WordForm(dict!.get(head).word), " " + rest); }
+
 export type Var = WordForm | string | number;
 function external(v: Var): WordForm {
   if (v instanceof WordForm) return v;
@@ -88,6 +99,25 @@ export function phrase(key: string, vars: Record<string, Var>, tags: string[] = 
   } catch (e) {
     // a broken template must never stop the game: show the source with plain substitutions
     return t.source.replace(/\[([^\]|]+)[^\]]*\]/g, (_, id: string) => ext[id.toLowerCase()]?.form ?? id);
+  }
+}
+
+const TEMPLATES = new Map<string, Template>();
+const DEFAULTS: Record<string, string> = { initiator: "незнакомец", receiver: "незнакомец", antagonist: "незнакомец",
+  initiator_position: "город", receiver_position: "город", antagonist_position: "город" };
+/** Render one template source (texts kept outside the lexicon, e.g. quest chains); missing actors get neutral words. */
+export function render(src: string, vars: Record<string, Var | undefined>): string {
+  load();
+  let t = TEMPLATES.get(src);
+  if (!t) { t = new Template(src, EXTERNALS); if (TEMPLATES.size < 2000) TEMPLATES.set(src, t); }
+  const ext: Externals = {};
+  for (const [k, v] of Object.entries(vars)) if (v !== undefined) ext[k] = external(v);
+  for (const [k, w] of Object.entries(DEFAULTS)) if (!ext[k]) ext[k] = new WordForm(dict!.get(w).word);
+  for (const k of t.uses()) if (!ext[k] && EXTERNALS.includes(k)) ext[k] = text("");
+  try {
+    return t.substitute(ext, dict!);
+  } catch {
+    return src.replace(/\[([^\]|]+)[^\]]*\]/g, (_, id: string) => ext[id.toLowerCase()]?.form ?? id);
   }
 }
 
