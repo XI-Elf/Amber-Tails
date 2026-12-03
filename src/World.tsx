@@ -1,6 +1,6 @@
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND } from "./WorldMap";
 import Politics from "./Politics";
 import HexPanel from "./HexPanel";
@@ -54,7 +54,7 @@ export default function World({ heroTown }: { heroTown?: string }) {
       {cell ? null : p ? (
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
-          <p className="small"><b>Жители:</b> {peoples(p.races)}</p>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_INFO[p.race]?.many ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -67,8 +67,12 @@ export default function World({ heroTown }: { heroTown?: string }) {
           </tbody></table>
           <h4>Мастера</h4>
           <ul className="persons">
-            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%</li>)}
+            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race][q.gender === "f" ? 1 : 0]} · влияние {q.power}%
+              {q.building && <> · постройка «{q.building.name}»</>}
+              {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
+            </li>)}
           </ul>
+          {p.exchanges.length > 0 && <><h4>Законы о ресурсах</h4><ul className="small">{p.exchanges.map((e) => <li key={e.bill}>№{e.bill}: {e.text}</li>)}</ul></>}
           <details>
             <summary className="small">Соответствие специализациям</summary>
             <ul className="small">

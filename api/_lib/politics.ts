@@ -9,10 +9,14 @@
 // Simplifications are marked "adaptation" and listed in docs/THE_TALE_PORT.md.
 import { RACE_INFO } from "./setting.js";
 import {
-  baseQuestPower, buildRoad, expeditionError, isKnown, MODIFIERS, placeInfo, PLACES, removeRoad, sendExpedition, setHexLegend,
-  SPECIALIZATIONS, worldEvent, currentRoads, type WorldState,
+  baseQuestPower, buildRoad, expeditionError, isKnown, MODIFIERS, placeInfo, PLACES, planRoad, refreshCities, removeRoad, sendExpedition,
+  setHexLegend, SPECIALIZATIONS, terrainAt, worldEvent, currentRoads, type WorldState,
 } from "./world.js";
-import { MAP_H, MAP_W } from "./world_data.js";
+import { MAP_H, MAP_W, PERSONS } from "./world_data.js";
+import {
+  buildingPositions, CONVERSIONS, conversionName, exchangesFor, PERSON_MOVE_DELAY, PERSON_SOCIAL_CONNECTIONS_LIMIT,
+  PERSON_SOCIAL_CONNECTIONS_MIN_LIVE_TIME, PLACE_ABSOLUTE_MAX_PERSONS, PLACE_MIN_PERSONS, RESOURCES, tieBetween, tiesOf,
+} from "./cities.js";
 import { WORLD_BALANCE as C } from "./world_data.js";
 
 const HOUR = 3600 * 1000;
@@ -254,7 +258,29 @@ export const BILL_TYPES: Record<string, string> = {
   PLACE_CHRONICLE: "запись в летописи о городе",
   EXPEDITION: "снарядить экспедицию в неизведанное",
   HEX_LEGEND: "дать земле имя и легенду",
+  PLACE_RENAMING: "переименовать город",
+  PLACE_DESCRIPTION: "изменить описание города",
+  PLACE_CHANGE_RACE: "изменить официальный народ города",
+  PLACE_CHANGE_TAX_SIZE_BORDER: "установить поддерживаемый размер города",
+  PLACE_RESOURCE_EXCHANGE: "обмен ресурсами между городами",
+  PLACE_RESOURCE_CONVERSION: "изменение параметров города (пошлина)",
+  BILL_DECLINE: "отменить обмен или изменение параметров",
+  BUILDING_CREATE: "возвести постройку",
+  BUILDING_DESTROY: "разрушить постройку",
+  BUILDING_RENAMING: "переименовать постройку",
+  PERSON_MOVE: "переезд Мастера",
+  PERSON_ADD_SOCIAL_CONNECTION: "добавить связь между Мастерами",
+  PERSON_REMOVE_SOCIAL_CONNECTION: "разорвать связь между Мастерами",
+  PERSON_CHRONICLE: "запись в летописи о Мастере",
+  ROAD_CHANGE: "проложить дорогу заново",
+  EMISSARY_CHRONICLE: "запись в летописи об эмиссаре",
 };
+/** The Tale disabled PERSON_REMOVE (removing a Master from the Council); it is not ported. */
+export const SOCIAL_TYPES: Record<string, string> = { PARTNER: "партнёры", CONCURRENT: "конкуренты" };
+/** Bills whose result stays in force until another law declines it (BILL_DECLINE). */
+const DECLINABLE = new Set(["PLACE_RESOURCE_EXCHANGE", "PLACE_RESOURCE_CONVERSION"]);
+/** at most this many exchanges and conversions in force per city (adaptation: The Tale had no hard limit, only the caravans' cost) */
+export const PLACE_MAX_EXCHANGES = 3;
 
 // ---------- state ----------
 export interface Clan {
@@ -285,8 +311,14 @@ export interface Emissary {
 }
 export interface Bill {
   id: number; type: string; place: number; value?: string; text?: string; name?: string;
+  /** parameters of the city laws: person / person2 / place2 / resource1 / resource2 / conversion / connection / bill / emissary / x / y */
+  data?: BillData;
   author: string; authorName: string; createdAt: number; endsAt: number;
   votes: Record<string, 1 | -1>; state: "voting" | "accepted" | "rejected"; resolvedAt?: number; result?: string;
+}
+export interface BillData {
+  person?: number; person2?: number; place2?: number; resource1?: string; resource2?: string; conversion?: string;
+  connection?: string; bill?: number; emissary?: number; x?: number; y?: number; forms?: string[];
 }
 /** A present for one member of a guild from an emissary's event (cards, dark gifts); the hero picks it up on next visit. */
 export interface ClanGift { id: number; member: string; kind: "card" | "ritual"; t: number; from: string }
@@ -515,6 +547,208 @@ export function syncEmissaryEffects(w: W) {
   }
 }
 
+
+// ---------- city laws (game/bills/bills/*.py): checks shared by proposing a law and by applying it (has_meaning) ----------
+const int = (v: unknown) => (v === undefined || v === null || v === "" || !Number.isFinite(Number(v)) ? undefined : Math.trunc(Number(v)));
+/** Keep only the known parameters of a law, with the right types. */
+export function cleanBillData(raw: any): BillData {
+  const d: BillData = {};
+  if (!raw || typeof raw !== "object") return d;
+  for (const k of ["person", "person2", "place2", "bill", "emissary", "x", "y"] as const) { const v = int(raw[k]); if (v !== undefined) d[k] = v; }
+  for (const k of ["resource1", "resource2", "conversion", "connection"] as const) if (typeof raw[k] === "string") d[k] = raw[k].slice(0, 40);
+  if (Array.isArray(raw.forms)) d.forms = raw.forms.slice(0, 3).map((f: unknown) => cleanText(f, 30));
+  return d;
+}
+/** The city a law belongs to: a Master's or an emissary's city for laws about them, else the chosen city. */
+export function billPlace(w: W, type: string, place: number, d: BillData): number {
+  if (["BUILDING_CREATE", "BUILDING_DESTROY", "BUILDING_RENAMING", "PERSON_MOVE", "PERSON_CHRONICLE", "PERSON_ADD_SOCIAL_CONNECTION", "PERSON_REMOVE_SOCIAL_CONNECTION"].includes(type))
+    return d.person !== undefined && PERSONS[d.person] ? PERSONS[d.person].place : place;
+  if (type === "EMISSARY_CHRONICLE") return emissariesOf(w).find((e) => e.id === d.emissary)?.place ?? place;
+  if (type === "BILL_DECLINE") return billsOf(w).find((b) => b.id === d.bill)?.place ?? place;
+  return place;
+}
+const personOk = (id: number | undefined) => id !== undefined && !!PERSONS[id];
+const canBuildAt = (w: W, x: number, y: number) => isKnown(y * MAP_W + x, w) && !["STORM", "SKY", "UNKNOWN", "WATER"].includes(terrainAt(x, y, w));
+/** Why a city law can't be (or no longer can be) applied; null if it makes sense. `t` is the time it would be applied. */
+export function cityLawError(w: W, type: string, place: number, value: string | undefined, name: string | undefined, d: BillData, t: number): string | null {
+  const p = PLACES[place];
+  if (!p) return "Неизвестный город";
+  switch (type) {
+    case "PLACE_RENAMING": {
+      if (!name || name.length < 3) return "Новое имя города: от 3 до 30 символов";
+      if (name === p.name) return "Город уже так называется";
+      if (PLACES.some((q) => q.id !== place && q.name.toLowerCase() === name.toLowerCase())) return "Так уже называется другой город";
+      return null;
+    }
+    case "PLACE_DESCRIPTION": return null;
+    case "PLACE_CHANGE_RACE": {
+      if (!value || !RACE_INFO[value]) return "Выберите народ";
+      if (p.race === value) return "Этот народ уже официальный в городе";
+      if (!p.persons.some((i) => PERSONS[i].race === value)) return "Официальным может стать только народ одного из Мастеров города";
+      return null;
+    }
+    case "PLACE_CHANGE_TAX_SIZE_BORDER": {
+      const v = int(value);
+      if (v === undefined || v < 1 || v > C.PLACE_MAX_SIZE) return `Поддерживаемый размер: от 1 до ${C.PLACE_MAX_SIZE}`;
+      if ((w.taxBorder?.[place] ?? 1) === v) return "Город уже поддерживает этот размер";
+      return null;
+    }
+    case "PLACE_RESOURCE_EXCHANGE": {
+      const o = d.place2;
+      if (o === undefined || !PLACES[o] || o === place) return "Выберите второй город";
+      const r1 = RESOURCES[d.resource1 ?? ""], r2 = RESOURCES[d.resource2 ?? ""];
+      if (!r1 || !r2 || d.resource1!.startsWith("TAX") || d.resource2!.startsWith("TAX")) return "Выберите ресурсы для обмена";
+      if (d.resource1 === "NONE" && d.resource2 === "NONE") return "Обмен ничего на ничего не имеет смысла";
+      if (r1.attr && r1.attr === r2.attr) return "Обмениваться одним и тем же ресурсом бессмысленно";
+      if (exchangesFor(w, place).length >= PLACE_MAX_EXCHANGES || exchangesFor(w, o).length >= PLACE_MAX_EXCHANGES)
+        return `У города не может быть больше ${PLACE_MAX_EXCHANGES} обменов и изменений параметров`;
+      return null;
+    }
+    case "PLACE_RESOURCE_CONVERSION": {
+      if (!CONVERSIONS[d.conversion ?? ""]) return "Выберите изменение параметров";
+      if (exchangesFor(w, place).length >= PLACE_MAX_EXCHANGES) return `У города не может быть больше ${PLACE_MAX_EXCHANGES} обменов и изменений параметров`;
+      return null;
+    }
+    case "BILL_DECLINE": {
+      const b = billsOf(w).find((x) => x.id === d.bill);
+      if (!b || !DECLINABLE.has(b.type) || b.state !== "accepted") return "Выберите действующий обмен или изменение параметров";
+      if (!(w.exchanges ?? []).some((e) => e.bill === b.id)) return "Этот закон уже не действует";
+      return null;
+    }
+    case "BUILDING_CREATE": {
+      if (!personOk(d.person)) return "Выберите Мастера";
+      if (w.buildings?.[d.person!]) return "У Мастера уже есть постройка";
+      if (!name || name.length < 3) return "Название постройки: от 3 до 40 символов";
+      const pos = buildingPositions(w, PERSONS[d.person!].place, (x, y) => canBuildAt(w, x, y));
+      if (d.x === undefined || d.y === undefined || !pos.some(([x, y]) => x === d.x && y === d.y)) return "Выберите свободное место рядом с городом (не дальше 2 клеток)";
+      return null;
+    }
+    case "BUILDING_DESTROY":
+      return personOk(d.person) && w.buildings?.[d.person!] ? null : "У Мастера нет постройки";
+    case "BUILDING_RENAMING": {
+      if (!personOk(d.person) || !w.buildings?.[d.person!]) return "У Мастера нет постройки";
+      if (!name || name.length < 3) return "Новое название постройки: от 3 до 40 символов";
+      if (w.buildings[d.person!].name === name) return "Постройка уже так называется";
+      return null;
+    }
+    case "PERSON_MOVE": {
+      if (!personOk(d.person)) return "Выберите Мастера";
+      const q = PERSONS[d.person!], to = d.place2;
+      if (to === undefined || !PLACES[to] || to === q.place) return "Выберите другой город";
+      if ((w.personMovedAt?.[q.id] ?? -Infinity) + PERSON_MOVE_DELAY > t) return "Мастер недавно переехал: переезжать можно не чаще раза в 2 недели";
+      if (w.buildings?.[q.id]) return "Мастер не может бросить свою постройку";
+      if (PLACES[q.place].persons.length <= PLACE_MIN_PERSONS) return `В городе должно остаться не меньше ${PLACE_MIN_PERSONS} Мастеров`;
+      if (PLACES[to].persons.length >= PLACE_ABSOLUTE_MAX_PERSONS) return `В городе не может жить больше ${PLACE_ABSOLUTE_MAX_PERSONS} Мастеров`;
+      return null;
+    }
+    case "PERSON_ADD_SOCIAL_CONNECTION": {
+      if (!personOk(d.person) || !personOk(d.person2) || d.person === d.person2) return "Выберите двух разных Мастеров";
+      if (!SOCIAL_TYPES[d.connection ?? ""]) return "Выберите тип связи";
+      if (tieBetween(w, d.person!, d.person2!)) return "Эти Мастера уже связаны";
+      if (tiesOf(w, d.person!).length >= PERSON_SOCIAL_CONNECTIONS_LIMIT || tiesOf(w, d.person2!).length >= PERSON_SOCIAL_CONNECTIONS_LIMIT)
+        return `У Мастера не может быть больше ${PERSON_SOCIAL_CONNECTIONS_LIMIT} связей`;
+      return null;
+    }
+    case "PERSON_REMOVE_SOCIAL_CONNECTION": {
+      const tie = personOk(d.person) && personOk(d.person2) ? tieBetween(w, d.person!, d.person2!) : undefined;
+      if (!tie) return "Эти Мастера не связаны";
+      if (tie.createdAt + PERSON_SOCIAL_CONNECTIONS_MIN_LIVE_TIME > t) return "Связь можно разорвать не раньше, чем через 2 недели после её появления";
+      return null;
+    }
+    case "PERSON_CHRONICLE": return personOk(d.person) ? null : "Выберите Мастера";
+    case "EMISSARY_CHRONICLE": return emissariesOf(w).some((e) => e.id === d.emissary) ? null : "Выберите эмиссара";
+    case "ROAD_CHANGE": {
+      const o = int(value);
+      if (o === undefined || !PLACES[o] || o === place) return "Выберите второй город";
+      const road = (w.roads ?? []).find((r) => (r.a === place && r.b === o) || (r.a === o && r.b === place));
+      if (!road) return "Между этими городами нет дороги";
+      const path = planRoad(road.a, road.b, w);
+      if (path === null) return "Другого пути между городами нет";
+      if (path === road.path) return "Дорога уже идёт самым коротким путём";
+      return null;
+    }
+  }
+  return null;
+}
+/** Text that a law with a chronicle or description needs */
+const TEXT_LAWS: Record<string, [number, number, string]> = {
+  PLACE_CHRONICLE: [20, 500, "Запись в летописи"], PERSON_CHRONICLE: [20, 500, "Запись в летописи"], EMISSARY_CHRONICLE: [20, 500, "Запись в летописи"],
+  PLACE_DESCRIPTION: [20, 1000, "Описание города"],
+};
+/** Apply an accepted city law; false if it lost its meaning. */
+function applyCityLaw(w: W, b: Bill, t: number): boolean {
+  const d = b.data ?? {}, p = PLACES[b.place];
+  if (cityLawError(w, b.type, b.place, b.value, b.name, d, t)) return false;
+  const q = d.person !== undefined ? PERSONS[d.person] : undefined;
+  switch (b.type) {
+    case "PLACE_RENAMING": {
+      const old = p.name, forms = [b.name!, d.forms?.[1] || b.name!, d.forms?.[2] || b.name!];
+      (w.placeNames ??= {})[p.id] = { name: b.name!, forms };
+      (w.oldNames ??= {})[old] = p.id;
+      delete w.oldNames[b.name!];
+      refreshCities(w);
+      worldEvent(w, t, `Книга Судеб: город ${old} отныне зовётся ${b.name}.`);
+      return true;
+    }
+    case "PLACE_DESCRIPTION": (w.descriptions ??= {})[p.id] = b.text!; refreshCities(w); worldEvent(w, t, `Книга Судеб: у ${p.forms[1]} новое описание.`); return true;
+    case "PLACE_CHANGE_RACE":
+      (w.placeRace ??= {})[p.id] = b.value!; refreshCities(w);
+      worldEvent(w, t, `Книга Судеб: официальным народом ${p.forms[1]} объявлены ${RACE_INFO[b.value!]?.many ?? b.value}.`);
+      return true;
+    case "PLACE_CHANGE_TAX_SIZE_BORDER": (w.taxBorder ??= {})[p.id] = Number(b.value); return true;
+    case "PLACE_RESOURCE_EXCHANGE":
+      (w.exchanges ??= []).push({ bill: b.id, a: p.id, b: d.place2!, r1: d.resource1!, r2: d.resource2!, createdAt: t });
+      worldEvent(w, t, `Книга Судеб: ${p.name} и ${PLACES[d.place2!].name} договорились: ${RESOURCES[d.resource1!].name} в обмен на ${RESOURCES[d.resource2!].name}.`);
+      return true;
+    case "PLACE_RESOURCE_CONVERSION": {
+      const c = CONVERSIONS[d.conversion!];
+      (w.exchanges ??= []).push({ bill: b.id, a: p.id, b: null, r1: c.from, r2: c.to, createdAt: t });
+      worldEvent(w, t, `Книга Судеб: ${p.name} платит ${conversionName(d.conversion!)}.`);
+      return true;
+    }
+    case "BILL_DECLINE": w.exchanges = (w.exchanges ?? []).filter((e) => e.bill !== d.bill); worldEvent(w, t, `Книга Судеб отменила закон №${d.bill}.`); return true;
+    case "BUILDING_CREATE":
+      (w.buildings ??= {})[q!.id] = { name: b.name!, x: d.x!, y: d.y!, createdAt: t, bill: b.id };
+      worldEvent(w, t, `Мастер ${q!.name[0]} возводит у ${PLACES[q!.place].forms[1]} постройку «${b.name}».`);
+      return true;
+    case "BUILDING_DESTROY": {
+      const name = w.buildings![q!.id].name;
+      delete w.buildings![q!.id];
+      worldEvent(w, t, `Постройку «${name}» Мастера ${q!.name[0]} разобрали по решению Книги Судеб.`);
+      return true;
+    }
+    case "BUILDING_RENAMING": {
+      const old = w.buildings![q!.id].name;
+      w.buildings![q!.id].name = b.name!;
+      worldEvent(w, t, `Постройку «${old}» Мастера ${q!.name[0]} теперь называют «${b.name}».`);
+      return true;
+    }
+    case "PERSON_MOVE": {
+      const from = q!.place;
+      (w.personPlace ??= {})[q!.id] = d.place2!; (w.personMovedAt ??= {})[q!.id] = t;
+      refreshCities(w);
+      worldEvent(w, t, `Мастер ${q!.name[0]} переезжает из ${PLACES[from].forms[1]} в ${PLACES[d.place2!].name}.`);
+      return true;
+    }
+    case "PERSON_ADD_SOCIAL_CONNECTION":
+      (w.social ??= []).push({ a: d.person!, b: d.person2!, type: d.connection as "PARTNER" | "CONCURRENT", createdAt: t });
+      worldEvent(w, t, `Мастера ${q!.name[0]} и ${PERSONS[d.person2!].name[0]} теперь ${SOCIAL_TYPES[d.connection!]}.`);
+      return true;
+    case "PERSON_REMOVE_SOCIAL_CONNECTION":
+      w.social = (w.social ?? []).filter((x) => x !== tieBetween(w, d.person!, d.person2!));
+      worldEvent(w, t, `Мастера ${q!.name[0]} и ${PERSONS[d.person2!].name[0]} больше не связаны.`);
+      return true;
+    case "PERSON_CHRONICLE": worldEvent(w, t, `Летопись Мастера ${q!.name[0]}: ${b.text}`); return true;
+    case "EMISSARY_CHRONICLE": {
+      const e = emissariesOf(w).find((x) => x.id === d.emissary)!;
+      worldEvent(w, t, `Летопись эмиссара ${e.name}: ${b.text}`);
+      return true;
+    }
+    case "ROAD_CHANGE": return buildRoad(w, p.id, Number(b.value), t);
+  }
+  return false;
+}
+
 function resolveBill(w: W, b: Bill, t: number) {
   const votes = Object.values(b.votes);
   const yes = votes.filter((v) => v > 0).length, no = votes.length - yes;
@@ -534,6 +768,7 @@ function resolveBill(w: W, b: Bill, t: number) {
   else if (b.type === "PLACE_CHRONICLE") worldEvent(w, t, `Летопись ${p.forms[1] || p.name}: ${b.text}`);
   else if (b.type === "EXPEDITION") ok = sendExpedition(w, p.id, Number(b.value), b.id, b.text ?? "", b.authorName, t) > 0;
   else if (b.type === "HEX_LEGEND") ok = setHexLegend(w, Number(b.value), b.name, b.text ?? "", b.authorName, t);
+  else ok = applyCityLaw(w, b, t);
   if (!ok) { b.state = "rejected"; b.result = "принята, но потеряла смысл: мир изменился"; }
   else b.result = `«за» ${yes}, «против» ${no}`;
 }
@@ -653,8 +888,10 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
     if (a.op === "create") {
       const err = billError(w, a);
       if (err) return;
-      bills.push({ id: nextId(w), type: a.type, place: Number(a.placeId), value: a.value === undefined ? undefined : String(a.value),
-        text: a.text ? cleanText(a.text, 500) : undefined, name: a.name ? cleanText(a.name, 40) || undefined : undefined, author: String(a.author), authorName: cleanText(a.hero, 24) || "?",
+      const data = cleanBillData(a.data);
+      bills.push({ id: nextId(w), type: a.type, place: billPlace(w, a.type, Number(a.placeId), data), value: a.value === undefined ? undefined : String(a.value),
+        data: Object.keys(data).length ? data : undefined,
+        text: a.text ? cleanText(a.text, TEXT_LAWS[a.type]?.[1] ?? 500) : undefined, name: a.name ? cleanText(a.name, 40) || undefined : undefined, author: String(a.author), authorName: cleanText(a.hero, 24) || "?",
         createdAt: now, endsAt: now + BILL_LIVE_TIME, votes: { [String(a.author)]: 1 }, state: "voting" });
     } else if (a.op === "vote") {
       const b = bills.find((x) => x.id === Number(a.billId));
@@ -725,7 +962,8 @@ const MIN_LEVEL_CLAN = 10; // adaptation: The Tale asks for a "Братство"
 const MIN_LEVEL_BILL = 5; // adaptation of MINIMUM_BILL_OWNER_AGE / PLACES__TO_ACCESS_VOTING
 
 function billError(w: W, a: PoliticsAction): string | null {
-  const place = Number(a.placeId);
+  const data = cleanBillData(a.data);
+  const place = billPlace(w, a.type, Number(a.placeId), data);
   if (!BILL_TYPES[a.type] || !PLACES[place]) return "Неизвестный закон или город";
   const active = billsOf(w).filter((b) => b.state === "voting");
   if (active.some((b) => b.author === a.author)) return "У вас уже есть закон на голосовании";
@@ -754,6 +992,12 @@ function billError(w: W, a: PoliticsAction): string | null {
       const name = cleanText(a.name, 40);
       if (name && name.length < 3) return "Имя земли: от 3 до 40 символов";
     }
+  } else {
+    const tl = TEXT_LAWS[a.type];
+    if (tl) { const n = cleanText(a.text, tl[1]).length; if (n < tl[0]) return `${tl[2]}: от ${tl[0]} до ${tl[1]} символов`; }
+    if (a.type === "BILL_DECLINE" && active.some((b) => b.type === "BILL_DECLINE" && b.data?.bill === data.bill)) return "Отмена этого закона уже обсуждается";
+    const err = cityLawError(w, a.type, place, a.value === undefined ? undefined : String(a.value), a.name ? cleanText(a.name, 40) : undefined, data, w.updatedAt);
+    if (err) return err;
   }
   return null;
 }
@@ -825,7 +1069,7 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
     case "bill_create": {
       if (h.level < MIN_LEVEL_BILL) return { error: `Вносить законы в Книгу Судеб можно с ${MIN_LEVEL_BILL}-го уровня` };
       const a: PoliticsAction = { kind: "bill", op: "create", type: String(body.type), placeId: Number(body.placeId), value: body.value,
-        text: body.text, name: body.name, author: key, hero: h.name };
+        text: body.text, name: body.name, data: body.data, author: key, hero: h.name };
       const err = billError(w, a);
       return err ? { error: err } : { actions: [a] };
     }
