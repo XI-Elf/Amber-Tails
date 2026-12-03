@@ -4,8 +4,14 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
-import { politicsRequest, syncHeroClan } from "./_lib/politics.js";
-import { advance, bless, learnAbility, migrate, newHero, pickArchetype, pickClass, TICK_SEC, useCard, vote, type Gender, type HeroState } from "./_lib/engine.js";
+import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
+import { getWorld } from "./_lib/world.js";
+import {
+  advance, bless, learnAbility, migrate, newHero, pickArchetype, pickClass, receiveGuildGift, setClanHooks, startEmissaryQuest, TICK_SEC, useCard, vote, type Gender, type HeroState,
+} from "./_lib/engine.js";
+
+// guild services of emissaries' events (task board, escort, companions support) read the shared world
+setClanHooks(clanHooks(getWorld) as any);
 
 const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
@@ -89,6 +95,11 @@ export default async function handler(req: any, res: any) {
     const memberKey = createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16);
     syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
+    // gifts from guild events («Слава Хранителей», «Тёмные ритуалы») wait in the world until the member's hero comes by
+    if (state.clanId) for (const g of giftsFor(world, memberKey, state.giftSeen ?? 0)) {
+      receiveGuildGift(state, g.kind, g.from, now);
+      state.giftSeen = Math.max(state.giftSeen ?? 0, g.id);
+    }
     let actionError: string | null = null;
     if (action === "bless") actionError = bless(state, now);
     else if (action === "choose") actionError = vote(state, typeof body.option === "string" ? body.option.slice(0, 200) : undefined, now);
@@ -99,7 +110,11 @@ export default async function handler(req: any, res: any) {
       : pickArchetype(state, String(body.archetype || ""), now, true);
     else if (action === "politics") {
       const r = politicsRequest(world, state, memberKey, body, now);
-      if (r.error) actionError = r.error; else (state.worldOutbox ??= []).push(...(r.actions as any[]));
+      if (r.error) actionError = r.error;
+      else {
+        if (r.quest) actionError = startEmissaryQuest(state, now, r.quest.emissaryId, r.quest.harm);
+        if (!actionError) (state.worldOutbox ??= []).push(...(r.actions as any[]));
+      }
     }
     const outbox = state.worldOutbox; delete state.worldOutbox;
     for (const a of outbox ?? []) if (a.kind === "clan" && a.op === "create") (a as any).leader = memberKey; // card «Братство»
