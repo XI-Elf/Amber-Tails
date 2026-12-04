@@ -72,12 +72,20 @@ const ttGold = (lvl: number, coins: number) => Math.max(1, Math.round((coins * n
 /** tt_logic/cards/constants.py */
 const CARD_LEVEL_MULTIPLIERS = [1, 3.5, 12, 42, 150];
 
-/** heroes.relations.RISK_LEVEL: [id, title, health_percent_to_rest, experience_modifier, reward_modifier] */
+/** heroes.relations.RISK_LEVEL: [id, title, health_percent_to_rest, experience_modifier, reward_modifier]
+ *  Amber Tails: low risks cut quest money by 50% / 75% (The Tale: −100% / −200%, which left 1 coin per quest). */
 export const RISK_LEVELS: [string, string, number, number, number][] = [
   ["VERY_HIGH", "очень высокий", 0.7, 1.3, 2], ["HIGH", "высокий", 0.85, 1.15, 1], ["NORMAL", "обычный", 1, 1, 0],
-  ["LOW", "низкий", 1.15, 0.85, -1], ["VERY_LOW", "очень низкий", 1.3, 0.7, -2],
+  ["LOW", "низкий", 1.15, 0.85, -0.5], ["VERY_LOW", "очень низкий", 1.3, 0.7, -0.75],
 ];
 const risk = (h: HeroState) => RISK_LEVELS.find((r) => r[0] === h.prefs.risk) ?? RISK_LEVELS[2];
+const pct = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${Math.round(Math.abs(x) * 100)}%`;
+/** what a risk level does, for the player: money and experience for quests, when the hero rests */
+export function riskText(id: string): string {
+  const r = RISK_LEVELS.find((x) => x[0] === id) ?? RISK_LEVELS[2];
+  const rest = r[2] > 1 ? "отдыхает раньше" : r[2] < 1 ? "отдыхает позже" : "отдыхает как обычно";
+  return `деньги за задания ${pct(r[4])}, опыт ${pct(r[3] - 1)}, ${rest}`;
+}
 /** heroes.relations.COMPANION_DEDICATION: [id, title, block_multiplier, heal_spending_priority] */
 export const COMPANION_DEDICATIONS: [string, string, number, number][] = [
   ["EGOISM", "эгоизм", 1 + B.COMPANIONS_BLOCK_MULTIPLIER_HERO_DEDICATION_DELTA, 0.75], ["NORMAL", "нейтралитет", 1, 1],
@@ -2091,7 +2099,7 @@ function changeArchetype(h: HeroState, val: string): string {
   return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
 }
 /** Options for the race / archetype / class change cards: [value, label], the current one left out; or why the card can't be used now. */
-export function changeCardOptions(h: HeroState, effect: string): { options: [string, string][]; blocked?: string } {
+export function changeCardOptions(h: HeroState, effect: string): { options: [string, string, string?][]; blocked?: string } {
   switch (effect) {
     case "ChangeRace": return { options: RACES.filter((r) => r[0] !== h.race).map((r) => [r[0], raceTitle(r[0], h.gender)]) };
     case "ChangeArchetype": return { options: HERO_ARCHETYPES.filter((a) => a.id !== h.archetype).map((a) => [a.id, a.name]) };
@@ -2100,6 +2108,26 @@ export function changeCardOptions(h: HeroState, effect: string): { options: [str
       if (!archetypeById(h.archetype)) return { options: [], blocked: "Сначала нужен архетип" };
       const opts = heroClassOptions(h).filter((c) => c.id !== h.heroClass);
       return opts.length ? { options: opts.map((c) => [c.id, `${c.name} (${perkLabel(c)})`]) } : { options: [], blocked: "Других классов герою пока не предлагают" };
+    }
+    case "ChangePreference": {
+      // «свежий взгляд»: the player picks the preference and its new value (value = "key:value")
+      const p = h.prefs;
+      const o: [string, string, string][] = [];
+      const add = (key: string, list: [string | number, string][], cur: unknown) => {
+        for (const [v, label] of list) if (v !== cur) o.push([`${key}:${v}`, label, PREFERENCES[key]]);
+      };
+      add("risk", RISK_LEVELS.map((r) => [r[0], `${r[1]} (${riskText(r[0])})`]), p.risk);
+      add("religion", Object.entries(RELIGIONS).map(([k, v]) => [k, v[0]]), p.religion);
+      add("place", TOWNS.map((t) => [t, t]), p.place);
+      add("mob", MOBS.filter((m) => m[1] <= h.level).map((m) => [m[0], m[0]]), p.mob);
+      add("slot", SLOTS.map((s, i) => [i, s]), p.slot);
+      add("favorite", SLOTS.map((s, i) => [i, s]), p.favorite);
+      add("friend", PERSONS.filter((x) => x.id !== p.enemy).map((x) => [x.id, `${x.name[0]} (${PLACES[x.place].name})`]), p.friend);
+      add("enemy", PERSONS.filter((x) => x.id !== p.friend).map((x) => [x.id, `${x.name[0]} (${PLACES[x.place].name})`]), p.enemy);
+      add("dedication", COMPANION_DEDICATIONS.map((d) => [d[0], d[1]]), p.dedication ?? "NORMAL");
+      add("empathy", COMPANION_EMPATHIES.map((d) => [d[0], d[1]]), p.empathy ?? "ORDINAL");
+      if (archetypeById(h.archetype) || h.level >= ARCHETYPE_LEVEL) add("archetype", HERO_ARCHETYPES.map((a) => [a.id, a.name]), h.archetype);
+      return { options: o };
     }
   }
   return { options: [] };

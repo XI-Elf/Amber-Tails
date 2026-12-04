@@ -1,6 +1,6 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
 import { CARDS, combineCards, combinePlan, COMBINE_ERRORS, MAX_CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
-  contentLevel, CONTENT_LEVEL_ABOVE, artifactEffect, bagSize, MOD, heroBattleAbilities } from "../api/_lib/engine.js";
+  contentLevel, CONTENT_LEVEL_ABOVE, changeCardOptions, RISK_LEVELS, artifactEffect, bagSize, MOD, heroBattleAbilities } from "../api/_lib/engine.js";
 import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
 import { PERSONS, PLACES } from "../api/_lib/world.js";
 const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
@@ -344,5 +344,20 @@ for (let n = 0; n < 40; n++) {
   check("combinePlan has no side effects", (() => { const h = hand(gold(0), gold(0), gold(0)); combinePlan(h, [0, 1, 2]); return h.cards.length === 3; })());
 }
 
+
+// «свежий взгляд»: the player picks preference and value; every offered option is accepted
+{
+  const h = grown(12);
+  const opts = changeCardOptions(h, "ChangePreference").options;
+  check("ChangePreference offers risk levels", opts.filter((o) => o[0].startsWith("risk:")).length === RISK_LEVELS.length - 1);
+  check("ChangePreference sets the chosen risk", useCard(h, give(h, cardId("ChangePreference")), T, "risk:LOW") === null && h.prefs.risk === "LOW");
+  for (const g of new Set(opts.map((o) => o[2]))) {
+    const v = changeCardOptions(h, "ChangePreference").options.find((o) => o[2] === g)![0];
+    const r = useCard(h, give(h, cardId("ChangePreference")), T, v);
+    if (r !== null) check(`ChangePreference ${v}`, false, r);
+  }
+  // low risks no longer zero the quest money multiplier
+  check("LOW/VERY_LOW keep part of quest money", RISK_LEVELS.every((r) => 1 + r[4] > 0));
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
