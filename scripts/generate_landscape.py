@@ -321,6 +321,21 @@ for p in old_places:  # a city stands on solid ground: no city in open sky, lake
     assert t not in ('SKY', 'STORM', 'LAKE'), (p['name'], t)
     if t in ('RIVER', 'FALLS', 'CLIFF') and p['id'] not in (5, 15): terrain[p['y']][p['x']] = 'HEATH'
 
+# the cliff must be an unbroken line: edge(y) picks one hex per row, and where it jumps between rows a land hex
+# touches the open sky diagonally (e.g. a heath hex next to a cliff that sticks out into the sky). Every land hex
+# that touches the sky becomes the cliff (cities, rivers and the falls stay), and a cliff hex that no longer
+# touches land falls back to the sky.
+AIR = ('SKY', 'STORM', 'FLOATING_ROCK')
+def inner_neighbors(x, y): return [(nx, ny) for nx, ny, _ in neighbors(x, y)]
+to_cliff = [(x, y) for y in range(H) for x in range(W)
+            if terrain[y][x] not in AIR + ('CLIFF', 'LAKE', 'RIVER', 'FALLS') and (x, y) not in city_at and any(terrain[ny][nx] in AIR for nx, ny in inner_neighbors(x, y))]
+for x, y in to_cliff: terrain[y][x] = 'CLIFF'
+for y in range(H):
+    for x in range(W):
+        if terrain[y][x] == 'CLIFF' and all(terrain[ny][nx] in AIR + ('CLIFF',) for nx, ny in inner_neighbors(x, y)):
+            dx, dy = design(x, y)
+            terrain[y][x] = 'FLOATING_ROCK' if any(blob(dx, dy, ix, iy, r, 0.3, 4) < 1 for ix, iy, r in ISLANDS) else 'SKY'
+
 # the known world at the start: the old Ledge
 KNOWN = [OX, OY, OX + DW, OY + DH]
 def known(x, y): return KNOWN[0] <= x < KNOWN[2] and KNOWN[1] <= y < KNOWN[3]
