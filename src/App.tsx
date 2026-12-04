@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -194,6 +194,9 @@ function Game() {
           </div>
           <p className="muted">{modeLabel(h)}</p>
           <p className="muted small"><i>{habitText(h, "honor")} · {habitText(h, "peace")}</i></p>
+          <p className="muted small" title="Меняется картой «свежий взгляд»">
+            Риск: {RISK_LEVELS.find((r) => r[0] === h.prefs.risk)?.[1] ?? "обычный"} — {riskText(h.prefs.risk)}
+          </p>
         </div>
         <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" big />
         <Bar label="Опыт" value={h.exp} max={expToNext(h.level)} kind="exp" />
@@ -335,7 +338,7 @@ function HandCard({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta
   const c = CARDS[id];
   const [val, setVal] = useState("");
   const { text, when } = cardText(id);
-  const change = !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
+  const change = !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass", "ChangePreference"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
   return (
     <GameCard title={c.title} subtitle={meta?.name} rarity={c.rarity} effect={c.effect} when={pick ? undefined : when} text={text}
@@ -347,7 +350,12 @@ function HandCard({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta
         <>
           {change && !change.blocked && (
             <select aria-label="Что выбрать" value={chosen} onChange={(e) => setVal(e.target.value)}>
-              {change.options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              {change.options.some((o) => o[2])
+                ? [...new Set(change.options.map((o) => o[2]))].map((g) => (
+                  <optgroup key={g} label={g}>
+                    {change.options.filter((o) => o[2] === g).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                  </optgroup>))
+                : change.options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
           )}
           <button disabled={!cardPlayable(id) || !!change?.blocked || (!!change && !chosen)} onClick={() => onUse(change ? chosen : undefined)}>Применить</button>
