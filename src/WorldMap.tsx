@@ -1,5 +1,5 @@
 import { memo, type CSSProperties, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
-import { baseTerrain, HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
+import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, isKnown, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
 
 import { AREA_KINDS, LINE_GAP, placeLabels, regionCells } from "./mapLabels";
@@ -100,14 +100,12 @@ export function cellAtPoint(px: number, py: number): [number, number] | null {
   return best;
 }
 
-/** what region names must not cover: city icons and names, and the small labels of rivers and lakes */
-function labelObstacles(box: { x: number; w: number }) {
+/** what region names must not cover: city icons and the small labels of rivers and lakes */
+function labelObstacles() {
   const rects: [number, number, number, number][] = []; // x0, y0, x1, y1
   for (const c of PLACES) {
-    const [cx, cy] = hexCenter(c.x, c.y), fs = 0.97, w = measureEm(c.name) * fs * 0.95;
-    const right = cx > box.x + box.w - 5, left = cx < box.x + 4;
-    const x0 = right ? cx + 0.5 - w : left ? cx - 0.5 : cx - w / 2;
-    rects.push([cx - 0.5, cy - 0.55, cx + 0.5, cy + 0.55], [x0 - 0.1, cy - 0.68 - 0.75 * fs, x0 + w + 0.1, cy - 0.68 + 0.22 * fs]);
+    const [cx, cy] = hexCenter(c.x, c.y);
+    rects.push([cx - 0.5, cy - 0.55, cx + 0.5, cy + 0.55]);
   }
   for (const r of knownRegions()) {
     if (AREA_KINDS.has(r.kind)) continue;
@@ -225,8 +223,8 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
     // Masters' buildings from the Book of Fates: a small house
     const buildings: { x: number; y: number; name: string }[] = [];
     for (const b of Object.values(w.buildings ?? {})) { if (at(b.x, b.y) === "UNKNOWN") continue; const [cx, cy] = hexCenter(b.x, b.y); buildings.push({ x: cx, y: cy, name: b.name }); }
-    return { buildings, fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions().filter((r) => !AREA_KINDS.has(r.kind)), areas: placeLabels(knownRegions(), regionCells(knownRegions(), baseTerrain, (i) => isKnown(i, w)), measureEm,
-      (k) => (LABEL[k]?.size ?? 0.9) * 1.25, labelObstacles(box)), legends };
+    return { buildings, fills, inks, fog, cliff: cliff.join(""), borders: borders.join(""), rivers, lanes, fords, box, regions: knownRegions().filter((r) => !AREA_KINDS.has(r.kind)), areas: placeLabels(knownRegions(), regionCells(knownRegions(), at, (i) => isKnown(i, w)), measureEm,
+      (k) => (LABEL[k]?.size ?? 0.9) * 1.25, labelObstacles()), legends };
   }, [ver, fontsReady]);
 
   const { box } = map;
@@ -347,10 +345,23 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
       {map.areas.map((l) => {
         const st = LABEL[l.kind] ?? LABEL.heath, fs = l.size * ts, n = l.lines.length;
         // the box was fitted at full size; when zoomed in the text shrinks around the same centre, so it still fits
+        const paint = { fontSize: fs, fontFamily: LABEL_FONT, fontStyle: "italic", fontWeight: 700, letterSpacing: LETTER_SPACING * fs,
+          fill: st.fill, opacity: 0.9, stroke: "#fffbea", strokeWidth: 0.12 * fs, strokeOpacity: 0.75, paintOrder: "stroke", style: { pointerEvents: "none" as const } };
+        if (l.path) {
+          // a bent region: the name follows the curve through its middle, centred where it was fitted
+          const id = `wm-lp-${l.name.replace(/\s+/g, "-")}`;
+          return (
+            <g key={l.name}>
+              <path id={id} d={l.path} fill="none" stroke="none" />
+              <text {...paint}>
+                <textPath href={`#${id}`} startOffset={l.offset} textAnchor="middle"><tspan dy={0.3 * fs}>{l.name}</tspan></textPath>
+                <title>{l.name}</title>
+              </text>
+            </g>
+          );
+        }
         return (
-          <text key={l.name} x={l.x} y={l.y} transform={l.angle ? `rotate(${l.angle} ${l.x} ${l.y})` : undefined} textAnchor="middle"
-            fontSize={fs} fontFamily={LABEL_FONT} fontStyle="italic" fontWeight={700} letterSpacing={LETTER_SPACING * fs}
-            fill={st.fill} opacity={0.9} stroke="#fffbea" strokeWidth={0.12 * fs} strokeOpacity={0.75} paintOrder="stroke" style={{ pointerEvents: "none" }}>
+          <text key={l.name} x={l.x} y={l.y} transform={l.angle ? `rotate(${l.angle} ${l.x} ${l.y})` : undefined} textAnchor="middle" {...paint}>
             {l.lines.map((line, i) => (
               <tspan key={i} x={l.x} y={l.y + (i - (n - 1) / 2) * LINE_GAP * fs + 0.3 * fs}>{line}</tspan>
             ))}
@@ -375,15 +386,12 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         const size = sizes[c.id] ?? c.size;
         const [cx, cy] = hexCenter(c.x, c.y);
         const flying = landGrid()[c.y]?.[c.x] === "FLOATING_ROCK";
-        const right = cx > box.x + box.w - 5, left = cx < box.x + 4;
         const mine = c.name === heroTown, chosen = sel === c.id;
         return (
           <g key={c.id} className="city-pin" onClick={(e) => { e.stopPropagation(); onSelect(c.id); }} style={{ cursor: "pointer" }}>
             <title>{`${c.name}: ${cityRank(size)}, размер ${size}${flying ? ", летучий город" : ""}`}</title>
             <polygon points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#f6c25a" : "#fff7e0"} stroke={chosen ? "#d9581c" : "#1d1208"} strokeWidth={chosen ? 0.12 : 0.06} />
             <path d={cityIcon(cx, cy, size)} fill="#1d1208" />
-            <text x={cx + (right ? 0.5 : left ? -0.5 : 0)} y={cy - 0.68} textAnchor={right ? "end" : left ? "start" : "middle"} fontSize={(0.72 + Math.min(size, 10) * 0.025) * ts}
-              fontWeight={700} fill="#1d1208" stroke="#fffbea" strokeWidth={0.24 * ts} paintOrder="stroke">{c.name}</text>
           </g>
         );
       })}
