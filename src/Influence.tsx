@@ -1,3 +1,4 @@
+import { EntityLink } from "./EntityLink";
 // «Влияние»: the influence journal (The Tale: politic_power/history.html) — who changed whose power, how and when.
 import { useEffect, useState } from "react";
 import { IMPACT_KIND_NAMES, PERSONS, PLACES, placeForm, type WorldState } from "../api/_lib/world";
@@ -37,7 +38,7 @@ const when = (t: number) => {
 
 export function CircleLine({ c }: { c?: Circle }) {
   if (!c || !c.circle.length) return <span className="muted">ближний круг пуст</span>;
-  return <>ближний круг: {c.circle.map((m, i) => <span key={i} className={m.me ? "me" : undefined}>{i ? ", " : ""}{m.name} <span className={m.amount > 0 ? "pos" : "neg"}>{signed(m.amount)}</span></span>)}
+  return <>ближний круг: {c.circle.map((m, i) => <span key={i} className={m.me ? "me" : undefined}>{i ? ", " : ""}<EntityLink kind="hero" id={m.name} /> <span className={m.amount > 0 ? "pos" : "neg"}>{signed(m.amount)}</span></span>)}
     {(c.positive + c.negative > c.circle.length) && <span className="muted"> · всего сторонников {c.positive}, противников {c.negative}</span>}
     {c.mine && c.mine > c.circle.length && <span className="muted"> · ваш герой {c.mine}-й</span>}</>;
 }
@@ -102,7 +103,7 @@ export default function Influence({ world, signedIn, focusPlace, ver }: { world:
               {rows.map((r) => (
                 <tr key={r.id} className={r.me ? "me" : undefined}>
                   <td className="muted">{when(r.t)}</td>
-                  <td>{r.hero}{r.me && <span className="muted"> (ваш)</span>}</td>
+                  <td><EntityLink kind="hero" id={r.hero} />{r.me && <span className="muted"> (ваш)</span>}</td>
                   <td><Target r={r} w={world} />{SOURCE[r.source] && <span className="muted"> · {SOURCE[r.source]}</span>}
                     <div className="kind-inline muted">{IMPACT_KIND_NAMES[r.kind] ?? "?"}</div></td>
                   <td className="kind-col">{IMPACT_KIND_NAMES[r.kind] ?? "?"}</td>

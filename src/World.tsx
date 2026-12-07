@@ -1,3 +1,4 @@
+import { EntityLink } from "./EntityLink";
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
@@ -11,7 +12,7 @@ import { gameCall, supabase } from "./supabase";
 
 const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
 const peoples = (races: Record<string, number>) =>
-  Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v]) => `${RACE_NAMES[r] ?? r} ${Math.round(v * 100)}%`).join(", ");
+  Object.entries(races).sort((a, b) => b[1] - a[1]).map(([r, v], i) => <span key={r}>{i > 0 && ", "}<EntityLink kind="races" id={r}>{RACE_NAMES[r] ?? r}</EntityLink> {Math.round(v * 100)}%</span>);
 const RACE_ONE: Record<string, [string, string]> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.person])) };
 const RACE_ONE_TITLE = (race: string, g: string) => RACE_INFO[race]?.one[g === "f" ? 1 : 0] ?? race;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
@@ -79,7 +80,7 @@ export default function World() {
       </ul>
       {hero && where && (
         <p className="small hero-where"><i className="hero-chip mine" style={{ background: RACE_COLORS[hero.race] }} />
-          <b>{hero.name}</b> {where.status}{hero.mode === "dead" ? " (без сознания)" : ""}.{" "}
+          <b><EntityLink kind="hero" id={hero.name} /></b> {where.status}{hero.mode === "dead" ? " (без сознания)" : ""}.{" "}
           <span className="muted">{where.path.length > 1 ? "Пунктир показывает путь по дорогам до цели. " : ""}Янтарным отмечен город, где герой был последним: {heroTown}.</span></p>
       )}
       {hero && (
@@ -91,7 +92,7 @@ export default function World() {
       {cell ? null : p ? (
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
-          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> {RACE_NAMES[p.race] ?? p.race}{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
+          <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> <EntityLink kind="races" id={p.race}>{RACE_NAMES[p.race] ?? p.race}</EntityLink>{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -104,7 +105,7 @@ export default function World() {
           </tbody></table>
           <h4>Мастера</h4>
           <ul className="persons">
-            {p.persons.map((q) => <li key={q.id}><b>{q.name}</b> — {q.profession}, {RACE_ONE[q.race]?.[q.gender === "f" ? 1 : 0] ?? q.race} · влияние {q.power}%
+            {p.persons.map((q) => <li key={q.id}><b><EntityLink kind="master" id={q.id}>{q.name}</EntityLink></b> — {q.profession}, <EntityLink kind="races" id={q.race}>{RACE_ONE[q.race]?.[q.gender === "f" ? 1 : 0] ?? q.race}</EntityLink> · влияние {q.power}%
               {q.building && <> · постройка «{q.building.name}»</>}
               {q.ties.length > 0 && <> · {q.ties.map((t) => `${t.type === "PARTNER" ? "партнёр" : "конкурент"}: ${PERSONS[t.with]?.name[0] ?? "?"}`).join(", ")}</>}
               <div className="small"><CircleLine c={circles[q.id]} /></div>

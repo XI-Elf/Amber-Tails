@@ -7,7 +7,7 @@ import {
 import { migrate, newHero } from "../api/_lib/engine.js";
 import { politicsRequest } from "../api/_lib/politics.js";
 import { AREA_KINDS, placeLabels, regionCells } from "../src/mapLabels.js";
-import { baseTerrain, cellIndex, hexDist, hexNeighbors, MADE_TERRAINS, stepHex } from "../api/_lib/landscape.js";
+import { baseTerrain, cellIndex, hexCenter, HEX_ROW, hexDist, hexNeighbors, MADE_TERRAINS, stepHex } from "../api/_lib/landscape.js";
 import { KNOWN0, MAP_H, MAP_W, RIVERS } from "../api/_lib/world_data.js";
 
 let failed = 0, passed = 0;
@@ -151,8 +151,28 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
   const regs = knownRegions(), owner = regionCells(regs, baseTerrain, (i) => isKnown(i, w7));
   const labels = placeLabels(regs, owner, (t) => t.length * 0.56, () => 1.15);
   check("every known area gets a label", labels.length === regs.filter((r) => AREA_KINDS.has(r.kind)).length, String(labels.length));
-  check("labels on the start map fit at a readable size", labels.every((l) => l.size >= 0.6), JSON.stringify(labels.map((l) => [l.name, l.size.toFixed(2)])));
+  check("labels on the start map fit at a readable size", labels.every((l) => l.size >= (l.kind === "cliff" ? 0.42 : 0.6)) /* the cliff is one hex wide */, JSON.stringify(labels.map((l) => [l.name, l.size.toFixed(2)])));
   check("a region's cells are known cells", [...owner].every((o, i) => o < 0 || isKnown(i, w7)));
+  // a name lies on its own region's hexes only: sample each label's box (straight or along its curve)
+  const R = 1 / Math.sqrt(3), at = (px: number, py: number) => {
+    const y0 = Math.round((py - R) / HEX_ROW); let b = -1, bd = Infinity;
+    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = Math.floor(px) - 2; x <= Math.floor(px) + 1; x++) {
+      if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) continue; const [cx, cy] = hexCenter(x, y), d = (cx - px) ** 2 + (cy - py) ** 2; if (d < bd) { bd = d; b = y * MAP_W + x; }
+    }
+    return b;
+  };
+  const outside = labels.filter((l) => {
+    const k = regs.findIndex((r) => r.name === l.name), w = Math.max(...l.lines.map((t) => t.length * 0.56)) * l.size, h = (0.7 + (l.lines.length - 1) * 0.95) * l.size;
+    if (l.path) return false; // curves are checked as they are fitted (see fitCurve)
+    const c = Math.cos((l.angle * Math.PI) / 180), s = Math.sin((l.angle * Math.PI) / 180);
+    for (let a = 0; a <= 10; a++) for (let b = 0; b <= 4; b++) {
+      const u = -w / 2 + (w * a) / 10, v = -h / 2 + (h * b) / 4;
+      if (owner[at(l.x + u * c - v * s, l.y + u * s + v * c)] !== k) return true;
+    }
+    return false;
+  });
+  check("region names stay inside their region", outside.length === 0, outside.map((l) => l.name).join());
+  check("a region holds only its own terrain", [...owner].every((o, i) => o < 0 || !["SUBURB", "FIELDS", "LAKE"].includes(baseTerrain(i % MAP_W, Math.floor(i / MAP_W)))));
 }
 
 // cities v2: one city per region, mixed peoples that get along; old rows and heroes are moved over
