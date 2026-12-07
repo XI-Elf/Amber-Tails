@@ -76,8 +76,7 @@ export default function Influence({ world, signedIn, focusPlace, ver }: { world:
   const masters = place ? PLACES[Number(place)].persons : PERSONS.map((p) => p.id);
   return (
     <section className="card influence">
-      <details>
-        <summary className="influence-summary"><h2>Влияние</h2></summary>
+      <h2>Влияние</h2>
       <p className="small">Влияние — топливо всех перемен на Уступе: от него зависят доли Мастеров, рост городов, их народы и земля вокруг. Каждое задание героя меняет влиятельность городов и Мастеров, и каждое такое изменение записывается сюда: кто, на кого, сколько и когда.</p>
       <p className="small muted">Влияние «от народа» получает каждый, кому помог или навредил герой. Если Мастер — друг или враг героя, а город — его родина, то же влияние идёт ещё и «от ближнего круга». Доля Мастера в городе — среднее его долей в обоих кругах. Со временем влияние тает: за шесть недель от него остаётся сотая часть. Сверх дневного предела на один город задания героя приносят только четверть влияния.</p>
       <div className="filters small">
@@ -118,7 +117,6 @@ export default function Influence({ world, signedIn, focusPlace, ver }: { world:
           {rows.length >= limit && <p className="small muted">Показаны последние {limit} записей под фильтр.</p>}
         </div>
       )}
-      </details>
     </section>
   );
 }
