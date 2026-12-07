@@ -32,7 +32,7 @@ const INFL = { available: true, limit: 500, impacts: Array.from({ length: 14 }, 
   source: i === 6 ? "partner" : "quest", ...(i % 5 === 0 ? { me: true } : {}) })).map((r) => (r.requested === 1200 ? { ...r, amount: 300 } : r)) };
 const INFL_CIRCLES = { available: true, size: 3, circles: { 0: { circle: [{ name: "Мирра", amount: 2410, me: true }, { name: "Бран", amount: -930 }, { name: "Хлюп", amount: 512 }], positive: 4, negative: 2 }, 1: { circle: [{ name: "Окулина", amount: 777 }], positive: 1, negative: 0 } } };
 const browser = await chromium.launch();
-async function shot(name, { path = "/", tab, signedIn = true, mobile = false, dark = false, act, full = true } = {}) {
+async function shot(name, { path = "/", tab = "Герой", knowledge, signedIn = true, mobile = false, dark = false, act, full = true } = {}) {
   if (only.length && !only.includes(name)) return;
   const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
   
@@ -51,7 +51,12 @@ async function shot(name, { path = "/", tab, signedIn = true, mobile = false, da
   const page = await ctx.newPage();
   if (dark) await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(base + path);
-  if (tab) await page.getByRole("button", { name: tab, exact: true }).first().click();
+  if (tab) {
+    const menu = page.locator(".start-menu");
+    const action = tab === "Герой" ? /К герою|Войти в игру/ : tab;
+    await menu.getByRole("button", { name: action, exact: true }).click();
+    if (knowledge) await page.locator(".knowledge-tabs").getByRole("button", { name: knowledge, exact: true }).click();
+  }
   await page.waitForTimeout(600);
   if (act) await act(page);
   await page.evaluate(() => document.fonts.ready);
@@ -61,6 +66,8 @@ async function shot(name, { path = "/", tab, signedIn = true, mobile = false, da
   console.log("shot", name);
 }
 
+await shot("menu", { tab: null, signedIn: false });
+await shot("menu-mobile", { tab: null, signedIn: false, mobile: true });
 await shot("hero");
 await shot("hero-mobile", { mobile: true });
 await shot("auth", { signedIn: false });
@@ -107,15 +114,15 @@ await shot("world-heroes", { tab: "Мир", full: false, act: async (p) => { awa
 await shot("world-heroes-zoom", { tab: "Мир", full: false, act: (p) => zoomToHero(p, false) });
 await shot("world-heroes-mobile", { tab: "Мир", mobile: true, full: false, act: (p) => zoomToHero(p, true) });
 await shot("world-heroes-mobile-full", { tab: "Мир", mobile: true, full: false, act: async (p) => { await p.locator(".world-map").scrollIntoViewIfNeeded(); await p.locator(".page-world section.card").first().screenshot({ path: ".tmp/shots/world-heroes-mobile-card.png" }); } });
-await shot("bestiary", { tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
-await shot("artifacts", { tab: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
-await shot("companions", { tab: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });
-await shot("cards", { tab: "Карты", act: (p) => p.locator(".lore-row").nth(0).click() });
+await shot("bestiary", { tab: "Знания", knowledge: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
+await shot("artifacts", { tab: "Знания", knowledge: "Артефакты", act: (p) => p.locator(".lore-row").nth(1).click() });
+await shot("companions", { tab: "Знания", knowledge: "Спутники", act: (p) => p.locator(".lore-row").nth(0).click() });
+await shot("cards", { tab: "Знания", knowledge: "Карты Хранителя", act: (p) => p.locator(".lore-row").nth(0).click() });
 await shot("top", { tab: "Рейтинг" });
-await shot("account", { tab: "Аккаунт" });
+await shot("account", { tab: "Настройки" });
 await shot("hero-dark", { dark: true });
-await shot("bestiary-dark", { dark: true, tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
-await shot("bestiary-mobile", { mobile: true, tab: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
+await shot("bestiary-dark", { dark: true, tab: "Знания", knowledge: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
+await shot("bestiary-mobile", { mobile: true, tab: "Знания", knowledge: "Бестиарий", act: (p) => p.locator(".lore-row").nth(2).click() });
 await browser.close();
 process.kill(-vite.pid);
 process.exit(0);

@@ -9,6 +9,7 @@ import {
   type HeroState,
 } from "../api/_lib/engine";
 import Knowledge from "./Knowledge";
+import MainMenu from "./MainMenu";
 import Collection from "./Collection";
 import World from "./World";
 import Arena from "./Arena";
@@ -32,10 +33,16 @@ export default function App() {
   const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") setRecovery(true); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") { setTab("hero"); setRecovery(true); } });
     return () => data.subscription.unsubscribe();
   }, []);
-  const [tab, setTab] = useState<Tab>("hero");
+  const [tab, setTab] = useState<Tab | "menu">("menu");
+
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+
+  if (tab === "menu" && !recovery) {
+    return <MainMenu ready={ready} signedIn={Boolean(session)} onOpen={setTab} />;
+  }
 
   return (
     <div className="app">
@@ -48,13 +55,14 @@ export default function App() {
           </div>
         </div>
         <div className="brand-rule" aria-hidden><span /></div>
-        <nav className="tabs">
+        <nav className="tabs" aria-label="Разделы игры">
+          <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
           {TABS.filter(([k]) => k !== "account" || session).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
               <Icon name={k} />{l}
             </button>
           ))}
-          {session && <button className="ghost" onClick={() => supabase.auth.signOut()}><Icon name="exit" />Выйти</button>}
+          {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
         </nav>
       </header>
       <main>
