@@ -1,5 +1,6 @@
 // Journal (every recent entry) and diary (important events with dates), as in The Tale's game page,
 // plus the "while you were away" panel built from the latest catch-up summary.
+import { useDiaryReferences } from "./DiaryReferences";
 import { useMemo, useState } from "react";
 import type { DiaryEntry, DiaryKind, HeroState } from "../api/_lib/engine";
 
@@ -61,13 +62,14 @@ export function Diary({ h }: { h: HeroState }) {
           ))}
         </div>
       )}
-      {shown.length === 0 ? <p className="muted small">Пока пусто.</p> : <Entries list={shown} />}
+      {shown.length === 0 ? <p className="muted small">Пока пусто.</p> : <Entries list={shown} hero={h} />}
       {list.length > limit && <button className="link" onClick={() => setLimit(limit + PAGE)}>Показать ещё ({list.length - limit})</button>}
     </div>
   );
 }
 
-function Entries({ list }: { list: DiaryEntry[] }) {
+function Entries({ list, hero }: { list: DiaryEntry[]; hero: HeroState }) {
+  const linkText = useDiaryReferences(hero);
   const out: JSX.Element[] = [];
   let day = "";
   list.forEach((d, i) => {
@@ -84,7 +86,7 @@ function Entries({ list }: { list: DiaryEntry[] }) {
     out.push(
       <li key={`${d.t}-${i}`} className={`k-${d.kind}`}>
         <time dateTime={new Date(d.t).toISOString()} title={fullText(d.t)}>{timeText(d.t)}</time>
-        <span>{d.text}</span>
+        <span>{linkText(d)}</span>
       </li>,
     );
   });
@@ -123,7 +125,7 @@ export function AwayPanel({ h }: { h: HeroState }) {
       {highlights.length > 0 && (
         <>
           <p className="muted small">Главное (остальное в дневнике ниже):</p>
-          <Entries list={shown.slice().reverse()} />
+          <Entries list={shown.slice().reverse()} hero={h} />
           {highlights.length > shown.length && <button className="link" onClick={() => setAll(true)}>Показать все ({highlights.length})</button>}
         </>
       )}
