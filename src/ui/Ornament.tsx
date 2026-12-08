@@ -26,6 +26,8 @@ export const ICONS: Record<string, ReactNode> = {
   top: <path d="M3 8l4.2 3.4L12 4l4.8 7.4L21 8l-1.8 10H4.8Zm1.8 11.4h14.4V21H4.8Z" />,
   // diary scroll with a folded corner
   diary: <path d="M6 3h12a3 3 0 0 1 3 3h-3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3h3V6a3 3 0 0 1 3-3Zm3 5v1.6h6V8Zm0 3.4V13h6v-1.6Zm0 3.4v1.6h4v-1.6Z" />,
+  newspaper: <><path d="M3 3h16v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm3 3v3h10V6Zm0 5v1h10v-1Zm0 3v1h6v-1Zm0 3v1h10v-1Z" /><path d="M19 7h2v12a2 2 0 0 1-2 2Z" /></>,
+  moderation: <path d="M12 2 4 5v7c0 5 3.2 8.1 8 10 4.8-1.9 8-5 8-10V5Zm-1 5h2v7h-2Zm0 9h2v2h-2Z" />,
   // key
   account: <path d="M8 3a5 5 0 0 1 4.8 6.4L22 18.6V22h-3.4v-2.2h-2.2v-2.2h-2.2l-2.6-2.6A5 5 0 1 1 8 3Zm-.6 3.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z" />,
   // scroll

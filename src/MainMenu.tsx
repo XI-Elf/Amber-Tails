@@ -8,7 +8,7 @@ const destinations = [
   ["collection", "Коллекция"],
 ] as const;
 
-type MenuDestination = typeof destinations[number][0] | "hero" | "diary" | "top" | "account" | "about";
+type MenuDestination = typeof destinations[number][0] | "hero" | "diary" | "newspaper" | "top" | "account" | "about";
 
 export default function MainMenu({ signedIn, ready, onOpen }: {
   signedIn: boolean;
@@ -47,6 +47,7 @@ export default function MainMenu({ signedIn, ready, onOpen }: {
 
       <nav className="start-links" aria-label="Другие разделы">
         <button type="button" onClick={() => onOpen("diary")}><Icon name="diary" />Летопись</button>
+        <button type="button" onClick={() => onOpen("newspaper")}><Icon name="newspaper" />Газета</button>
         <button type="button" onClick={() => onOpen("top")}><Icon name="top" />Рейтинг</button>
         {signedIn && <button type="button" onClick={() => onOpen("account")}><Icon name="account" />Настройки</button>}
         <button type="button" onClick={() => onOpen("about")}><Icon name="about" />Об игре</button>

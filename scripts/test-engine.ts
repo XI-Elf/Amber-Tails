@@ -18,6 +18,22 @@ function grown(level = 12, ticks = 0): HeroState {
 function give(h: HeroState, id: number) { h.cards.push(id); h.cardMeta!.push(null); return h.cards.length - 1; }
 const T = 1e12;
 
+// A one-time respec card is granted to both new and existing heroes. Returned points remain manual.
+{
+  const fresh = newHero("Проба", "f", T);
+  const reset = cardId("ResetAbilities");
+  check("new hero receives respec card", fresh.cards.includes(reset));
+  const old = newHero("Былой", "m", T);
+  old.cards = []; old.cardMeta = []; old.resetGiftV = 0;
+  old.abilities = { HIT: 1, THICK: 2 }; old.abilityPoints = 0;
+  migrate(old);
+  check("existing hero receives respec once", old.cards.filter(id => id === reset).length === 1);
+  migrate(old);
+  check("respec not duplicated", old.cards.filter(id => id === reset).length === 1);
+  const index = old.cards.indexOf(reset);
+  check("respec returns manual points", useCard(old, index, T) === null && old.respecPoints === 2 && old.abilityPoints === 2 && old.choices.length > 4);
+}
+
 // 1. GetArtifact never makes equipment worse
 for (let n = 0; n < 300; n++) {
   const h = grown(1, 3000);
@@ -108,7 +124,7 @@ for (let n = 0; n < 40; n++) {
     heroFx: { rage: [], miss: [], init: [], dot: [], stun: 0 }, companion: null, companionWait: 0, cards: [1, 2], cardTicks: 0, collection: [],
     stats: { kills: 0, quests: 0, deaths: 0, goldEarned: 0, ticks: 100, companionsLost: 0, cardsUsed: 0 }, diary: [] };
   const h = migrate(v2);
-  check("migrate v3", h.v === 3 && h.maxHp === 850 && h.hp === Math.round(850 * 50 / 145) && h.cardMeta!.length === h.cards.length && h.cards.length === 5 && h.prefs.religion === "INCENSE" && !h.monster);
+  check("migrate v3", h.v === 3 && h.maxHp === 850 && h.hp === Math.round(850 * 50 / 145) && h.cardMeta!.length === h.cards.length && h.cards.length === 6 && h.prefs.religion === "INCENSE" && !h.monster);
   check("migrated gear has integrity", (h.equipment[0] as Artifact).maxIntegrity! > 0);
   for (let i = 0; i < 5000; i++) step(h, T + i * 15000);
   check("old gold gets spent", h.gold < 15000, String(h.gold));
