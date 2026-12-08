@@ -5,7 +5,7 @@
 // The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
 import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, RACE_RELATIONS, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
 import {
-  baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, exploreCost, explorePoints, hexDist, knownAtStart,
+  baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, hexDist, knownAtStart,
   hexNeighbors, madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
   EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
@@ -40,8 +40,10 @@ export interface WorldState extends PoliticsState, CityState {
   land?: Record<number, number>;
   /** cells opened by heroes beyond the starting Ledge (cell indices, in order of discovery) */
   known?: number[];
-  /** exploration points each city's heroes have gathered towards the next new cell */
+  /** legacy exploration points, retained so old saved worlds can still be read */
   explore?: Record<number, number>;
+  /** UTC Monday week of the last automatic frontier decision */
+  frontierWeek?: number;
   /** roads between cities as hex paths (letters, see landscape.ts); can be re-planned and rebuilt */
   roads?: { a: number; b: number; path: string }[];
   /** largest size each city has ever reached (for the chronicle) */
@@ -519,14 +521,20 @@ const POWER_HISTORY_HOURS = 6 * 7 * 24; // POWER_HISTORY_WEEKS = 6
 export const POWER_REDUCE_FRACTION = Math.pow(0.01, 1 / POWER_HISTORY_HOURS);
 const HOUR = 3600 * 1000;
 const MAX_SYNC_HOURS = 24 * 7;
+const WEEK = 7 * 24 * HOUR;
+/** ISO-style UTC weeks, starting on Monday. */
+const frontierWeek = (at: number) => Math.floor((at + 3 * 24 * HOUR) / WEEK);
 /** tt_logic/politic_power/formulas.py: base_quest_power(rung), rung = hero level */
 export const baseQuestPower = (rung: number) => Math.ceil(POWER_PER_QUEST * (1 + Math.log2(Math.max(1, rung))));
 
 /** Hourly world step: goods grow by production, cities grow or shrink, power fades, effects expire. */
 export function syncWorld(w: WorldState, now: number): boolean {
   if (!w.updatedAt) { w.updatedAt = now; return true; }
+  // Old worlds begin their new schedule now; no retrospective discoveries on deployment.
+  const scheduleAdded = w.frontierWeek === undefined;
+  w.frontierWeek ??= frontierWeek(now);
   let hours = Math.floor((now - w.updatedAt) / HOUR);
-  if (hours <= 0) return false;
+  if (hours <= 0) return scheduleAdded;
   if (hours > MAX_SYNC_HOURS) { w.updatedAt = now - MAX_SYNC_HOURS * HOUR; hours = MAX_SYNC_HOURS; }
   for (let i = 0; i < hours; i++) {
     const prod = PLACES.map((p) => placeInfo(p.id, w).attrs.PRODUCTION);
@@ -535,7 +543,6 @@ export function syncWorld(w: WorldState, now: number): boolean {
       if (goods >= C.PLACE_GOODS_TO_LEVEL) {
         size += 1;
         if (size <= C.PLACE_MAX_SIZE) {
-          addExplore(w, p.id, 10);
           // the chronicle notes a city's new record size, not every swing of its economy
           const peak = (w.peak ??= {})[p.id] ?? p.size;
           if (size > peak) {
@@ -558,6 +565,11 @@ export function syncWorld(w: WorldState, now: number): boolean {
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
     politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
+    const week = frontierWeek(w.updatedAt);
+    if (week > w.frontierWeek!) {
+      w.frontierWeek = week;
+      openWeeklyFrontier(w, w.updatedAt);
+    }
     if (w === current) invalidate();
     stepDemographics(w);
     stepLand(w);
@@ -605,7 +617,6 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number, sca
     };
     // every quest or card for a city sends its people a little further into the unknown
     const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
-    if (target !== undefined && PLACES[target] && amount) addExplore(w, target, explorePoints(amount), now);
     emissaryShare(w, a.clanId, target, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       // a Master's building doubles the power of quests for him; partners share in it, concurrents lose (persons/logic.py)
@@ -814,25 +825,35 @@ export function worldEvent(w: WorldState, t: number, text: string) {
   if (w.events.length > 40) w.events.splice(0, w.events.length - 40);
 }
 const regionCell = (r: RegionDef) => cellIndex(...cellAt(r.x, r.y));
-/** Exploration points for a city; when they reach the cost, its people open the nearest unknown cell. */
-export function addExplore(w: WorldState, placeId: number, points: number, now = w.updatedAt) {
+/** Once per UTC week, the guild with the most active emissary influence opens the frontier near its strongest city. */
+export function openWeeklyFrontier(w: WorldState, now: number): number {
   upgradeWorld(w);
-  w.explore![placeId] = (w.explore![placeId] || 0) + points;
-  for (let guard = 0; guard < 5; guard++) {
-    const cost = exploreCost(w.known!.length);
-    if (w.explore![placeId] < cost) break;
-    const p = PLACES[placeId];
-    const cell = nextFrontier(p.x, p.y, (i) => isKnown(i, w));
-    if (cell === null) { w.explore![placeId] = cost; break; } // the whole map is known
-    w.explore![placeId] -= cost;
+  const guilds = Object.values(w.clans ?? {});
+  const ranked = guilds.map(guild => {
+    const envoys = (w.emissaries ?? []).filter(e => e.clan === guild.id && e.health > 0 && e.power > 0 && PLACES[e.place]);
+    const score = envoys.reduce((sum, e) => sum + e.power * (w.protector?.[e.place] === guild.id ? 1.25 : 1), 0);
+    const strongest = [...envoys].sort((a, b) => b.power - a.power || a.place - b.place)[0];
+    return { guild, score, place: strongest?.place };
+  }).filter(row => row.score > 0 && row.place !== undefined)
+    .sort((a, b) => b.score - a.score || a.guild.id.localeCompare(b.guild.id));
+  const leader = ranked[0];
+  if (!leader) return 0;
+  const place = PLACES[leader.place!];
+  const count = Math.min(3, 1 + Math.floor(leader.score / 1000));
+  let opened = 0;
+  for (let i = 0; i < count; i++) {
+    const cell = nextFrontier(place.x, place.y, index => isKnown(index, w));
+    if (cell === null) break;
     w.known!.push(cell);
-    ((w.cells ??= {})[cell] ??= {}).by = placeId; w.cells[cell].at = now;
+    ((w.cells ??= {})[cell] ??= {}).by = place.id;
+    w.cells[cell].at = now;
+    opened++;
     if (w === current) invalidate();
-    const found = REGIONS.find((r) => regionCell(r) === cell);
-    if (found) worldEvent(w, now, `Герои ${p.forms[1]} открыли новые земли: ${found.name}. ${found.desc}`);
-    else if (w.known!.length % 25 === 0)
-      worldEvent(w, now, `Границы известного мира раздвинулись: за краем Уступа нанесено на карту уже ${w.known!.length} земель. Последнюю открыли герои ${p.forms[1]}.`);
+    const region = REGIONS.find(r => regionCell(r) === cell);
+    if (region) worldEvent(w, now, `Гильдия «${leader.guild.name}» открыла ${region.name} из ${place.forms[1]}. ${region.desc}`);
   }
+  if (opened) worldEvent(w, now, `За неделю гильдия «${leader.guild.name}» открыла ${opened} новых земель у ${place.forms[1]}.`);
+  return opened;
 }
 /** Region labels the world already knows about. */
 export const knownRegions = (w = current) => REGIONS.filter((r) => isKnown(regionCell(r), w));

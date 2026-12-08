@@ -99,10 +99,6 @@ export const knownAtStart = (i: number) => {
   const x = i % MAP_W, y = Math.floor(i / MAP_W);
   return x >= KNOWN0[0] && x < KNOWN0[2] && y >= KNOWN0[1] && y < KNOWN0[3];
 };
-/** Exploration points a city needs to open the next cell; grows slowly with the size of the known world. */
-export const exploreCost = (opened: number) => 40 + 5 * Math.floor(opened / 25);
-/** Exploration points from a political action (a quest or a card) for a city. */
-export const explorePoints = (power: number) => Math.min(5, Math.max(1, Math.round(Math.abs(power) / 150)));
 const hash = (x: number, y: number) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000;
 /** The unknown cell an expedition from (cx, cy) opens next: the nearest one bordering the known world. */
 export function nextFrontier(cx: number, cy: number, isKnown: (i: number) => boolean): number | null {
@@ -168,7 +164,7 @@ export const TERRAIN_DESC: Record<string, string> = {
   STORM: "Грозовая стена: воздушные пути здесь опасны.",
   SUBURB: "Слободы: людно, безопасно и быстро.", FIELDS: "Огороды и выпасы: хорошие тропы и редкие разбойники.",
   CLEARING: "Вырубки на месте леса.", QUARRY: "Карьеры и каменоломни.", JUNKYARD: "Утильные пустыри: под ногами железо, в железе кто-то шевелится.",
-  MOORING: "Причальные скалы, к которым швартуют корабли.", UNKNOWN: "Неизведанная земля. Её откроют задания героев или экспедиция из Книги Судеб.",
+  MOORING: "Причальные скалы, к которым швартуют корабли.", UNKNOWN: "Неизведанная земля. Раз в неделю границу продвигает влияние гильдий; экспедиция из Книги Судеб тоже может сюда добраться.",
 };
 /** Expeditions: how far beyond the known world a target may lie, and how many cells one may open at most. */
 export const EXPEDITION_REACH = 6, EXPEDITION_MAX_CELLS = 8;

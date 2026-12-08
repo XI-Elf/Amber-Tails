@@ -51,7 +51,7 @@ export default function HexPanel({ cell, ver, signedIn, onWorld }: {
           {rec?.by === undefined && <tr><td>открыта</td><td>известна с начала времён</td></tr>}
         </tbody></table>
       ) : (
-        <p className="small muted">{info.reach !== undefined ? `До края известного мира: ${info.reach}.` : ""} Её откроют задания героев в ближайших городах или экспедиция, которую одобрит Книга Судеб.</p>
+        <p className="small muted">{info.reach !== undefined ? `До края известного мира: ${info.reach}.` : ""} Граница продвигается раз в неделю в зависимости от влияния гильдий. Сюда также может добраться экспедиция, которую одобрит Книга Судеб.</p>
       )}
       {rec?.legend && <blockquote className="small legend">«{rec.legend}» <span className="muted">— {rec.author}{rec.legendAt ? `, ${date(rec.legendAt)}` : ""}</span></blockquote>}
 
