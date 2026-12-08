@@ -6,9 +6,12 @@ import Lore, { loadLore } from "./Lore";
 import { ABILITIES } from "../api/_lib/tale";
 import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
 import EncyclopediaLayout from "./EncyclopediaLayout";
+import { REGIONS } from "../api/_lib/world";
+import { RegionIndex } from "./RegionEncyclopedia";
 
-type Kind = Exclude<LoreKind, "collection">;
+type Kind = Exclude<LoreKind, "collection"> | "regions";
 const SECTIONS: { id: Kind; label: string; hint: string }[] = [
+  { id: "regions", label: "Края и земли", hint: "География, реки, озёра и воздушные пути Уступа" },
   { id: "mobs", label: "Бестиарий", hint: "Существа и опасности Янтарного Уступа" },
   { id: "artifacts", label: "Артефакты", hint: "Вещи, свойства и происхождение" },
   { id: "companions", label: "Спутники", hint: "Попутчики, их особенности и способности" },
@@ -45,6 +48,9 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
       for (const title of titles) {
         if (title.name.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "titles", id: title.id, label: title.name });
       }
+      for (const region of REGIONS) {
+        if (region.name.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "regions", id: region.name, label: region.name });
+      }
       setResults(found.slice(0, 100));
     } catch { setSearchError(true); }
     finally { setSearching(false); }
@@ -79,7 +85,8 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
               <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › {current?.label}</p>
               <h2>{current?.label}</h2><p className="wiki-subtitle">{current?.hint}</p>
               {section === "abilities" && <Paths />}
-              {section === "races" ? <ul className="wiki-link-list">{Object.entries(RACE_INFO).map(([id, race]) =>
+              {section === "regions" ? <RegionIndex />
+              : section === "races" ? <ul className="wiki-link-list">{Object.entries(RACE_INFO).map(([id, race]) =>
                 <li key={id}><EntityLink kind="races" id={id}>{race.many}</EntityLink></li>)}</ul>
               : section === "titles" ? <ul className="wiki-link-list">{titles.map(title =>
                 <li key={title.id}><EntityLink kind="titles" id={title.id}>{title.name}</EntityLink></li>)}</ul>
