@@ -25,8 +25,8 @@ export function EntityPage({ route, signedIn, onKnowledge }: {
       <p>{PLACES[master.place].name}</p>
     </section>;
   }
-  return <section className="card narrow wide">
-    <button type="button" className="link" onClick={onKnowledge}>К разделу «Знания»</button>
+  return <section className="card narrow wide wiki-article">
+    <button type="button" className="link" onClick={onKnowledge}>← Энциклопедия</button>
     {kind === "community" ? <CommunityArticle id={id} /> : <>
       <OfficialArticle kind={kind} id={id} />
       <CommunityNotes kind={kind} subject={id} signedIn={signedIn} />

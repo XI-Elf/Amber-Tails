@@ -3,7 +3,7 @@ import "./main-menu.css";
 
 const destinations = [
   ["world", "Мир"],
-  ["knowledge", "Знания"],
+  ["knowledge", "Энциклопедия"],
   ["arena", "Арена"],
   ["collection", "Коллекция"],
 ] as const;
