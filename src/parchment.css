@@ -115,6 +115,7 @@ input{background:#f0e3c7;border:1px solid #9b7b4f;border-radius:3px;color:#30241
 .wiki-infobox dt{font-weight:700}.wiki-infobox dd{margin:0}
 .wiki-toc{display:table;max-width:100%;margin:18px 0;padding:10px 18px;border:1px solid #b5b8b2;background:#f1f3ed;font-size:.93rem}
 .wiki-toc ol{margin:6px 0 0;padding-left:24px}
+.wiki-toc button{padding:0;border:0;background:none;box-shadow:none;color:#27527a;font:inherit;text-align:left;cursor:pointer}.wiki-toc button:hover{text-decoration:underline}
 .wiki-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;padding:0;list-style:none}
 .wiki-index li{padding:8px 0;border-bottom:1px solid #ded8ca}.wiki-index a{display:block;font-weight:700}.wiki-index span{display:block;font-size:.84rem;color:#6c6559}
 .wiki-search{clear:both;margin-top:24px;padding:15px;border:1px solid #c9c5b7;background:#f1f3ed}.wiki-search label{display:block;margin-bottom:7px;font-weight:700}.wiki-search>div{display:flex;gap:8px}.wiki-search input{flex:1;min-width:0;padding:8px;background:#fff;border:1px solid #a4a9a5}.wiki-search button{padding:7px 15px}
