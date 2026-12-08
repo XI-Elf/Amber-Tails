@@ -1,3 +1,5 @@
+import { EntityLink } from "./EntityLink";
+import { RACE_INFO } from "../api/_lib/setting";
 // «Арена»: PvP duels 1×1 (The Tale game/pvp). The battle runs on the server (api/_lib/arena.ts);
 // this page polls /api/arena and lets the Keeper spend energy on Лёд / Кровь / Пламя.
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +8,11 @@ import { PVP_ABILITIES, type ArenaView, type BattleView, type FighterView, type 
 import { ABILITIES } from "../api/_lib/engine";
 import { arenaCall, gameCall, supabase } from "./supabase";
 import { Chapter } from "./ui/Ornament";
+
+function raceLink(name: string) {
+  const race = Object.entries(RACE_INFO).find(([, row]) => row.one.includes(name));
+  return race ? <EntityLink kind="races" id={race[0]}>{name}</EntityLink> : name;
+}
 
 const time = (t: number) => new Date(t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -35,8 +42,8 @@ function FighterCard({ f, mine }: { f: FighterView; mine: boolean }) {
   const abs = Object.entries(f.abilities).filter(([id]) => id !== "HIT").map(([id, l]) => `${ABILITIES[id]?.name ?? id} ${l}`);
   return (
     <div className={`arena-fighter${mine ? " mine" : ""}`}>
-      <h3>{f.name}{mine && <span className="muted small"> · твой герой</span>}</h3>
-      <p className="muted small">{f.raceName}, {f.level}-й уровень · сила снаряжения {f.gear}{f.companion ? ` · спутник: ${f.companion.name}` : ""}</p>
+      <h3>{f.bot ? f.name : <EntityLink kind="hero" id={f.name} />}{mine && <span className="muted small"> · твой герой</span>}</h3>
+      <p className="muted small">{raceLink(f.raceName)}, {f.level}-й уровень · сила снаряжения {f.gear}{f.companion ? ` · спутник: ${f.companion.name}` : ""}</p>
       <Meter label="Здоровье" value={f.hp} max={f.maxHp} kind={mine ? "hp" : "foe"} />
       <Meter label="Энергия" value={f.pvp.energy} max={Math.max(100, f.pvp.energy)} kind="energy" text={`${f.pvp.energy} (+${f.pvp.speed} за ход)`} />
       <Meter label="Эффективность" value={f.pvp.effectiveness} max={Math.max(300, f.pvp.effectiveness)} kind="exp" text={String(Math.round(f.pvp.effectiveness))} />
@@ -156,7 +163,7 @@ export default function Arena() {
               <tbody>
                 {arena.requests.filter((r) => !r.mine).map((r) => (
                   <tr key={r.id}>
-                    <td>{r.name}{r.rated && <span className="muted small"> · в рейтинг</span>}</td><td>{r.race}</td><td>{r.level}</td>
+                    <td><EntityLink kind="hero" id={r.name} />{r.rated && <span className="muted small"> · в рейтинг</span>}</td><td>{raceLink(r.race)}</td><td>{r.level}</td>
                     <td><button onClick={() => act("accept", { id: r.id })} disabled={busy || fighting || !hasHero}>Принять</button></td>
                   </tr>
                 ))}
@@ -169,7 +176,7 @@ export default function Arena() {
               <h3>Идут бои</h3>
               <ul className="arena-list">
                 {arena.battles.map((b) => (
-                  <li key={b.id}>{b.a.name} ({b.a.level}) — {b.b.name} ({b.b.level}), ход {b.turn}: здоровье {pct(b.a.hp / b.a.maxHp)} и {pct(b.b.hp / b.b.maxHp)}</li>
+                  <li key={b.id}>{b.a.bot ? b.a.name : <EntityLink kind="hero" id={b.a.name} />} ({b.a.level}) — {b.b.bot ? b.b.name : <EntityLink kind="hero" id={b.b.name} />} ({b.b.level}), ход {b.turn}: здоровье {pct(b.a.hp / b.a.maxHp)} и {pct(b.b.hp / b.b.maxHp)}</li>
                 ))}
               </ul>
             </>
@@ -183,7 +190,7 @@ export default function Arena() {
               <tbody>
                 {arena.top.map((s, i) => (
                   <tr key={i} className={s.mine ? "mine" : ""}>
-                    <td className="muted">{i + 1}</td><td>{s.name}</td><td>{s.level}</td><td>{s.battles}</td><td>{s.wins}</td>
+                    <td className="muted">{i + 1}</td><td><EntityLink kind="hero" id={s.name} /></td><td>{s.level}</td><td>{s.battles}</td><td>{s.wins}</td>
                     <td className="hl">{s.battles >= arena.minBattles ? pct(s.wins / s.battles) : "—"}</td>
                   </tr>
                 ))}

@@ -1,3 +1,4 @@
+import { entityHref } from "./EntityLink";
 import { memo, type CSSProperties, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { HEX_ROW, hexCenter, hexNeighbors, stepHex } from "../api/_lib/landscape";
 import { cellOwners, currentRoads, getWorld, isKnown, knownRegions, landGrid, MAP_H, MAP_W, PLACES, RIVERS, TERRAIN_NAMES } from "../api/_lib/world";
@@ -440,13 +441,13 @@ function HeroDots({ heroes, ts }: { heroes: HeroMarker[]; ts: number }) {
       {mineLast(heroes).map((h, i) => {
         const c = raceColor(h.race), k = h.mine ? 1.3 : 1;
         return (
-          <g key={`h${i}`} className={h.mine ? "hero-dot mine" : "hero-dot"} opacity={h.dead ? 0.55 : 1} style={{ pointerEvents: "auto" }}>
+          <a key={`h${i}`} href={entityHref("hero", h.name)} aria-label={h.name} className={h.mine ? "hero-dot mine" : "hero-dot"} style={{ pointerEvents: "auto", opacity: h.dead ? 0.55 : 1 }}>
             <title>{`${h.name} (${h.raceName}): ${h.status}${h.dead ? ", без сознания" : ""}`}</title>
             {h.mine && <circle className="hero-halo" cx={h.at[0]} cy={h.at[1]} r={r * 1.9} fill={c} opacity={0.28} />}
             <circle cx={h.at[0]} cy={h.at[1]} r={r * k} fill={c} stroke="#fffaf2" strokeWidth={0.09 * ts} />
             <circle cx={h.at[0]} cy={h.at[1]} r={r * k + 0.045 * ts} fill="none" stroke="#1d1208" strokeWidth={0.035 * ts} />
             {h.mine && <circle cx={h.at[0]} cy={h.at[1]} r={r * 0.36} fill="#fffaf2" />}
-          </g>
+          </a>
         );
       })}
     </g>
