@@ -5,7 +5,8 @@ import { PERSONS, PLACES, professionName } from "../api/_lib/world";
 import { EntityLink, type EntityRoute, type LoreKind } from "./EntityLink";
 import HeroDossier, { type PublicHero } from "./HeroDossier";
 import { LoreEntryBody, loadLore } from "./Lore";
-import { supabase } from "./supabase";
+import type { HeroState } from "../api/_lib/engine";
+import { gameCall, supabase } from "./supabase";
 
 export const titles = [...HERO_ARCHETYPES, ...HERO_CLASSES];
 const noteColumns = "id,kind,subject,title,body,created_at";
@@ -68,19 +69,32 @@ function HeroProfile({ route, signedIn }: { route: EntityRoute; signedIn: boolea
   useEffect(() => {
     let active = true;
     const args = route.kind === "profile" ? { p_id: route.id } : { p_name: route.id };
-    supabase.rpc("public_hero_profiles", args).then(({ data, error }) => {
+    setProfiles(undefined);
+    setFailed(false);
+    supabase.rpc("public_hero_profiles", args).then(async ({ data, error }) => {
       if (!active) return;
-      if (error) setFailed(true);
-      else setProfiles(data ?? []);
+      if (!error) { setProfiles(data ?? []); return; }
+      if (error.code !== "PGRST202" || !signedIn || route.kind !== "hero") { setFailed(true); return; }
+      try {
+        const { hero }: { hero: HeroState | null } = await gameCall("state");
+        if (!active) return;
+        setProfiles(hero?.name === route.id ? [{
+          id: null, name: hero.name, level: hero.level, race: hero.race, gender: hero.gender,
+          archetype: hero.archetype ?? null, hero_class: hero.heroClass ?? null, hp: hero.hp, max_hp: hero.maxHp,
+          kills: hero.stats.kills, quests: hero.stats.quests, is_mine: false, shared: false,
+        }] : []);
+      } catch {
+        if (active) setFailed(true);
+      }
     });
     return () => { active = false; };
   }, [route, signedIn]);
   if (failed) return <section className="card"><p role="alert">Не удалось открыть страницу героя.</p></section>;
   if (!profiles) return <section className="card"><p role="status">Ищем героя…</p></section>;
   if (!profiles.length) return <section className="card"><p>Карточка недоступна. Если это ваш герой, войдите в игру.</p></section>;
-  return <section className="card narrow wide">
+  return <section className="dossier-list" aria-label="Карточки героев">
     {profiles.length > 1 && <p>В Уступе несколько героев с этим именем.</p>}
-    {profiles.map(hero => <HeroDossier key={hero.id} hero={hero} permalink={route.kind === "profile"} />)}
+    {profiles.map(hero => <HeroDossier key={hero.id ?? hero.name} hero={hero} permalink={route.kind === "profile"} />)}
   </section>;
 }
 

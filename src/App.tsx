@@ -10,6 +10,7 @@ import {
 } from "../api/_lib/engine";
 import Knowledge from "./Knowledge";
 import MainMenu from "./MainMenu";
+import { HeroMiniature } from "./HeroDossier";
 import { EntityPage } from "./Encyclopedia";
 import { EntityLink, readEntityRoute } from "./EntityLink";
 import Collection from "./Collection";
@@ -211,7 +212,7 @@ function Game() {
       <AwayPanel h={h} />
       <section className="card hero">
         <div className="hero-head">
-          <div className="avatar" aria-hidden>{h.name.slice(0, 1).toUpperCase()}</div>
+          <HeroMiniature name={h.name} race={h.race} gender={h.gender} heroClass={h.heroClass} level={h.level} />
           <h2><EntityLink kind="hero" id={h.name} /></h2>
           <div className="hero-tags">
             <span className="tag amber">{h.level}-й уровень</span>
