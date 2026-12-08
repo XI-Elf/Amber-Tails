@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { LORE_LABELS, type LoreKind } from "./EntityLink";
 
-export const ENCYCLOPEDIA_SECTIONS = ["mobs", "artifacts", "companions", "abilities", "cards", "races", "titles", "community"] as const;
+export const ENCYCLOPEDIA_SECTIONS = ["regions", "mobs", "artifacts", "companions", "abilities", "cards", "races", "titles", "community"] as const;
+const sectionLabel = (kind: LoreKind | "regions") => kind === "regions" ? "Края и земли" : LORE_LABELS[kind];
 
-export default function EncyclopediaLayout({ children, section }: { children: ReactNode; section?: LoreKind }) {
+export default function EncyclopediaLayout({ children, section }: { children: ReactNode; section?: LoreKind | "regions" }) {
   return <div className="knowledge-page">
     <section className="card knowledge-shell">
       <header className="wiki-masthead"><a href="#/tab/knowledge">Энциклопедия Amber Tails</a><span>Статьи о Янтарном Уступе</span></header>
@@ -13,7 +14,7 @@ export default function EncyclopediaLayout({ children, section }: { children: Re
           <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>
           <span className="wiki-sidebar-heading">Разделы</span>
           {ENCYCLOPEDIA_SECTIONS.map(kind => <a key={kind} href={`#/tab/knowledge/${kind}`}
-            aria-current={section === kind ? "page" : undefined}>{LORE_LABELS[kind]}</a>)}
+            aria-current={section === kind ? "page" : undefined}>{sectionLabel(kind)}</a>)}
         </nav>
         <article className="wiki-content">{children}</article>
       </div>

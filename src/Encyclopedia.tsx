@@ -4,6 +4,7 @@ import { HERO_ARCHETYPES, HERO_CLASSES } from "../api/_lib/classes";
 import { PERSONS, PLACES, professionName } from "../api/_lib/world";
 import { EntityLink, LORE_LABELS, type EntityRoute, type LoreKind } from "./EntityLink";
 import EncyclopediaLayout from "./EncyclopediaLayout";
+import { RegionArticle } from "./RegionEncyclopedia";
 import HeroDossier, { type PublicHero } from "./HeroDossier";
 import { LoreEntryBody, loadLore } from "./Lore";
 import { supabase } from "./supabase";
@@ -18,6 +19,10 @@ export function EntityPage({ route, signedIn }: {
 }) {
   const { kind, id } = route;
   if (kind === "hero" || kind === "profile") return <HeroProfile route={route} signedIn={signedIn} />;
+  if (kind === "regions") return <EncyclopediaLayout section="regions">
+    <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › <a href="#/tab/knowledge/regions">Края и земли</a></p>
+    <RegionArticle name={id} />
+  </EncyclopediaLayout>;
   if (kind === "master") {
     const master = /^\d+$/.test(id) ? PERSONS[Number(id)] : undefined;
     return <EncyclopediaLayout><p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › Жители</p>
