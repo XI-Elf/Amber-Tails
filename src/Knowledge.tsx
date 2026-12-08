@@ -5,6 +5,7 @@ import { RACE_INFO } from "../api/_lib/setting";
 import Lore, { loadLore } from "./Lore";
 import { ABILITIES } from "../api/_lib/tale";
 import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
+import EncyclopediaLayout from "./EncyclopediaLayout";
 
 type Kind = Exclude<LoreKind, "collection">;
 const SECTIONS: { id: Kind; label: string; hint: string }[] = [
@@ -50,18 +51,7 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <div className="knowledge-page">
-      <section className="card knowledge-shell">
-        <header className="wiki-masthead"><a href="#/tab/knowledge">Энциклопедия Amber Tails</a><span>Статьи о Янтарном Уступе</span></header>
-        <div className="wiki-layout">
-          <nav className="wiki-sidebar" aria-label="Разделы энциклопедии">
-            <strong>Навигация</strong>
-            <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>
-            <span className="wiki-sidebar-heading">Разделы</span>
-            {SECTIONS.map(item => <a key={item.id} href={`#/tab/knowledge/${item.id}`}
-              aria-current={section === item.id ? "page" : undefined}>{item.label}</a>)}
-          </nav>
-          <article className="wiki-content">
+    <EncyclopediaLayout section={section}>
             {!section ? <>
               <h2>Amber Tails</h2>
               <p className="wiki-subtitle">Из Энциклопедии Amber Tails</p>
@@ -96,10 +86,7 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
               : section === "community" ? <CommunityNotes kind="community" subject="" signedIn={signedIn} />
               : <Lore key={section} kind={section} />}
             </>}
-          </article>
-        </div>
-      </section>
-    </div>
+    </EncyclopediaLayout>
   );
 }
 

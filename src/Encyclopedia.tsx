@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { HERO_ARCHETYPES, HERO_CLASSES } from "../api/_lib/classes";
 import { PERSONS, PLACES, professionName } from "../api/_lib/world";
-import { EntityLink, type EntityRoute, type LoreKind } from "./EntityLink";
+import { EntityLink, LORE_LABELS, type EntityRoute, type LoreKind } from "./EntityLink";
+import EncyclopediaLayout from "./EncyclopediaLayout";
 import HeroDossier, { type PublicHero } from "./HeroDossier";
 import { LoreEntryBody, loadLore } from "./Lore";
 import { supabase } from "./supabase";
@@ -12,26 +13,30 @@ const noteColumns = "id,kind,subject,title,body,created_at";
 type Note = { id: string; kind: string; subject: string; title: string; body: string; created_at: string };
 
 
-export function EntityPage({ route, signedIn, onKnowledge }: {
-  route: EntityRoute; signedIn: boolean; onKnowledge: () => void;
+export function EntityPage({ route, signedIn }: {
+  route: EntityRoute; signedIn: boolean;
 }) {
   const { kind, id } = route;
   if (kind === "hero" || kind === "profile") return <HeroProfile route={route} signedIn={signedIn} />;
   if (kind === "master") {
     const master = /^\d+$/.test(id) ? PERSONS[Number(id)] : undefined;
-    if (!master) return <section className="card"><p>Мастер не найден.</p></section>;
-    return <section className="card"><h2>{master.name[0]}</h2>
-      <p>{professionName(master)} · <EntityLink kind="races" id={master.race}>{raceTitle(master.race, master.gender)}</EntityLink></p>
-      <p>{PLACES[master.place].name}</p>
-    </section>;
+    return <EncyclopediaLayout><p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › Жители</p>
+      {master ? <><h2>{master.name[0]}</h2><p className="wiki-subtitle">Мастер Янтарного Уступа</p>
+        <aside className="wiki-infobox"><strong>{master.name[0]}</strong><dl>
+          <dt>Занятие</dt><dd>{professionName(master)}</dd>
+          <dt>Народ</dt><dd><EntityLink kind="races" id={master.race}>{raceTitle(master.race, master.gender)}</EntityLink></dd>
+          <dt>Город</dt><dd>{PLACES[master.place].name}</dd>
+        </dl></aside><h3>Сведения</h3><p>Мастер из {PLACES[master.place].name}. Канцелярия учла профессию, но подробности пока не приложила.</p></>
+        : <p>Мастер не найден.</p>}
+    </EncyclopediaLayout>;
   }
-  return <section className="card narrow wide wiki-article">
-    <button type="button" className="link" onClick={onKnowledge}>← Энциклопедия</button>
+  return <EncyclopediaLayout section={kind}>
+    <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › <a href={`#/tab/knowledge/${kind}`}>{LORE_LABELS[kind]}</a></p>
     {kind === "community" ? <CommunityArticle id={id} /> : <>
       <OfficialArticle kind={kind} id={id} />
       <CommunityNotes kind={kind} subject={id} signedIn={signedIn} />
     </>}
-  </section>;
+  </EncyclopediaLayout>;
 }
 
 function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
@@ -48,21 +53,34 @@ function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
 
   if (kind === "races") {
     const race = Object.prototype.hasOwnProperty.call(RACE_INFO, id) ? RACE_INFO[id] : undefined;
-    return race ? <><h2>{race.many}</h2><p>{race.desc}</p>
-      <div className="race-plates">
+    return race ? <><h2>{race.many}</h2><p className="wiki-subtitle">Народ Янтарного Уступа</p>
+      <aside className="wiki-infobox wiki-infobox--race"><strong>{race.many}</strong>
+        <img src={`/art/profile/${id.toLowerCase()}-m.webp`} alt={`${race.one[0]} — иллюстрация`} loading="lazy" />
+        <dl><dt>Варианты</dt><dd>{race.one.join(" · ")}</dd><dt>Поселения</dt><dd>{race.home}</dd></dl></aside>
+      <p>{race.desc}</p><h3>Внешность</h3><p>{race.look}</p>
+      <h3>Культура и образ жизни</h3><p>{race.culture}</p>
+      <h3>Где живут</h3><p>{race.home}</p>
+      <h3>Особенность</h3><p>{race.quirk}</p>
+      <h3>Иллюстрации</h3><div className="race-plates">
         <figure><img src={`/art/profile/${id.toLowerCase()}-m.webp`} alt={`${race.one[0]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[0]}</figcaption></figure>
         <figure><img src={`/art/profile/${id.toLowerCase()}-f.webp`} alt={`${race.one[1]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[1]}</figcaption></figure>
-      </div>
-      <dl><dt>Внешность</dt><dd>{race.look}</dd><dt>Культура</dt><dd>{race.culture}</dd>
-        <dt>Где живут</dt><dd>{race.home}</dd><dt>Особенность</dt><dd>{race.quirk}</dd></dl></> : <p>Народ не найден.</p>;
+      </div></> : <p>Народ не найден.</p>;
   }
   if (kind === "titles") {
     const title = titles.find(row => row.id === id);
-    return title ? <><h2>{title.name}</h2><p>{title.desc}</p></> : <p>Титул не найден.</p>;
+    return title ? <><h2>{title.name}</h2><p className="wiki-subtitle">Титул или путь героя</p>
+      <aside className="wiki-infobox"><strong>{title.name}</strong><dl><dt>Раздел</dt><dd>Титулы и классы</dd></dl></aside>
+      <h3>Описание</h3><p>{title.desc}</p></> : <p>Титул не найден.</p>;
   }
   if (failed) return <p role="alert">Не удалось загрузить раздел.</p>;
   if (entry === undefined) return <p role="status">Загружаем статью…</p>;
-  return entry ? <><h2>{entry.name}</h2><LoreEntryBody kind={kind} entry={entry} /></>
+  return entry ? <><h2>{entry.name}</h2><p className="wiki-subtitle">{LORE_LABELS[kind]} · Янтарный Уступ</p>
+    <aside className="wiki-infobox"><strong>{entry.name}</strong><dl>
+      <dt>Раздел</dt><dd>{LORE_LABELS[kind]}</dd>
+      {entry.type && <><dt>Тип</dt><dd>{entry.type}</dd></>}
+      {Number(entry.level) > 0 && <><dt>Уровень</dt><dd>{entry.level}</dd></>}
+      {entry.rarity && <><dt>Редкость</dt><dd>{entry.rarity}</dd></>}
+    </dl></aside><h3>Сведения</h3><LoreEntryBody kind={kind} entry={entry} /></>
     : <><h2>{id}</h2><p>Официального описания пока нет.</p></>;
 }
 
@@ -72,7 +90,7 @@ function HeroProfile({ route, signedIn }: { route: EntityRoute; signedIn: boolea
   useEffect(() => {
     let active = true;
     const args = route.kind === "profile" ? { p_id: route.id } : { p_name: route.id };
-    supabase.rpc("public_hero_profiles", args).then(({ data, error }) => {
+    supabase.rpc("public_hero_dossier", args).then(({ data, error }) => {
       if (!active) return;
       if (error) setFailed(true);
       else setProfiles(data ?? []);
@@ -82,7 +100,7 @@ function HeroProfile({ route, signedIn }: { route: EntityRoute; signedIn: boolea
   if (failed) return <section className="card"><p role="alert">Не удалось открыть страницу героя.</p></section>;
   if (!profiles) return <section className="card"><p role="status">Ищем героя…</p></section>;
   if (!profiles.length) return <section className="card"><p>Карточка недоступна. Если это ваш герой, войдите в игру.</p></section>;
-  return <section className="card narrow wide">
+  return <section className="card narrow wide hero-profile-page">
     {profiles.length > 1 && <p>В Уступе несколько героев с этим именем.</p>}
     {profiles.map(hero => <HeroDossier key={hero.id} hero={hero} permalink={route.kind === "profile"} />)}
   </section>;
@@ -99,7 +117,8 @@ function CommunityArticle({ id }: { id: string }) {
   }, [id]);
   if (failed) return <p role="alert">Не удалось загрузить запись.</p>;
   if (note === undefined) return <p role="status">Загружаем запись…</p>;
-  return note ? <><h2>{note.title}</h2><p className="lore-text">{note.body}</p></> : <p>Запись не найдена.</p>;
+  return note ? <><h2>{note.title}</h2><p className="wiki-subtitle">Статья игрока · {new Date(note.created_at).toLocaleDateString("ru-RU")}</p>
+    <h3>Текст статьи</h3><p className="lore-text">{note.body}</p></> : <p>Запись не найдена.</p>;
 }
 
 export function CommunityNotes({ kind, subject, signedIn }: { kind: LoreKind; subject: string; signedIn: boolean }) {
