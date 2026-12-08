@@ -88,7 +88,7 @@ export default function Newspaper({ day: requested }: { day?: string }) {
         : !day ? <p>Газета начнёт выходить по средам после первой недели событий. Пустых номеров до появления игры в архиве нет.</p>
         : <><div className="newspaper-feature">
           <figure><img className={editorial?.monochrome ? "monochrome" : ""} src={editorial?.image_path
-            ? supabase.storage.from("newspaper-art").getPublicUrl(editorial.image_path).data.publicUrl
+            ? editorial.image_path.startsWith("/") ? editorial.image_path : supabase.storage.from("newspaper-art").getPublicUrl(editorial.image_path).data.publicUrl
             : lead?.source === "hero" ? "/art/menu/hero.webp" : "/art/menu/world.webp"}
             alt={editorial?.image_caption || (lead?.source === "hero" ? "Иллюстрация героя" : "Иллюстрация Янтарного Уступа")} />
             <figcaption>{editorial?.image_caption || "Из иллюстрированного архива редакции"}</figcaption></figure>
