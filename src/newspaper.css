@@ -1,0 +1,12 @@
+.newspaper { max-width: 1120px; margin-inline: auto; }
+.newspaper-head { text-align: center; border-block: 3px double var(--frame); padding: 15px 8px; }
+.newspaper-head p { margin: 0; letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; }
+.newspaper-head h2 { margin: 4px 0; font-size: clamp(2rem,5vw,3.7rem); }
+.newspaper-grid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 24px; }
+.newspaper-grid aside { border-left: 1px solid var(--frame); padding-left: 20px; }
+.newspaper-grid ol { list-style: none; padding: 0; }
+.newspaper-grid ol li { border-top: 1px solid var(--frame); padding: 12px 0; }
+.newspaper-grid ol p { margin: 4px 0; line-height: 1.55; }
+.newspaper-source { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.newspaper-grid aside ul { padding-left: 18px; }
+@media(max-width:700px) { .newspaper-grid { grid-template-columns: 1fr; }.newspaper-grid aside { border-left: 0; border-top: 1px solid var(--frame); padding: 0; } }
