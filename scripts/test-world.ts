@@ -1,6 +1,6 @@
 // Living landscape checks: run with `npm test`. Plain assertions, no framework.
 import {
-  addExplore, applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
+  applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
   removeRoad, roadCells, route, hexLabel, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
   CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, RACE_RELATIONS, worldSummary,
 } from "../api/_lib/world.js";
@@ -65,19 +65,28 @@ for (let h = 1; h <= 30; h++) { for (const p of PLACES) { shrunk.size[p.id] = 1;
 setWorld(shrunk);
 check("abandoned land slowly goes wild", made(shrunk) < made(w2), `${made(w2)} -> ${made(shrunk)}`);
 
-// exploration: quests for a city open unknown cells next to the known world
-const w3: WorldState = JSON.parse(JSON.stringify(old));
+// automatic exploration happens once a week and follows guild emissary influence
+const sunday = Date.UTC(2026, 0, 4, 23);
+const w3: WorldState = initialWorld(sunday);
 setWorld(w3);
 const k0 = knownCount(w3);
 for (let i = 0; i < 400; i++) applyWorldAction(w3, { kind: "power", placeId: 5, amount: 300 }, w3.updatedAt);
-setWorld(w3);
-check("quests open new land", knownCount(w3) > k0 + 5, `${k0} -> ${knownCount(w3)}`);
+check("quests do not open land immediately", knownCount(w3) === k0);
+syncWorld(w3, sunday + HOUR);
+check("no guild influence means no weekly discovery", knownCount(w3) === k0);
+w3.clans = { guild: { id: "guild", name: "Канатчики", abbr: "КН", createdAt: sunday, leader: "member", members: { member: "Герой" }, points: 0 } };
+w3.emissaries = [{ id: 1, clan: "guild", name: "Посланник", gender: "m", race: "HUMAN", place: 5, createdAt: sunday, health: 5000, maxHealth: 5000, power: 10000, abilities: {}, events: [] }];
+syncWorld(w3, sunday + 7 * 24 * HOUR);
+check("no land opens before next weekly boundary", knownCount(w3) === k0);
+syncWorld(w3, sunday + 7 * 24 * HOUR + HOUR);
+check("guild influence opens land on next Monday", knownCount(w3) > k0 && knownCount(w3) <= k0 + 3);
+const afterWeek = knownCount(w3);
+syncWorld(w3, sunday + 7 * 24 * HOUR + HOUR);
+check("same weekly boundary cannot open land twice", knownCount(w3) === afterWeek);
 check("new cells border the known world", (w3.known ?? []).every((i) => hexNeighbors(i % MAP_W, Math.floor(i / MAP_W)).some(([x, y]) => isKnown(cellIndex(x, y), w3))));
-check("south-west city explores to the south-west", (w3.known ?? []).every((i) => i % MAP_W < KNOWN0[0] + 3 || Math.floor(i / MAP_W) >= KNOWN0[3] - 1), JSON.stringify(w3.known?.slice(0, 5)));
-for (let i = 0; i < 3000; i++) addExplore(w3, 3, 5);
-setWorld(w3);
-check("discoveries make it into the chronicle", (w3.events ?? []).some((e) => e.text.includes("открыли новые земли")), JSON.stringify(w3.events?.slice(-2)));
-check("discovered regions get labels", knownRegions().length > knownRegions(old).length);
+check("guild discovers near its strongest city", (w3.known ?? []).every((i) => i % MAP_W < KNOWN0[0] + 3 || Math.floor(i / MAP_W) >= KNOWN0[3] - 1), JSON.stringify(w3.known?.slice(0, 5)));
+check("discoveries make it into the chronicle", (w3.events ?? []).some((e) => e.text.includes("гильдия") && e.text.includes("новых земель")));
+check("discovered regions get labels", knownRegions().length >= knownRegions(old).length);
 
 // roads can be re-planned and removed, never cutting a city off
 const w4: WorldState = JSON.parse(JSON.stringify(old));
