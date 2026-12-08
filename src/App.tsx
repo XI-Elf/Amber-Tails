@@ -25,12 +25,12 @@ import { CardFan, GameCard } from "./ui/GameCard";
 
 type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
-  ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Знания"], ["collection", "Коллекция"],
+  ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
   ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 function currentTab(): Tab | "menu" {
-  const name = location.hash.slice(6);
+  const name = location.hash.slice(6).split("/")[0];
   return location.hash.startsWith("#/tab/") ? TABS.find(([id]) => id === name)?.[0] ?? "menu" : "menu";
 }
 

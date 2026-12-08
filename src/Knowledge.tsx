@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { EntityLink, type LoreKind } from "./EntityLink";
 import { CommunityNotes, titles } from "./Encyclopedia";
 import { RACE_INFO } from "../api/_lib/setting";
-import Lore from "./Lore";
-import { Chapter, Icon } from "./ui/Ornament";
+import Lore, { loadLore } from "./Lore";
 import { ABILITIES } from "../api/_lib/tale";
 import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
 
@@ -20,31 +19,83 @@ const SECTIONS: { id: Kind; label: string; hint: string }[] = [
 ];
 
 export default function Knowledge({ signedIn }: { signedIn: boolean }) {
-  const [section, setSection] = useState<Kind>("mobs");
-  const current = SECTIONS.find((x) => x.id === section)!;
+  const path = location.hash.split("/")[3];
+  const section = SECTIONS.find(item => item.id === path)?.id;
+  const current = SECTIONS.find(item => item.id === section);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<{ kind: Kind; id: string; label: string }[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+
+  async function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const needle = query.trim().toLocaleLowerCase("ru");
+    if (!needle) { setResults(null); return; }
+    setSearching(true);
+    setSearchError(false);
+    try {
+      const kinds = ["mobs", "artifacts", "companions", "abilities", "cards"] as const;
+      const lists = await Promise.all(kinds.map(kind => loadLore(kind)));
+      const found = lists.flatMap((list, index) => list.filter(row => row.name.toLocaleLowerCase("ru").includes(needle))
+        .map(row => ({ kind: kinds[index] as Kind, id: row.name, label: row.name })));
+      for (const [id, race] of Object.entries(RACE_INFO)) {
+        if (race.many.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "races", id, label: race.many });
+      }
+      for (const title of titles) {
+        if (title.name.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "titles", id: title.id, label: title.name });
+      }
+      setResults(found.slice(0, 100));
+    } catch { setSearchError(true); }
+    finally { setSearching(false); }
+  }
+
   return (
     <div className="knowledge-page">
       <section className="card knowledge-shell">
-        <Chapter num={3} kicker="Справочник Янтарного Уступа" title="Знания"
-          lead="Существа, вещи, попутчики и силы, встречающиеся в странствиях." />
-        <nav className="knowledge-tabs" aria-label="Разделы знаний">
-          {SECTIONS.map((item) => (
-            <button key={item.id} type="button" className={section === item.id ? "on" : ""}
-              aria-current={section === item.id ? "page" : undefined}
-              onClick={() => setSection(item.id)}>
-              <Icon name={item.id} size={19} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-        <p className="knowledge-hint">{current.hint}</p>
-        {section === "abilities" && <Paths />}
-        {section === "races" ? <ul>{Object.entries(RACE_INFO).map(([id, race]) =>
-          <li key={id}><EntityLink kind="races" id={id}>{race.many}</EntityLink></li>)}</ul>
-        : section === "titles" ? <ul>{titles.map(title =>
-          <li key={title.id}><EntityLink kind="titles" id={title.id}>{title.name}</EntityLink></li>)}</ul>
-        : section === "community" ? <CommunityNotes kind="community" subject="" signedIn={signedIn} />
-        : <Lore key={section} kind={section} />}
+        <header className="wiki-masthead"><a href="#/tab/knowledge">Энциклопедия Amber Tails</a><span>Статьи о Янтарном Уступе</span></header>
+        <div className="wiki-layout">
+          <nav className="wiki-sidebar" aria-label="Разделы энциклопедии">
+            <strong>Навигация</strong>
+            <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>
+            <span className="wiki-sidebar-heading">Разделы</span>
+            {SECTIONS.map(item => <a key={item.id} href={`#/tab/knowledge/${item.id}`}
+              aria-current={section === item.id ? "page" : undefined}>{item.label}</a>)}
+          </nav>
+          <article className="wiki-content">
+            {!section ? <>
+              <h2>Amber Tails</h2>
+              <p className="wiki-subtitle">Из Энциклопедии Amber Tails</p>
+              <aside className="wiki-infobox"><strong>Amber Tails</strong><dl>
+                <dt>Мир</dt><dd>Янтарный Уступ</dd>
+                <dt>Жанр</dt><dd>Приключение героя</dd>
+                <dt>Народы</dt><dd>Шесть игровых рас</dd>
+                <dt>Путь</dt><dd>Герой живёт сам</dd>
+              </dl></aside>
+              <p><b>Amber Tails</b> («Амберские Хвосцы») — игра о герое, который путешествует по <a href="#/tab/world">Янтарному Уступу</a>, встречает существ, собирает вещи и принимает решения даже тогда, когда Хранитель отвлёкся. На востоке Уступ заканчивается <a href="#/tab/world">Великим Срывом</a>; за ним идут воздушные пути и летучие города.</p>
+              <p>Корабли здесь выращивают из хряща, жести и смолы, а громовые котлы иногда кусают механиков. Почётное общество вольных воздухоплавателей занимается официальной благотворительностью, которую остальные почему-то называют пиратством.</p>
+              <div className="wiki-toc"><strong>Содержание</strong><ol><li><a href="#wiki-world">Мир и герой</a></li><li><a href="#wiki-index">Разделы энциклопедии</a></li><li><a href="#wiki-contribute">Дополнения игроков</a></li></ol></div>
+              <h3 id="wiki-world">Мир и герой</h3>
+              <p>Герой выбирает <a href="#/tab/knowledge/races">народ</a> и путь развития, встречает <a href="#/tab/knowledge/mobs">существ</a>, находит <a href="#/tab/knowledge/artifacts">артефакты</a> и участвует в жизни городов. Его имя ведёт на личную страницу, если владелец сделал её доступной.</p>
+              <h3 id="wiki-index">Разделы энциклопедии</h3>
+              <ul className="wiki-index">{SECTIONS.map(item => <li key={item.id}><a href={`#/tab/knowledge/${item.id}`}>{item.label}</a><span>{item.hint}</span></li>)}</ul>
+              <h3 id="wiki-contribute">Дополнения игроков</h3>
+              <p>Игроки могут дополнять статьи и создавать собственные <a href="#/tab/knowledge/community">записи</a>. Для публикации нужно войти в игру; дополнения видны читателям рядом с официальным текстом.</p>
+              <form className="wiki-search" onSubmit={search} role="search"><label htmlFor="wiki-query">Поиск по энциклопедии</label><div><input id="wiki-query" value={query} onChange={event => setQuery(event.target.value)} placeholder="Название статьи" /><button type="submit" disabled={searching}>{searching ? "Ищем…" : "Найти"}</button></div></form>
+              {searchError && <p role="alert">Поиск сейчас недоступен.</p>}
+              {results && <section className="wiki-results" aria-live="polite"><h3>Результаты поиска</h3>{results.length ? <ul>{results.map(result => <li key={`${result.kind}:${result.id}`}><EntityLink kind={result.kind} id={result.id}>{result.label}</EntityLink><small>{SECTIONS.find(item => item.id === result.kind)?.label}</small></li>)}</ul> : <p>Статей с таким названием нет.</p>}</section>}
+            </> : <>
+              <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › {current?.label}</p>
+              <h2>{current?.label}</h2><p className="wiki-subtitle">{current?.hint}</p>
+              {section === "abilities" && <Paths />}
+              {section === "races" ? <ul className="wiki-link-list">{Object.entries(RACE_INFO).map(([id, race]) =>
+                <li key={id}><EntityLink kind="races" id={id}>{race.many}</EntityLink></li>)}</ul>
+              : section === "titles" ? <ul className="wiki-link-list">{titles.map(title =>
+                <li key={title.id}><EntityLink kind="titles" id={title.id}>{title.name}</EntityLink></li>)}</ul>
+              : section === "community" ? <CommunityNotes kind="community" subject="" signedIn={signedIn} />
+              : <Lore key={section} kind={section} />}
+            </>}
+          </article>
+        </div>
       </section>
     </div>
   );
