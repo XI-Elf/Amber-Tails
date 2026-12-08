@@ -14,7 +14,7 @@
 .newspaper-kicker,.newspaper-source,.newspaper-byline{margin:0;text-transform:uppercase;font:700 .72rem/1.3 Arial,sans-serif;letter-spacing:.15em;color:#a74b38}
 .newspaper-headline{margin:9px 0 15px;padding-bottom:12px;border-bottom:5px double #292723;color:#20201d;font:900 clamp(3rem,8vw,6.5rem)/.88 Impact,'Arial Narrow',sans-serif;letter-spacing:.005em;overflow-wrap:anywhere}
 .newspaper-feature{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:17px;align-items:start}
-.newspaper-feature figure{margin:0}.newspaper-feature img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;filter:grayscale(1) sepia(.16) contrast(1.13)}
+.newspaper-feature figure{margin:0}.newspaper-feature img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.newspaper-feature img.monochrome{filter:grayscale(1) contrast(1.13)}
 .newspaper-feature figcaption{margin-top:5px;color:#6c6359;font:italic .7rem Georgia,serif}
 .newspaper-lead{margin:9px 0 0;font:1.15rem/1.45 Georgia,serif;overflow-wrap:anywhere}.newspaper-lead::first-letter{font-size:1.6em;font-weight:bold}
 .newspaper a{color:#7d342b;text-decoration:underline;text-underline-offset:2px}
@@ -22,5 +22,6 @@
 .newspaper-columns{columns:2;column-gap:20px}.newspaper-columns article{break-inside:avoid;padding:13px 0 8px;border-bottom:1px solid #9b8b77}.newspaper-columns p{margin:5px 0;font:1rem/1.48 Georgia,serif;overflow-wrap:anywhere}
 .newspaper-archive{border-left:2px solid #292723;padding-left:18px}.newspaper-archive h3{margin:0;padding-bottom:6px;border-bottom:5px double #292723;text-transform:uppercase;font:900 1.7rem Impact,'Arial Narrow',sans-serif;letter-spacing:.04em}
 .newspaper-archive>p{font:italic .85rem/1.4 Georgia,serif}.newspaper-archive ul{max-height:560px;overflow:auto;margin:14px 0;padding:0;list-style:none}.newspaper-archive li{display:flex;justify-content:space-between;gap:7px;padding:8px 3px;border-top:1px solid #bbb0a0;font:700 .82rem Georgia,serif}.newspaper-archive li.selected{background:#e5d2bd}.newspaper-archive small{color:#686057;font-weight:normal;white-space:nowrap}.newspaper-note{border-top:2px solid #292723;padding-top:12px;color:#61584d}
+.newspaper-desk{border-block:3px double #9b8b77;margin:24px 0;padding:18px 0}.newspaper-desk select{margin-left:10px}.newspaper-desk details{margin:14px 0}.newspaper-desk textarea{width:100%;max-width:100%;box-sizing:border-box}.newspaper-desk .form{margin:18px 0}.newspaper-desk .form input[type=checkbox]{width:auto;margin-right:8px}
 @media(max-width:800px){.newspaper-layout{grid-template-columns:1fr}.newspaper-archive{border-left:0;border-top:3px double #292723;padding:14px 0 0}.newspaper-archive ul{max-height:260px}.newspaper-masthead h2{font-size:clamp(2.3rem,8vw,5rem)}}
 @media(max-width:560px){.newspaper-seal{display:none}.newspaper-topline span:nth-child(2),.newspaper-ribbon span:last-child{display:none}.newspaper-banner{font-size:.62rem}.newspaper-feature{grid-template-columns:1fr}.newspaper-headline{font-size:clamp(3rem,16vw,5rem)}.newspaper-columns{columns:1}}
