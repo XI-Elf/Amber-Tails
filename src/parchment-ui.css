@@ -63,6 +63,10 @@ main { min-width: 0; }
 .lore-row { min-height: 62px; padding: 11px 13px; }
 .lore-row b { color: var(--ink); }
 .lore-row:hover { background: color-mix(in srgb, var(--amber) 10%, transparent); }
+.lore-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lore-row > a { min-width: 0; color: var(--ink); }
+.lore-row .muted { grid-column: 1 / 3; }
+.lore-preview { grid-column: 3; grid-row: 1 / 3; align-self: center; padding: 5px 8px; font-size: .8rem; }
 .lore-lvl { background: var(--teal); border: 1px solid var(--frame); }
 .statcard { background: color-mix(in srgb, var(--surface-2) 40%, var(--surface)); }
 .statcard-badges .badge { filter: drop-shadow(0 2px 2px rgba(0,0,0,.12)); }
@@ -72,6 +76,13 @@ main { min-width: 0; }
   background-image: var(--paper-grain), radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--amber) 13%, transparent), transparent 58%);
 }
 .hero-head { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.hero-head .avatar { overflow: hidden; padding: 0; }
+.hero-head .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.race-thumb { display: block; width: 100%; height: 105px; object-fit: cover; object-position: center 16%; border: 1px solid currentColor; }
+.race-plates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 20px; }
+.race-plates figure { margin: 0; text-align: center; }
+.race-plates img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.race-plates figcaption { margin-top: 4px; font: 700 .85rem var(--f-label); }
 .hero-head h2 { font-size: clamp(1.8rem, 3vw, 2.35rem); }
 .avatar {
   border: 1px solid var(--frame);
