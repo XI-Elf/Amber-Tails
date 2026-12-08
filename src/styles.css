@@ -433,6 +433,11 @@ main { min-width:0; }
   .impacts .kind-inline { display: block; }
 }
 .table-scroll { overflow-x: auto; }
+.influence-summary { cursor: pointer; font: 700 1.2rem var(--f-label); padding: 7px 0 12px; }
+.influence-summary .small { margin-left: 10px; font-weight: 400; }
+.influence-scroll { max-height: calc(20 * 36px + 42px); overflow: auto; overscroll-behavior: contain; }
+.influence-scroll .impacts tbody tr { height: 36px; }
+.influence-scroll .impacts thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
 .impacts { border-collapse: collapse; width: 100%; }
 .impacts th { text-align: left; font-weight: 600; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
 .impacts td { padding: 3px 8px 3px 0; border-bottom: 1px dotted var(--line); vertical-align: top; }

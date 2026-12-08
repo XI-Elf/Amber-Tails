@@ -25,7 +25,7 @@ import { CardFan, GameCard } from "./ui/GameCard";
 
 type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
 const TABS: [Tab, string][] = [
-  ["hero", "Герой"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
+  ["hero", "К игре"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
   ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
@@ -96,7 +96,7 @@ export default function App() {
           </div>
         )}
         {tab === "knowledge" && <Knowledge signedIn={Boolean(session)} />}
-        {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} onKnowledge={() => setTab("knowledge")} />}
+        {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
         {tab === "arena" && <Arena />}

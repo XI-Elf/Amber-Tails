@@ -1,0 +1,22 @@
+import type { ReactNode } from "react";
+import { LORE_LABELS, type LoreKind } from "./EntityLink";
+
+export const ENCYCLOPEDIA_SECTIONS = ["mobs", "artifacts", "companions", "abilities", "cards", "races", "titles", "community"] as const;
+
+export default function EncyclopediaLayout({ children, section }: { children: ReactNode; section?: LoreKind }) {
+  return <div className="knowledge-page">
+    <section className="card knowledge-shell">
+      <header className="wiki-masthead"><a href="#/tab/knowledge">Энциклопедия Amber Tails</a><span>Статьи о Янтарном Уступе</span></header>
+      <div className="wiki-layout">
+        <nav className="wiki-sidebar" aria-label="Разделы энциклопедии">
+          <strong>Навигация</strong>
+          <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>
+          <span className="wiki-sidebar-heading">Разделы</span>
+          {ENCYCLOPEDIA_SECTIONS.map(kind => <a key={kind} href={`#/tab/knowledge/${kind}`}
+            aria-current={section === kind ? "page" : undefined}>{LORE_LABELS[kind]}</a>)}
+        </nav>
+        <article className="wiki-content">{children}</article>
+      </div>
+    </section>
+  </div>;
+}
