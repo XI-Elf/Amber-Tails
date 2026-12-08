@@ -125,6 +125,11 @@ input{background:#f0e3c7;border:1px solid #9b7b4f;border-radius:3px;color:#30241
 .wiki-content .paths h3{font-size:1.25rem}
 .wiki-article{max-width:1050px!important;background:#f7f2e7!important;border:1px solid #b9a782!important;border-radius:2px!important;box-shadow:0 2px 8px #3a2a1b33!important}
 .wiki-article::before,.wiki-article::after{display:none!important}.wiki-article>h2{font:normal 2rem Georgia,serif;border-bottom:1px solid #b9b6ac}.wiki-article>button.link{margin-bottom:15px}
+.wiki-content .wiki-infobox--race img{display:block;width:100%;max-height:300px;object-fit:cover;object-position:center 18%;border-bottom:1px solid #aaa99e}
+.wiki-content .race-plates{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wiki-content .race-plates figure{margin:0;text-align:center}.wiki-content .race-plates img{width:100%;max-height:440px;object-fit:contain}
+.wiki-content .lore-text{white-space:pre-wrap;overflow-wrap:anywhere}.wiki-content .statcard-tags,.wiki-content .statcard-badges{max-width:700px}
+.book-regions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.book-regions article{padding:12px;border:1px solid #b6a785;background:#f5efdf}.book-regions h4{margin:0 0 7px;border-bottom:1px solid #c9bb9f;font:normal 1.2rem Georgia,serif}.book-regions p{margin:0;white-space:pre-wrap;line-height:1.55}
+@media(max-width:680px){.book-regions,.wiki-content .race-plates{grid-template-columns:1fr}}
 @media(max-width:760px){.wiki-layout{grid-template-columns:1fr;gap:14px;padding:14px}.wiki-sidebar{flex-direction:row;flex-wrap:wrap;gap:2px 7px;border-right:0;border-bottom:1px solid #d5c9b3;padding-bottom:12px}.wiki-sidebar strong,.wiki-sidebar-heading{width:100%;margin:0}.wiki-sidebar-heading{margin-top:8px}.wiki-masthead{padding:10px 14px}.wiki-masthead span{display:none}.wiki-infobox{float:none;width:auto;margin:14px 0}.wiki-index{grid-template-columns:1fr}.wiki-results ul,.wiki-link-list{columns:1}}
 .collection-summary{margin:8px 0 18px;padding:14px 16px;background:linear-gradient(135deg,#f1e4c8,#dfcba4);border:2px ridge #a17e4d;box-shadow:inset 0 0 0 2px #f8ebce}
 .collection-summary>div:first-child{display:flex;align-items:baseline;gap:10px}
