@@ -1,7 +1,7 @@
 import { EntityLink } from "./EntityLink";
 import { RACE_INFO } from "../api/_lib/setting";
 import { useEffect, useMemo, useState } from "react";
-import { ATTRIBUTE_NAMES, getWorld, knownRegions, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
+import { ATTRIBUTE_NAMES, getWorld, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND, type HeroMarker } from "./WorldMap";
 import { heroOnMap, RACE_COLORS } from "../api/_lib/heromap";
 import type { HeroState } from "../api/_lib/engine";
@@ -53,7 +53,6 @@ export default function World() {
   const sizes = useMemo(() => Object.fromEntries(places.map((c) => [c.id, c.size])), [places]);
   const p = sel === null ? null : places[sel];
   const w = useMemo(() => getWorld(), [ver]);
-  const regions = useMemo(() => knownRegions(), [ver]);
   const events = (w.events ?? []).slice(-12).reverse();
   const circles = useCircles(ver);
   const [focus, setFocus] = useState<number | null>(null);
@@ -129,12 +128,6 @@ export default function World() {
           </ul>
         </details>
       )}
-      <details>
-        <summary className="small">Края и земли</summary>
-        <dl className="regions small">
-          {regions.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.desc}</dd></div>)}
-        </dl>
-      </details>
     </section>
     <Influence world={w} signedIn={signedIn} focusPlace={focus} ver={ver} />
     <Politics world={w} onWorld={() => setVer((x) => x + 1)} />
