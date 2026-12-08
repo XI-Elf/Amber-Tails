@@ -7,9 +7,8 @@ import {
 } from "../api/_lib/politics";
 import { buildingPositions, conversionName, CONVERSIONS, RESOURCES } from "../api/_lib/cities";
 import { RACE_INFO } from "../api/_lib/setting";
-import { hexInfo, hexRef, knownRegions, MAP_W, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
+import { hexInfo, hexRef, MAP_W, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
 import { gameCall, supabase } from "./supabase";
-import { REGION_ARTICLES } from "./regionArticles";
 
 type Hero = { name: string; level: number; clanId?: string | null };
 const date = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -134,13 +133,6 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
           );
         })}
       </ul>
-      <h3>Области в Книге Судеб</h3>
-      <p className="small muted">Полные сведения о краях Уступа. Даже там, где дороги переписаны, описания остаются в Книге.</p>
-      <div className="book-regions">
-        {knownRegions().map(region => <article key={`${region.kind}:${region.name}`}>
-          <h4>{region.name}</h4><p>{region.desc}</p><p>{REGION_ARTICLES[region.name]}</p>
-        </article>)}
-      </div>
       {hero && <BillForm world={world} busy={busy} onCreate={(o) => act("bill_create", o)} />}
       <p className="muted small">Закон голосуется 4 дня и принимается, если «за» не меньше 60% голосов. Предлагать законы можно с 5-го уровня.</p>
     </section>
