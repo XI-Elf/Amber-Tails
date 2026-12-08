@@ -211,7 +211,7 @@ function Game() {
       <AwayPanel h={h} />
       <section className="card hero">
         <div className="hero-head">
-          <div className="avatar" aria-hidden>{h.name.slice(0, 1).toUpperCase()}</div>
+          <div className="avatar" aria-hidden><img src={`/art/profile/${h.race.toLowerCase()}-${h.gender === "f" ? "f" : "m"}.webp`} alt="" /></div>
           <h2><EntityLink kind="hero" id={h.name} /></h2>
           <div className="hero-tags">
             <span className="tag amber">{h.level}-й уровень</span>
@@ -494,6 +494,7 @@ function RacePicker({ race, gender, onPick }: { race: string; gender: "m" | "f";
           <div className="race-grid">
             {RACES.filter(([id]) => RACE_INFO[id]?.group === g).map(([id]) => (
               <button type="button" key={id} className={"race-btn" + (race === id ? " on" : "")} onClick={() => onPick(id)} aria-pressed={race === id}>
+                <img className="race-thumb" src={`/art/profile/${id.toLowerCase()}-${gender}.webp`} alt="" loading="lazy" />
                 <b>{raceTitle(id, gender)}</b>
                 <span className="small">{RACE_INFO[id].tagline}</span>
               </button>
