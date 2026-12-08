@@ -42,11 +42,12 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
         <ul className="lore">
           {list.map((e) => (
             <li key={e.name + e.url} className={open === e.name + e.url ? "open" : ""}>
-              <button className="lore-row" onClick={() => setOpen(open === e.name + e.url ? null : e.name + e.url)} aria-expanded={open === e.name + e.url}>
-                <b>{e.name}</b>
+              <div className="lore-row">
+                <EntityLink kind={kind} id={e.name}><b>{e.name}</b></EntityLink>
                 {+e.level > 0 && <span className="lore-lvl" title={`с ${e.level} уровня`}>{e.level}</span>}
                 <span className="muted small">{meta(kind, e)}</span>
-              </button>
+                <button type="button" className="lore-preview" onClick={() => setOpen(open === e.name + e.url ? null : e.name + e.url)} aria-expanded={open === e.name + e.url}>{open === e.name + e.url ? "Свернуть" : "Кратко"}</button>
+              </div>
               {open === e.name + e.url && (
                 <div className="lore-body statcard">
                   <LoreEntryBody kind={kind} entry={e} />

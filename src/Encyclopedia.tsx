@@ -49,6 +49,10 @@ function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
   if (kind === "races") {
     const race = Object.prototype.hasOwnProperty.call(RACE_INFO, id) ? RACE_INFO[id] : undefined;
     return race ? <><h2>{race.many}</h2><p>{race.desc}</p>
+      <div className="race-plates">
+        <figure><img src={`/art/profile/${id.toLowerCase()}-m.webp`} alt={`${race.one[0]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[0]}</figcaption></figure>
+        <figure><img src={`/art/profile/${id.toLowerCase()}-f.webp`} alt={`${race.one[1]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[1]}</figcaption></figure>
+      </div>
       <dl><dt>Внешность</dt><dd>{race.look}</dd><dt>Культура</dt><dd>{race.culture}</dd>
         <dt>Где живут</dt><dd>{race.home}</dd><dt>Особенность</dt><dd>{race.quirk}</dd></dl></> : <p>Народ не найден.</p>;
   }
