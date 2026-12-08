@@ -207,10 +207,13 @@ export interface HeroState {
   classV?: number;
   /** 1 = got the one-off gift of race/archetype/class change cards (2026-12-03) */
   giftV?: number;
+  resetGiftV?: number;
   level: number; exp: number; hp: number; maxHp: number; gold: number; energy: number;
   habits: { honor: number; peace: number };
   abilities: Record<string, number>;
   abilityPoints: number;
+  /** Returned points from a respec remain under the player's control until spent. */
+  respecPoints?: number;
   choices: string[];
   equipment: (Artifact | null)[];
   potions: number; inventory: Item[];
@@ -385,6 +388,7 @@ export function abilityChoices(h: HeroState): string[] {
   const all = Object.keys(ABILITIES).filter(heroCanLearn);
   const upgrades = all.filter((id) => h.abilities[id] && h.abilities[id] < ABILITIES[id].maxLevel);
   const fresh = all.filter((id) => !h.abilities[id] && (counts[abilityGroup(id)] || 0) < GROUP_MAX[abilityGroup(id)]);
+  if ((h.respecPoints ?? 0) > 0) return [...upgrades, ...fresh];
   const res: string[] = [];
   // weighted shuffle: abilities of the hero's archetype and class come up more often
   const shuffle = (a: string[]) => a.map((x) => [Math.pow(rnd(), 1 / abilityWeight(h.archetype, h.heroClass, x)), x] as [number, string])
@@ -406,6 +410,7 @@ export function learnAbility(h: HeroState, id: string, t: number, byPlayer: bool
   }
   h.abilities[id] = cur + 1;
   h.abilityPoints -= 1;
+  if ((h.respecPoints ?? 0) > 0) h.respecPoints = Math.max(0, h.respecPoints! - 1);
   h.choices = h.abilityPoints > 0 ? abilityChoices(h) : [];
   log(h, t, "ability", tell(h, cur ? "ABILITY_UPGRADED" : byPlayer ? "ABILITY_LEARNED_SPIRIT" : "ABILITY_LEARNED", { ability: ABILITIES[id].name, level: cur + 1 }));
   if (id === "THRIFTY" || id === "THOUGHTFUL") recalcCompanion(h);
@@ -611,9 +616,9 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   const hp = hpOnLevel(1);
   const h: HeroState = {
-    v: 3, contentV: 1, cities: CITY_LAYOUT, classV: 1, giftV: GIFT_V, name, gender, race, archetype: archetypeById(archetype)?.id ?? "", heroClass: null, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
+    v: 3, contentV: 1, cities: CITY_LAYOUT, classV: 1, giftV: GIFT_V, resetGiftV: RESET_GIFT_V, name, gender, race, archetype: archetypeById(archetype)?.id ?? "", heroClass: null, level: 1, exp: 0, hp, maxHp: hp, gold: 20, energy: 50,
     habits: { honor: rint(-pts, pts), peace: rint(-pts, pts) },
-    abilities: { HIT: 1 }, abilityPoints: 0, choices: [],
+    abilities: { HIT: 1 }, abilityPoints: 0, respecPoints: 0, choices: [],
     equipment: SLOTS.map(() => null), potions: 0, inventory: [],
     mode: "town", prevMode: "town", modeTicks: 0, town: "",
     quest: null, monster: null, heroFx: emptyFx(), companion: null, companionWait: 0,
@@ -629,6 +634,8 @@ export function newHero(name: string, gender: Gender, now: number, race = "HUMAN
   const raceName = raceTitle(race, gender);
   log(h, now, "town", tell(h, "HERO_BORN", { race: raceName, town: h.town }));
   addCard(h, drawCard());
+  const reset = CARDS.findIndex(card => card.effect === "ResetAbilities");
+  if (reset >= 0) addCard(h, reset);
   return h;
 }
 
@@ -660,6 +667,7 @@ function migrateClasses(h: any) {
  *  Added past the hand limit so that a full hand does not lose them. */
 export const GIFT_V = 1;
 export const GIFT_CARDS = ["ChangeRace", "ChangeArchetype", "ChangeClass"];
+const RESET_GIFT_V = 1;
 function giveGiftCards(h: any) {
   h.cards ??= []; h.cardMeta ??= h.cards.map(() => null);
   for (const effect of GIFT_CARDS) {
@@ -690,6 +698,13 @@ export function migrate(h: any): HeroState {
     if (h.prefs?.religion === RACE_RELIGION_OLD[old]) h.prefs.religion = RACE_RELIGION[h.race];
   }
   h.chronicle ??= (h.diary || []).filter((e: DiaryEntry) => IMPORTANT_KINDS.has(e.kind) || /выполнено!/.test(e.text));
+  if (!h.resetGiftV) {
+    h.cards ??= []; h.cardMeta ??= h.cards.map(() => null);
+    const reset = CARDS.findIndex(card => card.effect === "ResetAbilities");
+    if (reset >= 0) { h.cards.push(reset); h.cardMeta.push(null); }
+    h.resetGiftV = RESET_GIFT_V;
+  }
+  h.respecPoints ??= 0;
   const pts = BALANCE.HABITS_NEW_HERO_POINTS;
   if (h.v === 1 || h.v === undefined) {
     h.race ??= "HUMAN"; h.archetype ??= "NEUTRAL";
@@ -815,6 +830,7 @@ const perk = (h: HeroState, kind: PerkKind) => { const c = classById(h.heroClass
 
 /** If the player has not chosen within a while, the hero picks an ability himself. */
 function autoLearn(h: HeroState, t: number) {
+  if ((h.respecPoints ?? 0) > 0) return;
   if (h.abilityPoints > 0 && rnd() < 1 / 240) {
     if (!h.choices.length) h.choices = abilityChoices(h);
     if (h.choices.length) learnAbility(h, pick(h.choices), t, false);
@@ -2254,7 +2270,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
     case "ResetAbilities": {
       const n = Object.keys(h.abilities).reduce((s, k) => s + (k === "HIT" ? 0 : h.abilities[k]), 0);
       if (!n) return "Способности героя уже сброшены";
-      h.abilities = { HIT: 1 }; h.abilityPoints += n; h.choices = abilityChoices(h);
+      h.abilities = { HIT: 1 }; h.abilityPoints += n; h.respecPoints = (h.respecPoints ?? 0) + n; h.choices = abilityChoices(h);
       recalcHero(h); recalcCompanion(h);
       say(`способности сброшены, очков: ${h.abilityPoints}.`); break;
     }

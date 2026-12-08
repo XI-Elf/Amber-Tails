@@ -6,8 +6,12 @@
 .dossier-heading h2 a { color: #27527a; }
 .dossier-heading p:last-child { margin: 0; color: #696b69; }
 .dossier-columns { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(240px, 1.25fr) minmax(190px, 1fr); gap: clamp(18px, 3vw, 42px); margin: 22px 0; align-items: start; }
+.dossier-columns--public { grid-template-columns: minmax(230px, 1.5fr) minmax(190px, 1fr); }
 .dossier-columns section { min-width: 0; }
-.dossier-columns h3, .dossier-chronicle h3 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid #c5c9c8; color: #27608a; font: 700 1rem Arial, sans-serif; }
+.dossier-columns h3, .dossier-chronicle h3, .dossier-bio h3, .dossier-mentions h3 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid #c5c9c8; color: #27608a; font: 700 1rem Arial, sans-serif; }
+.dossier-bio, .dossier-mentions { margin-top: 20px; padding-top: 12px; border-top: 1px solid #c9c9c1; }
+.dossier-mentions li { margin-bottom: 10px; }
+.dossier-mentions p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dossier-portrait { float: left; width: min(42%, 130px); margin: 0 14px 10px 0; border: 1px solid #b8ab92; background: #e9dec4; }
 .dossier-portrait img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 .dossier-facts { margin: 0; display: grid; grid-template-columns: minmax(75px, .8fr) minmax(0, 1.4fr); gap: 6px 10px; font-size: .9rem; }
@@ -27,4 +31,5 @@
 .encyclopedia-notes { clear: both; margin-top: 24px; padding-top: 12px; border-top: 1px solid #c9c9c1; }.encyclopedia-notes h3 { color: #333; font: normal 1.35rem Georgia,serif; }
 .encyclopedia-notes textarea { display: block; width: 100%; resize: vertical; font: inherit; }.encyclopedia-notes .lore-text { overflow-wrap: anywhere; white-space: pre-wrap; }
 @media(max-width:800px) { .dossier-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }.dossier-achievements { grid-column: 1 / -1; }.dossier-achievements .dossier-facts { max-width: 500px; } }
+@media(max-width:800px) { .dossier-columns--public .dossier-achievements { grid-column: auto; } }
 @media(max-width:560px) { .hero-profile-page { padding: 13px; }.dossier-columns { grid-template-columns: 1fr; }.dossier-achievements { grid-column: auto; }.dossier-chronicle li { grid-template-columns: 1fr; gap: 2px; } }

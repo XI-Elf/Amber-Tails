@@ -9,8 +9,8 @@ import { LoreEntryBody, loadLore } from "./Lore";
 import { supabase } from "./supabase";
 
 export const titles = [...HERO_ARCHETYPES, ...HERO_CLASSES];
-const noteColumns = "id,kind,subject,title,body,created_at";
-type Note = { id: string; kind: string; subject: string; title: string; body: string; created_at: string };
+const noteColumns = "id,kind,subject,title,body,created_at,moderation_status";
+type Note = { id: string; kind: string; subject: string; title: string; body: string; created_at: string; moderation_status: string };
 
 
 export function EntityPage({ route, signedIn }: {
@@ -102,7 +102,7 @@ function HeroProfile({ route, signedIn }: { route: EntityRoute; signedIn: boolea
   if (!profiles.length) return <section className="card"><p>Карточка недоступна. Если это ваш герой, войдите в игру.</p></section>;
   return <section className="card narrow wide hero-profile-page">
     {profiles.length > 1 && <p>В Уступе несколько героев с этим именем.</p>}
-    {profiles.map(hero => <HeroDossier key={hero.id} hero={hero} permalink={route.kind === "profile"} />)}
+    {profiles.map(hero => <HeroDossier key={hero.id} hero={hero} permalink={route.kind === "profile"} signedIn={signedIn} />)}
   </section>;
 }
 
@@ -118,7 +118,23 @@ function CommunityArticle({ id }: { id: string }) {
   if (failed) return <p role="alert">Не удалось загрузить запись.</p>;
   if (note === undefined) return <p role="status">Загружаем запись…</p>;
   return note ? <><h2>{note.title}</h2><p className="wiki-subtitle">Статья игрока · {new Date(note.created_at).toLocaleDateString("ru-RU")}</p>
-    <h3>Текст статьи</h3><p className="lore-text">{note.body}</p></> : <p>Запись не найдена.</p>;
+    <h3>Текст статьи</h3>{note.moderation_status !== "published" && <p className="muted">Статья ожидает проверки модератором.</p>}<p className="lore-text">{note.body}</p>
+    {note.moderation_status === "published" && <ReportNote id={note.id} />}</> : <p>Запись не найдена.</p>;
+}
+
+function ReportNote({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+    const { error } = await supabase.rpc("report_content", { p_kind: "note", p_id: id, p_reason: reason });
+    setStatus(error ? "Войдите в игру, чтобы отправить жалобу." : "Жалоба передана модератору.");
+    if (!error) setOpen(false);
+  }
+  return <div className="note-report"><button type="button" onClick={() => setOpen(value => !value)}>Пожаловаться</button>
+    {open && <form className="form" onSubmit={submit}><label>Причина<textarea name="reason" minLength={10} maxLength={500} required /></label><button>Отправить</button></form>}
+    {status && <p role="status">{status}</p>}</div>;
 }
 
 export function CommunityNotes({ kind, subject, signedIn }: { kind: LoreKind; subject: string; signedIn: boolean }) {
@@ -162,7 +178,7 @@ export function CommunityNotes({ kind, subject, signedIn }: { kind: LoreKind; su
       form.reset();
       setPage(0);
       setRefresh(value => value + 1);
-      setStatus("Запись опубликована.");
+      setStatus("Запись отправлена на проверку модератору.");
     } catch {
       setStatus("Запись не удалось опубликовать. Попробуйте ещё раз.");
     } finally {
@@ -175,7 +191,8 @@ export function CommunityNotes({ kind, subject, signedIn }: { kind: LoreKind; su
     {failed ? <p role="alert">Записи сейчас недоступны.</p> : !notes ? <p role="status">Загружаем записи…</p> :
       notes.length ? <ul>{notes.map(note => <li key={note.id}>{standalone
         ? <EntityLink kind="community" id={note.id}>{note.title}</EntityLink>
-        : <p className="lore-text">{note.body}</p>}</li>)}</ul> : <p>Записей пока нет.</p>}
+        : <p className="lore-text">{note.body}</p>}
+        {note.moderation_status === "pending" ? <small>На проверке</small> : note.moderation_status === "published" && !standalone ? <ReportNote id={note.id} /> : null}</li>)}</ul> : <p>Записей пока нет.</p>}
     {(page > 0 || more) && <div className="seg">
       <button type="button" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Назад</button>
       <button type="button" disabled={!more} onClick={() => setPage(value => value + 1)}>Дальше</button>

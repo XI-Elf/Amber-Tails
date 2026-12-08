@@ -20,13 +20,15 @@ const placeName = (id: number) => PLACES[id]?.name ?? "город";
 import { cardText } from "./cardText";
 import { AwayPanel, Diary } from "./Diary";
 import Account, { NewPassword } from "./Account";
+import Newspaper from "./Newspaper";
+import Moderation from "./Moderation";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 import { CardFan, GameCard } from "./ui/GameCard";
 
-type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "account" | "about";
+type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
 const TABS: [Tab, string][] = [
   ["hero", "К игре"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
-  ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
+  ["diary", "Летопись"], ["newspaper", "Газета"], ["arena", "Арена"], ["top", "Рейтинг"], ["moderation", "Модерация"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 function currentTab(): Tab | "menu" {
@@ -43,11 +45,16 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
+  const [siteRole, setSiteRole] = useState("player");
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") { setTab("hero"); setRecovery(true); } });
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!session) { setSiteRole("player"); return; }
+    supabase.rpc("site_role").then(({ data }) => setSiteRole(data ?? "player"));
+  }, [session?.user.id]);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
@@ -75,7 +82,7 @@ export default function App() {
         <div className="brand-rule" aria-hidden><span /></div>
         <nav className="tabs" aria-label="Разделы игры">
           <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
-          {TABS.filter(([k]) => k !== "account" || session).map(([k, l]) => (
+          {TABS.filter(([k]) => (k !== "account" || session) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
               <Icon name={k} />{l}
             </button>
@@ -99,6 +106,8 @@ export default function App() {
         {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
+        {tab === "newspaper" && <Newspaper day={hash.split("/")[3]} />}
+        {tab === "moderation" && <Moderation role={siteRole} />}
         {tab === "arena" && <Arena />}
 
         {tab === "top" && <Top />}
@@ -284,7 +293,9 @@ function Game() {
         <Explain list items={Object.entries(h.abilities).map(([id, l]) => ({ id, label: ABILITIES[id]?.name ?? id, extra: `${l} ур.`, desc: ABILITIES[id]?.desc }))} />
         {h.abilityPoints > 0 && h.choices.length > 0 && (
           <div className="choices">
-            <p className="muted small">Подскажите герою, что изучить (иначе выберет сам):</p>
+            <p className="muted small">{(h.respecPoints ?? 0) > 0
+              ? `После сброса вы выбираете навыки сами. Вернувшихся очков: ${h.respecPoints}.`
+              : "Подскажите герою, что изучить (иначе выберет сам):"}</p>
             {h.choices.map((id) => (
               <button key={id} title={ABILITIES[id]?.desc} onClick={() => call("learn", { ability: id })}>
                 {ABILITIES[id]?.name}{h.abilities[id] ? ` → ${h.abilities[id] + 1}` : ""}
