@@ -30,6 +30,16 @@ function StoryText({ story }: { story: Story }) {
   return <>{story.hero_id && story.hero_name ? <><EntityLink kind="profile" id={story.hero_id}>{story.hero_name}</EntityLink> · </> : null}{story.body}</>;
 }
 
+function EditorialText({ text, stories }: { text: string; stories: Story[] }) {
+  const heroes = new Map(stories.filter(s => s.hero_id && s.hero_name).map(s => [s.hero_name!, s.hero_id!]));
+  if (!heroes.size) return <>{text}</>;
+  const names = [...heroes.keys()].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(`(${names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return <>{text.split(pattern).map((part, index) => heroes.has(part)
+    ? <EntityLink key={index} kind="profile" id={heroes.get(part)!}>{part}</EntityLink>
+    : <span key={index}>{part}</span>)}</>;
+}
+
 export default function Newspaper({ day: requested }: { day?: string }) {
   const today = new Date().toISOString().slice(0, 10);
   const current = latestIssue(today);
@@ -70,7 +80,7 @@ export default function Newspaper({ day: requested }: { day?: string }) {
       <div className="newspaper-masthead"><span className="newspaper-seal" aria-hidden="true">✦</span><h2>АМБЕРСКАЯ <em>ГАЗЕТА</em></h2><span className="newspaper-seal" aria-hidden="true">✦</span></div>
       <div className="newspaper-ribbon"><span>Еженедельная сводка</span><time dateTime={displayDay}>{dayFormat(displayDay, true)}</time><span>Цена: один слух</span></div>
     </header>
-    <div className="newspaper-banner">{day === issues?.[0]?.day ? "Свежий номер" : day ? "Из архива редакции" : "Ожидаем первый номер"} <span>◆</span> События недели в мире и среди героев</div>
+    <div className="newspaper-banner">{!day ? "Ожидаем первый номер" : day === issues?.[0]?.day ? "Свежий номер" : "Из архива редакции"} <span>◆</span> События недели в мире и среди героев</div>
     <div className="newspaper-layout"><main className="newspaper-main">
       <p className="newspaper-kicker">На первой полосе · {lead?.source === "hero" ? "герои" : "мир"}</p>
       <h3 className="newspaper-headline">{error ? "НАБОРНАЯ МАШИНА ЗАЕЛА" : !issues || (day && !stories) ? "ГОТОВИМ НОМЕР" : day ? editorial?.headline ?? headline(lead) : "ПЕРВЫЙ НОМЕР ВПЕРЕДИ"}</h3>
@@ -83,7 +93,7 @@ export default function Newspaper({ day: requested }: { day?: string }) {
             alt={editorial?.image_caption || (lead?.source === "hero" ? "Иллюстрация героя" : "Иллюстрация Янтарного Уступа")} />
             <figcaption>{editorial?.image_caption || "Из иллюстрированного архива редакции"}</figcaption></figure>
           <div><p className="newspaper-byline">{lead ? (lead.source === "world" ? "Вести мира" : "Имена Уступа") : "Редакционная полоса"}</p>
-            <p className="newspaper-lead">{editorial?.lead ?? (lead ? <StoryText story={lead} /> : "В этом номере значимых известий нет. Котёл уже потребовал оплату за пустую полосу.")}</p></div>
+            <p className="newspaper-lead">{editorial?.lead ? <EditorialText text={editorial.lead} stories={stories ?? []} /> : lead ? <StoryText story={lead} /> : "В этом номере значимых известий нет. Котёл уже потребовал оплату за пустую полосу."}</p></div>
         </div>
         {stories && stories.length > (editorial ? 0 : 1) && <section className="newspaper-briefs"><h4>В этом номере</h4><div className="newspaper-columns">{stories.slice(editorial ? 0 : 1).map(story => <article key={story.id}>
           <span className="newspaper-source">{story.source === "world" ? "В мире" : "Герои"}</span>

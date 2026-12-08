@@ -16,7 +16,7 @@
 .newspaper-feature{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:17px;align-items:start}
 .newspaper-feature figure{margin:0}.newspaper-feature img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.newspaper-feature img.monochrome{filter:grayscale(1) contrast(1.13)}
 .newspaper-feature figcaption{margin-top:5px;color:#6c6359;font:italic .7rem Georgia,serif}
-.newspaper-lead{margin:9px 0 0;font:1.15rem/1.45 Georgia,serif;overflow-wrap:anywhere}.newspaper-lead::first-letter{font-size:1.6em;font-weight:bold}
+.newspaper-lead{margin:9px 0 0;font:1.15rem/1.45 Georgia,serif;overflow-wrap:anywhere;white-space:pre-line}.newspaper-lead::first-letter{font-size:1.6em;font-weight:bold}
 .newspaper a{color:#7d342b;text-decoration:underline;text-underline-offset:2px}
 .newspaper-briefs{margin-top:25px}.newspaper-briefs h4{margin:0;border-block:3px double #292723;padding:6px 0;text-transform:uppercase;font:900 1.55rem Impact,'Arial Narrow',sans-serif;letter-spacing:.06em}
 .newspaper-columns{columns:2;column-gap:20px}.newspaper-columns article{break-inside:avoid;padding:13px 0 8px;border-bottom:1px solid #9b8b77}.newspaper-columns p{margin:5px 0;font:1rem/1.48 Georgia,serif;overflow-wrap:anywhere}
