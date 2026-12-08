@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { cardTextByTitle } from "./cardText";
+import { EntityLink } from "./EntityLink";
 import { Badge, Chapter } from "./ui/Ornament";
 
-type Entry = Record<string, string> & { name: string; text: string; author: string; url: string };
+export type Entry = Record<string, string> & { name: string; text: string; author: string; url: string };
 const TITLES = { mobs: "Бестиарий", artifacts: "Артефакты", companions: "Спутники", abilities: "Способности", cards: "Карты Хранителя", collection: "Коллекция" } as const;
 // chapter numbers follow the order of the navigation
 const CHAPTERS: Record<keyof typeof TITLES, [number, string, string]> = {
@@ -20,7 +21,7 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     setData(null); setOpen(null);
-    fetch(`/lore/${kind}.json`).then((r) => r.json()).then(setData).catch(() => setData([]));
+    loadLore(kind).then(setData).catch(() => setData([]));
   }, [kind]);
   const list = useMemo(() => {
     if (!data) return [];
@@ -48,11 +49,8 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
               </button>
               {open === e.name + e.url && (
                 <div className="lore-body statcard">
-                  <div className="statcard-tags">{tags(kind, e).map(([t, tone]) => <span key={t} className={`tag ${tone}`}>{t}</span>)}</div>
-                  {badges(kind, e).length > 0 && <div className="statcard-badges">{badges(kind, e)}</div>}
-                  <div className="statcard-extra">{extra(kind, e)}</div>
-                  {e.text && <p className="lore-text">{e.text.replace(/^>\s?/gm, "")}</p>}
-                  {(e.author || e.url) && <p className="muted small">{e.author && <>Автор: {e.author} · </>}источник: <a href={e.url} target="_blank" rel="noreferrer">«Сказка»</a></p>}
+                  <LoreEntryBody kind={kind} entry={e} />
+                  <EntityLink kind={kind} id={e.name}>Открыть статью</EntityLink>
                 </div>
               )}
             </li>
@@ -61,6 +59,23 @@ export default function Lore({ kind }: { kind: keyof typeof TITLES }) {
       )}
     </section>
   );
+}
+
+export async function loadLore(kind: keyof typeof TITLES): Promise<Entry[]> {
+  const response = await fetch(`/lore/${kind}.json`);
+  if (!response.ok) throw new Error("Не удалось загрузить раздел");
+  return response.json();
+}
+
+export function LoreEntryBody({ kind, entry: e }: { kind: string; entry: Entry }) {
+  const stats = badges(kind, e);
+  return <>
+    <div className="statcard-tags">{tags(kind, e).map(([t, tone]) => <span key={t} className={`tag ${tone}`}>{t}</span>)}</div>
+    {stats.length > 0 && <div className="statcard-badges">{stats}</div>}
+    <div className="statcard-extra">{extra(kind, e)}</div>
+    {e.text && <p className="lore-text">{e.text.replace(/^>\s?/gm, "")}</p>}
+    {(e.author || e.url) && <p className="muted small">{e.author}{e.url && <> · <a href={e.url} target="_blank" rel="noreferrer">«Сказка»</a></>}</p>}
+  </>;
 }
 
 function meta(kind: string, e: Entry) {
@@ -90,7 +105,7 @@ function extra(kind: string, e: Entry) {
   if (kind === "mobs") return (
     <p className="small"><b>Добыча:</b> {e.loot ? e.loot.split(",").map((x) => <span key={x} className="chip">{x}</span>) : "—"}</p>
   );
-  if (kind === "artifacts") return <p className="small"><b>Сила:</b> {e.power} · <b>Выпадает с:</b> {e.mobs || "—"}</p>;
+  if (kind === "artifacts") return <p className="small"><b>Сила:</b> {e.power} · <b>Выпадает с:</b> {e.mobs ? e.mobs.split(",").map((name, i) => <span key={name}>{i > 0 && ", "}<EntityLink kind="mobs" id={name.trim()} /></span>) : "—"}</p>;
   if (kind === "cards") { const c = cardTextByTitle(e.name); return c && <p className="small">{c.text}{c.when && <span className="muted"> ({c.when})</span>}</p>; }
   if (kind !== "companions") return null;
   return <p className="small"><b>Способности:</b> {e.abilities ? e.abilities.split(",").map((x) => <span key={x} className="chip">{x}</span>) : "—"}</p>;

@@ -1,0 +1,164 @@
+.start-menu {
+  --menu-ink: #222e29;
+  --menu-line: #7b6745;
+  min-height: 100svh;
+  padding: clamp(18px, 4vh, 44px) clamp(18px, 5vw, 70px) 24px;
+  color: var(--menu-ink);
+  background:
+    var(--paper-grain),
+    radial-gradient(ellipse at 50% 35%, #f4e8ca 15%, #e4d3af 70%, #d1ba91);
+  border: 6px solid #212820;
+  box-shadow: inset 0 0 0 1px #9c8055, inset 0 0 45px #5e46222e;
+}
+
+.start-heading {
+  text-align: center;
+  margin: 0 auto clamp(18px, 3vh, 28px);
+}
+
+.start-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  color: #72532d;
+}
+
+.start-emblem::before,
+.start-emblem::after {
+  content: "";
+  width: clamp(40px, 8vw, 90px);
+  border-bottom: 1px solid #9e8963;
+}
+
+.start-emblem .icon { width: 22px; height: 22px; }
+.start-heading h1 {
+  margin: 0;
+  color: var(--menu-ink);
+  font: 700 clamp(3.2rem, 9vw, 6.9rem)/.85 "Alegreya SC", Georgia, serif;
+  letter-spacing: -.035em;
+}
+.start-heading p {
+  font: 700 clamp(.82rem, 2vw, 1.12rem)/1.25 "Alegreya SC", Georgia, serif;
+  letter-spacing: .17em;
+  margin: 10px 0 0;
+}
+
+.start-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr);
+  grid-template-areas: "world hero knowledge" "arena hero collection";
+  grid-template-rows: repeat(2, clamp(155px, 27vh, 265px));
+  gap: clamp(5px, 1.2vw, 15px);
+  max-width: 1120px;
+  margin: auto;
+}
+
+.start-map .start-panel {
+  --edge: polygon(4% 14%, 17% 5%, 43% 1%, 74% 4%, 94% 14%, 100% 42%, 96% 73%, 88% 92%, 61% 99%, 26% 96%, 6% 83%, 0 53%);
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #fff3d5;
+  clip-path: none;
+  transition: transform 160ms ease;
+}
+
+.start-panel img, .start-panel::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: var(--edge);
+  z-index: -2;
+}
+.start-panel img { object-fit: cover; }
+.start-panel::after {
+  content: "";
+  background: linear-gradient(180deg, transparent 35%, #10191144 52%, #0c1817 99%);
+  z-index: -1;
+}
+
+.start-map .start-panel--hero {
+  grid-area: hero;
+  --edge: polygon(11% 11%, 26% 3%, 50% 0, 73% 3%, 90% 12%, 98% 26%, 100% 55%, 94% 80%, 83% 92%, 57% 100%, 35% 98%, 15% 90%, 4% 74%, 0 51%, 3% 26%);
+}
+.start-map .start-panel--world { grid-area: world; }
+.start-map .start-panel--knowledge { grid-area: knowledge; --edge: polygon(9% 12%, 34% 3%, 65% 0, 89% 9%, 98% 31%, 100% 58%, 91% 83%, 71% 98%, 38% 98%, 10% 90%, 2% 69%, 0 37%); }
+.start-map .start-panel--arena { grid-area: arena; --edge: polygon(10% 8%, 40% 0, 71% 3%, 95% 17%, 100% 42%, 95% 73%, 83% 93%, 51% 100%, 23% 95%, 6% 81%, 0 50%); }
+.start-map .start-panel--collection { grid-area: collection; --edge: polygon(4% 22%, 19% 10%, 47% 2%, 75% 4%, 94% 13%, 100% 39%, 97% 69%, 85% 91%, 63% 99%, 31% 95%, 8% 82%, 0 51%); }
+
+.start-map .start-panel:not(:disabled):hover { transform: translateY(-3px); background: transparent; filter: brightness(1.12); }
+.start-map .start-panel:focus-visible { outline: 2px solid #754a1b; outline-offset: 3px; }
+.start-map .start-panel:disabled { opacity: 1; cursor: wait; }
+
+.start-caption, .start-hero-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 6px 15px;
+  font: 700 clamp(1rem, 2.7vw, 1.6rem)/1 "Alegreya SC", Georgia, serif;
+  text-shadow: 0 2px 4px #000;
+}
+.start-caption .icon { flex: 0 0 auto; }
+.start-hero-caption { flex-direction: column; gap: 10px; padding-bottom: clamp(24px, 5vh, 52px); }
+.start-hero-location { font-size: clamp(.8rem, 1.7vw, 1.14rem); letter-spacing: .18em; }
+.start-action {
+  padding: 10px 26px;
+  color: #221c13;
+  background: #e7bd73;
+  box-shadow: inset 0 0 0 1px #846237, inset 0 0 0 3px #e7bd73, inset 0 0 0 4px #a9874d;
+  text-shadow: none;
+}
+
+.start-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+  max-width: 680px;
+  margin: clamp(16px, 3vh, 26px) auto 0;
+  padding-top: 8px;
+  border-top: 1px solid #a5906c;
+}
+.start-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  clip-path: none;
+  color: var(--menu-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-family: "Alegreya SC", Georgia, serif;
+}
+.start-links button:hover { color: #754a1b; background: transparent; text-decoration: underline; }
+
+@media (max-width: 620px) {
+  .start-menu { border-width: 4px; padding-inline: 12px; }
+  .start-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "hero hero" "world knowledge" "arena collection";
+    grid-template-rows: clamp(220px, 36vh, 350px) repeat(2, clamp(105px, 32vw, 165px));
+    gap: 6px;
+  }
+  .start-panel--hero img { object-position: center 44%; }
+  .start-heading h1 { font-size: clamp(2.75rem, 11vw, 4rem); }
+  .start-hero-caption { padding-bottom: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-map .start-panel { transition: none; }
+  .start-map .start-panel:hover { transform: none; }
+}

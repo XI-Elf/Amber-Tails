@@ -9,6 +9,9 @@ import {
   type HeroState,
 } from "../api/_lib/engine";
 import Knowledge from "./Knowledge";
+import MainMenu from "./MainMenu";
+import { EntityPage } from "./Encyclopedia";
+import { EntityLink, readEntityRoute } from "./EntityLink";
 import Collection from "./Collection";
 import World from "./World";
 import Arena from "./Arena";
@@ -26,16 +29,38 @@ const TABS: [Tab, string][] = [
   ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
+function currentTab(): Tab | "menu" {
+  const name = location.hash.slice(6);
+  return location.hash.startsWith("#/tab/") ? TABS.find(([id]) => id === name)?.[0] ?? "menu" : "menu";
+}
+
+function setTab(tab: Tab | "menu") {
+  const hash = tab === "menu" ? "#/menu" : `#/tab/${tab}`;
+  if (location.hash !== hash) location.hash = hash;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") setRecovery(true); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === "PASSWORD_RECOVERY") { setTab("hero"); setRecovery(true); } });
     return () => data.subscription.unsubscribe();
   }, []);
-  const [tab, setTab] = useState<Tab>("hero");
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+  const entry = recovery ? null : readEntityRoute();
+  const tab = recovery ? "hero" : entry ? "entry" : currentTab();
+
+  if (tab === "menu" && !recovery) {
+    return <MainMenu ready={ready} signedIn={Boolean(session)} onOpen={setTab} />;
+  }
 
   return (
     <div className="app">
@@ -48,13 +73,14 @@ export default function App() {
           </div>
         </div>
         <div className="brand-rule" aria-hidden><span /></div>
-        <nav className="tabs">
+        <nav className="tabs" aria-label="Разделы игры">
+          <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
           {TABS.filter(([k]) => k !== "account" || session).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
               <Icon name={k} />{l}
             </button>
           ))}
-          {session && <button className="ghost" onClick={() => supabase.auth.signOut()}><Icon name="exit" />Выйти</button>}
+          {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
         </nav>
       </header>
       <main>
@@ -69,7 +95,8 @@ export default function App() {
             <World />
           </div>
         )}
-        {tab === "knowledge" && <Knowledge />}
+        {tab === "knowledge" && <Knowledge signedIn={Boolean(session)} />}
+        {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} onKnowledge={() => setTab("knowledge")} />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
         {tab === "arena" && <Arena />}
@@ -185,12 +212,12 @@ function Game() {
       <section className="card hero">
         <div className="hero-head">
           <div className="avatar" aria-hidden>{h.name.slice(0, 1).toUpperCase()}</div>
-          <h2>{h.name}</h2>
+          <h2><EntityLink kind="hero" id={h.name} /></h2>
           <div className="hero-tags">
             <span className="tag amber">{h.level}-й уровень</span>
-            <span className="tag">{raceName(h)}</span>
-            {archetypeName(h) && <span className="tag teal" title={HERO_ARCHETYPES.find((a) => a.id === h.archetype)?.desc}>{archetypeName(h)}</span>}
-            {className(h) && <span className="tag teal" title={HERO_CLASSES.find((c) => c.id === h.heroClass)?.desc}>{className(h)}</span>}
+            <EntityLink className="tag" kind="races" id={h.race}>{raceName(h)}</EntityLink>
+            {archetypeName(h) && <EntityLink className="tag teal" kind="titles" id={h.archetype!}>{archetypeName(h)}</EntityLink>}
+            {className(h) && <EntityLink className="tag teal" kind="titles" id={h.heroClass!}>{className(h)}</EntityLink>}
           </div>
           <p className="muted">{modeLabel(h)}</p>
           <p className="muted small"><i>{habitText(h, "honor")} · {habitText(h, "peace")}</i></p>
@@ -231,7 +258,7 @@ function Game() {
         <ul className="slots">
           {SLOTS.map((s, i) => (
             <li key={s}><span className="muted">{s}</span><span>{h.equipment[i] ? <>
-              {`${h.equipment[i]!.name} · ${h.equipment[i]!.power}`}
+              <EntityLink kind="artifacts" id={h.equipment[i]!.name} /> · {h.equipment[i]!.power}
               {artifactEffect(h.equipment[i]) && (() => { const e = ARTIFACT_EFFECTS[artifactEffect(h.equipment[i])!]; return (
                 <span className={`muted small effect r${h.equipment[i]!.rarity}`} title={e?.text}> · {h.equipment[i]!.rarity === 2 ? "эпич." : "редк."}: {e?.name}</span>); })()}
             </> : "—"}</span></li>
@@ -239,7 +266,7 @@ function Game() {
         </ul>
         <h3>Сумка <span className="muted small">{h.inventory.length}/{bagSize(h)}</span></h3>
         {h.inventory.length === 0 ? <p className="muted small">Пусто</p> : (
-          <ul className="bag">{h.inventory.map((it, i) => <li key={i}>{it.name} <span className="muted">{it.price} зол.</span></li>)}</ul>
+          <ul className="bag">{h.inventory.map((it, i) => <li key={i}><EntityLink kind="artifacts" id={it.name} /> <span className="muted">{it.price} зол.</span></li>)}</ul>
         )}
       </section>
 
@@ -247,7 +274,7 @@ function Game() {
         <h3>Спутник</h3>
         {h.companion ? (
           <div>
-            <p><b>{h.companion.name}</b> <span className="muted small">{h.companion.type}</span></p>
+            <p><b><EntityLink kind="companions" id={h.companion.name} /></b> <span className="muted small">{h.companion.type}</span></p>
             <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
             <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
             <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
@@ -389,7 +416,7 @@ function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: string) => void
   if (h.mode === "fight" && h.monster) {
     return (
       <div className="activity">
-        <p><b>{h.monster.name}</b> <span className="muted">{h.monster.type}, ур. {h.monster.level}</span></p>
+        <p><b><EntityLink kind="mobs" id={h.monster.name} /></b> <span className="muted">{h.monster.type}, ур. {h.monster.level}</span></p>
         <Bar label="Здоровье врага" value={h.monster.hp} max={h.monster.maxHp} kind="foe" />
       </div>
     );
@@ -409,10 +436,10 @@ function Activity({ h, onChoose }: { h: HeroState; onChoose: (o: string) => void
         )}
         <Bar label="Задание" value={Math.round((q.percent ?? 0) * 100)} max={100} kind="exp" />
         {task?.k === "move" && <Bar label={doing} value={q.progress} max={q.length} kind="exp" />}
-        {task && task.k !== "move" && <p className="muted small">{h.name} {doing}.</p>}
+        {task && task.k !== "move" && <p className="muted small"><EntityLink kind="hero" id={h.name} /> {doing}.</p>}
         {q.choice && (
           <div className="choices">
-            <p className="muted small">Впереди выбор: {h.name} собирается {q.choice.current}.{q.choice.alts.length ? " Подсказать иное (повлияет на черты характера):" : ""}</p>
+            <p className="muted small">Впереди выбор: <EntityLink kind="hero" id={h.name} /> собирается {q.choice.current}.{q.choice.alts.length ? " Подсказать иное (повлияет на черты характера):" : ""}</p>
             {q.choice.alts.map((o) => (
               <button key={o.uid} onClick={() => onChoose(o.uid)}>{o.text}</button>
             ))}
@@ -475,7 +502,7 @@ function RacePicker({ race, gender, onPick }: { race: string; gender: "m" | "f";
         </div>
       ))}
       <div className="race-detail">
-        <h4>{raceTitle(race, gender)} <span className="muted small">· {r.many}</span></h4>
+        <h4><EntityLink kind="races" id={race}>{raceTitle(race, gender)}</EntityLink> <span className="muted small">· {r.many}</span></h4>
         <p className="small">{r.desc}</p>
         <dl className="small">
           <dt>Облик</dt><dd>{r.look}</dd>
@@ -591,7 +618,7 @@ function Top() {
           <tbody>
             {rows.map((r, i) => (
               <tr key={i}>
-                <td className="muted">{i + 1}</td><td>{r.name}</td>
+                <td className="muted">{i + 1}</td><td><EntityLink kind="hero" id={r.name} /></td>
                 <td className={sort === "level" ? "hl" : ""}>{r.level}</td>
                 {full && <><td className={sort === "kills" ? "hl" : ""}>{n(r.kills)}</td><td className={sort === "quests" ? "hl" : ""}>{n(r.quests)}</td><td className={sort === "collection" ? "hl" : ""}>{n(r.collection)}</td></>}
               </tr>
