@@ -547,7 +547,7 @@ export function syncWorld(w: WorldState, now: number): boolean {
           const peak = (w.peak ??= {})[p.id] ?? p.size;
           if (size > peak) {
             w.peak[p.id] = size;
-            worldEvent(w, w.updatedAt + HOUR, `${p.name} впервые разрастается до размера ${size}: вокруг появляются новые слободы и огороды.`);
+            worldEvent(w, w.updatedAt + HOUR, `Вокруг ${p.forms[1]} появились новые слободы и огороды.`);
           }
         }
         if (size <= C.PLACE_MAX_SIZE) goods = Math.floor(C.PLACE_GOODS_TO_LEVEL * C.PLACE_GOODS_AFTER_LEVEL_UP);
