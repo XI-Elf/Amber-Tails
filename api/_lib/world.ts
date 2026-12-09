@@ -10,7 +10,7 @@ import {
   EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import {
-  applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, renamedPlace, socialImpacts, stepRaces, taxBorder,
+  applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, cityRaceTension, renamedPlace, socialImpacts, stepRaces, taxBorder,
   MAX_PRODUCTION_FROM_TAX, type CityState,
 } from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
@@ -204,6 +204,7 @@ function baseInfo(id: number, w: WorldState) {
       add("Несоответствие специализации", "STABILITY", C.PLACE_STABILITY_PENALTY_FOR_SPECIALIZATION * (C.PLACE_TYPE_ENOUGH_BORDER - points[modifier]) / C.PLACE_TYPE_ENOUGH_BORDER);
   }
   add("расовая дискриминация", "STABILITY", raceDiscrimination(id));
+  add("межрасовая напряжённость", "STABILITY", cityRaceTension(id));
   for (const e of w.effects) if (e.place === id && e.attr === "STABILITY" && e.until > w.updatedAt) add(e.name, "STABILITY", e.value);
   const st0 = sum("STABILITY");
   if (st0 < C.PLACE_MIN_STABILITY) add("Серый Орден", "STABILITY", C.PLACE_MIN_STABILITY - st0);

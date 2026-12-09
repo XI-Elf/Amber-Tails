@@ -1,7 +1,7 @@
 // Attitudes of the six peoples towards each other, as set by the game owner (2026-12-09).
 // Directional: ATTITUDES[a][b] is how people `a` regard people `b` (it need not match b -> a).
-// This is the only table of race relations. No game rule reads it yet. Peoples in open conflict
-// may live in the same city (owner's choice, 2026-12-09): that is tension, not a ban.
+// This is the only table of race relations. Peoples in open conflict may live in the same city
+// (owner's choice, 2026-12-09): that is tension, not a ban. Game rules using it are at the end of the file.
 
 export type RaceId = "HUMAN" | "ELF" | "ORC" | "GOBLIN" | "DWARF" | "HALFLING";
 export const RACE_IDS: RaceId[] = ["HUMAN", "ELF", "ORC", "GOBLIN", "DWARF", "HALFLING"];
@@ -100,3 +100,34 @@ export const inConflict = (from: string, to: string): boolean =>
 
 /** True when at least one of the two peoples has an open conflict with the other. */
 export const atWar = (a: string, b: string): boolean => inConflict(a, b) || inConflict(b, a);
+
+// ---------- game rules built on the table (owner's choice, 2026-12-09: diary, quests, cities, arena) ----------
+
+/** City stability lost per open conflict direction, weighted by the shares of both peoples in the city. */
+export const RACE_TENSION_PER_CONFLICT = -0.5;
+/** Extra damage on the arena when the attacker's people is in open conflict with the defender's. */
+export const ARENA_CONFLICT_DAMAGE_BONUS = 0.05;
+/** Chance per quest that a Master of a people the hero's people is in conflict with may not come out of it well. */
+export const QUEST_GRUDGE_PROBABILITY = 0.5;
+/** Chance per quest that a Master of a people the hero's people regard warmly (warmth +2) may not come out of it badly. */
+export const QUEST_SYMPATHY_PROBABILITY = 0.25;
+
+/** «межрасовая напряжённость»: stability penalty of a city from the open conflicts between the peoples living there. */
+export function raceTension(races: Record<string, number>): number {
+  let sum = 0;
+  for (const [a, b] of DIRECT_CONFLICTS) sum += (races[a] || 0) * (races[b] || 0);
+  return RACE_TENSION_PER_CONFLICT * sum;
+}
+
+/** Diary tags of how people `from` regard people `to` (restrictions of the RACE_MEET phrases). */
+export function attitudeTags(from: string, to: string): string[] {
+  const t = attitude(from, to);
+  if (!t) return [];
+  const tags: string[] = [];
+  if (inConflict(from, to)) tags.push("conflict");
+  if (t.aggressive) tags.push("aggressive");
+  if (t.shade) tags.push(t.shade);
+  if (t.warmth >= 1) tags.push("warm");
+  if (t.warmth <= -1) tags.push("cold");
+  return tags;
+}

@@ -13,7 +13,8 @@ import {
   type Interpreter, type KB, type QActor, type QJump, type QState, type QuestTargetSpec, type QWorld,
 } from "./questgen.js";
 import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
-import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
+import { beingCode, LIVING_BEINGS, raceTitle, RACE_INFO } from "./setting.js";
+import { attitude, attitudeTags, DIRECT_CONFLICTS, inConflict, QUEST_GRUDGE_PROBABILITY, QUEST_SYMPATHY_PROBABILITY, raceTension } from "./race_relations.js";
 import { casesForm, heroForm, nameForm, phrase, titled, withSuffix, type Var } from "./speech.js";
 import { ARCHETYPE_LEVEL, archetypeById, abilityWeight, bestArchetype, CLASS_LEVEL, classById, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel, type PerkKind } from "./classes.js";
 export { ARCHETYPE_LEVEL, CLASS_LEVEL, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel };
@@ -1389,6 +1390,8 @@ function questWorld(h: HeroState): QWorld {
     social: Array.isArray(w?.social) ? w.social : undefined,
     prefs: { mob: mob >= 0 ? mob : undefined, place: h.prefs.place ? placeByName(h.prefs.place)?.id : undefined,
       friend: friend !== undefined && PERSONS[friend] ? friend : undefined, enemy: enemy !== undefined && PERSONS[enemy] ? enemy : undefined },
+    grudges: PERSONS.filter((p) => inConflict(h.race, p.race) && rnd() < QUEST_GRUDGE_PROBABILITY).map((p) => p.id),
+    sympathies: PERSONS.filter((p) => attitude(h.race, p.race)?.warmth === 2 && rnd() < QUEST_SYMPATHY_PROBABILITY).map((p) => p.id),
     notFirst: Object.entries(h.interfered ?? {}).filter(([, at]) => h.stats.ticks - at < INTERFERED_PERSONS_LIVE_TICKS).map(([id]) => Number(id)),
     upgradeCost: upgradeEquipmentCost(h),
     markers: preferredMarkers(h),
@@ -1796,6 +1799,24 @@ function enterTown(h: HeroState, t: number) {
   setPlace(h, place.id);
   log(h, t, "town", tell(h, "TOWN_ENTER", { town: h.town }));
   enterTownEffects(h, t, place.id);
+  if (rnd() < RACE_DIARY_PROBABILITY) raceDiary(h, t);
+}
+/** chance on entering a city of a diary line about its peoples (race relations, api/_lib/race_relations.ts) */
+const RACE_DIARY_PROBABILITY = 0.25;
+/** share of those lines about a quarrel of peoples in open conflict, when the city has one */
+const RACE_TENSION_LINE_SHARE = 0.4;
+/** A diary line about the peoples of the hero's city: a quarrel of peoples in open conflict, or how the hero's people regard a local one. */
+function raceDiary(h: HeroState, t: number) {
+  const races = townRaces(h.town) ?? {};
+  const quarrels = DIRECT_CONFLICTS.filter(([a, b]) => races[a] && races[b]);
+  if (quarrels.length && raceTension(races) < 0 && rnd() < RACE_TENSION_LINE_SHARE) {
+    const [a, b] = weighted(quarrels, ([x, y]) => races[x] * races[y])!;
+    log(h, t, "town", tell(h, "RACE_TENSION", { town: h.town, race: RACE_INFO[a].many, what: RACE_INFO[b].many }));
+    return;
+  }
+  const other = weighted(Object.keys(races).filter((r) => r !== h.race && RACE_INFO[r]), (r) => races[r]);
+  if (!other) return;
+  log(h, t, "town", tell(h, "RACE_MEET", { town: h.town, race: RACE_INFO[other].many }, attitudeTags(h.race, other)));
 }
 /** world hook: city attributes on entering — tax, healing of a resort (game/places: TAX, HERO_REGEN_CHANCE, COMPANION_REGEN_CHANCE) */
 function enterTownEffects(h: HeroState, t: number, id: number) {

@@ -73,6 +73,10 @@ export interface QWorld {
   /** social connections between persons: [from, to, type] */
   social?: [number, number, number][];
   prefs: { mob?: number; place?: number; friend?: number; enemy?: number };
+  /** Masters the hero's people is in open conflict with (this quest): quests don't end well for them */
+  grudges?: number[];
+  /** Masters the hero's people regard warmly (this quest): quests don't end badly for them */
+  sympathies?: number[];
   /** persons the hero harmed recently: they don't give the first quest in the hero's city */
   notFirst?: number[];
   upgradeCost: number;
@@ -696,6 +700,14 @@ function worldKB(w: QWorld, withRestrictions: boolean): Gen {
     const a = uid.person(from), b = uid.person(to);
     if (kb.actors[a] && kb.actors[b]) kb.social.push({ from: b, to: a, type });
   }
+  if (withRestrictions) {
+    // race relations (api/_lib/race_relations.ts): only for Masters of the quest region who aren't the hero's chosen friend / enemy
+    const chosen = new Set([kb.prefs.friend, kb.prefs.enemy]);
+    for (const [ids, k] of [[w.grudges, "exceptGood"], [w.sympathies, "exceptBad"]] as const) for (const id of ids ?? []) {
+      const u = uid.person(id);
+      if (kb.actors[u] && !chosen.has(u)) kb.restr.push({ k, o: u });
+    }
+  }
   if (withRestrictions) for (const id of w.notFirst ?? []) if (byId(id)?.place === w.heroPlace) kb.notFirst.add(uid.person(id));
   return kb;
 }
@@ -709,7 +721,8 @@ function applyAction(kb: Gen, action: "help" | "harm", ...objects: string[]) {
 
 /** _create_random_quest_for_hero: one try for one start quest type; throws RollBack when the world can't give it */
 export function createQuest(w: QWorld, type: string, rnd: Rnd, target?: QuestTargetSpec, withRestrictions = true): KB {
-  const kb = worldKB(w, withRestrictions);
+  // a quest the player asked for (card, emissary) ignores race grudges and sympathies: the player's intent wins
+  const kb = worldKB(target ? { ...w, grudges: undefined, sympathies: undefined } : w, withRestrictions);
   const sel = new Selector(kb, rnd, 0);
   const opts = { allowed: [type], excluded: [], tags: ["can_start"] };
   if (!target) { sel.reserve(uid.place(w.heroPlace)); sel.createFromPlace(0, uid.place(w.heroPlace), opts); }
