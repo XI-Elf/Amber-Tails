@@ -60,6 +60,24 @@ for (const action of ["help", "harm"] as const) {
   check("friend and enemy restrictions", bad === 0, String(bad));
 }
 
+// race relations: grudges never get a good ending, sympathies never a bad one; the hero's chosen friend / enemy win
+{
+  const others = PERSONS.filter((p) => p.id !== friend && p.id !== enemy);
+  const grudges = others.filter((_, i) => i % 2 === 0).map((p) => p.id), sympathies = others.filter((_, i) => i % 2 === 1).map((p) => p.id);
+  let bad = 0, n = 0;
+  for (let i = 0; i < 40; i++) {
+    const kb = generateQuest({ ...world, grudges: [...grudges, friend], sympathies: [...sympathies, enemy] }, ["help", "delivery", "caravan", "spying", "help_friend", "interfere_enemy"], Math.random);
+    if (!kb) continue;
+    n++;
+    for (const f of finishes(kb)) {
+      for (const id of grudges) if (f.results?.[uid.person(id)] === "successed") bad++;
+      for (const id of sympathies) if (f.results?.[uid.person(id)] === "failed") bad++;
+      if (f.results?.[uid.person(friend)] === "failed" || f.results?.[uid.person(enemy)] === "successed") bad++;
+    }
+  }
+  check("race grudges and sympathies restrict quest endings", n >= 30 && bad === 0, `${n} quests, ${bad} wrong results`);
+}
+
 // 3. heroes walk quest chains in the engine: quests end, power goes to the world, nothing gets stuck
 const DAY = (24 * 3600) / TICK_SEC;
 for (let n = 0; n < 4; n++) {

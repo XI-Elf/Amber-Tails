@@ -9,6 +9,7 @@
 // applyCityOverrides (called from setWorld), so every module keeps reading PLACES / PERSONS.
 import { PERSONS, PLACES, WORLD_BALANCE as C, type PersonDef, type PlaceDef } from "./world_data.js";
 import { registerPlaceName } from "./speech.js";
+import { raceTension } from "./race_relations.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -148,6 +149,9 @@ export function raceDiscrimination(id: number): number {
   if (!off || !dom || dom === off) return 0;
   return PLACE_STABILITY_PENALTY_FOR_RACES * ((races[dom] || 0) - (races[off] || 0));
 }
+
+/** «межрасовая напряжённость»: peoples in open conflict living in one city (api/_lib/race_relations.ts) */
+export const cityRaceTension = (id: number): number => raceTension(placeDemographics(id));
 
 // ---------- effects of laws on a city (places/objects.py _effects_generator) ----------
 /** src: where production comes from or goes to (spec 2026-12-09, section 4): local production, import, export,
