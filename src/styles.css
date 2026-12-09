@@ -525,3 +525,12 @@ main { min-width:0; }
 .fan-arrow { width: 40px; height: 34px; padding: 0; font-size: 1.4rem; line-height: 1; }
 @media (min-width: 681px) { .fan { --cw: 232px; margin: 4px 0 0; } .fan-slot { margin: 0 calc(var(--cw) * -0.04); } }
 @media (prefers-reduced-motion: reduce) { .fan-slot { transition: none; } }
+
+/* Модерация → Безопасность (admin only) */
+.security-status { border: 1px solid var(--line); padding: .75rem 1rem; margin: .75rem 0 1.25rem; background: var(--surface-2); }
+.security-checks { list-style: none; padding: 0; margin: .25rem 0 .75rem; display: grid; gap: .4rem; }
+.security-checks li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .5rem; align-items: start; overflow-wrap: anywhere; }
+.security-mark { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; font-weight: 700; color: var(--on-dark); background: var(--slate); }
+.security-ok .security-mark { background: var(--energy); }
+.security-warn .security-mark { background: var(--amber); color: var(--on-amber); }
+.security-fail .security-mark { background: var(--err); }
