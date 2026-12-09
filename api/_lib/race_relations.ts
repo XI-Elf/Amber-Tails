@@ -73,7 +73,9 @@ export const ATTITUDES: Record<RaceId, Record<RaceId, Attitude | undefined>> = {
   },
 };
 
-/** Open conflicts, exactly as the owner listed them: [side that starts it, target]. */
+/** Open conflicts, exactly as the owner listed them: [side, target]. A separate parameter from ATTITUDES:
+ *  never derived from aggression, dislike or contempt, never mirrored automatically, and it does not change
+ *  the attitude. No entry in one direction does not mean that side cannot defend itself. */
 export const DIRECT_CONFLICTS: [RaceId, RaceId][] = [
   ["ELF", "ORC"],
   ["ELF", "GOBLIN"],
@@ -96,5 +98,5 @@ export const attitude = (from: string, to: string): Attitude | undefined =>
 export const inConflict = (from: string, to: string): boolean =>
   DIRECT_CONFLICTS.some(([x, y]) => x === from && y === to);
 
-/** True when the two peoples are in open conflict in either direction. */
+/** True when at least one of the two peoples has an open conflict with the other. */
 export const atWar = (a: string, b: string): boolean => inConflict(a, b) || inConflict(b, a);

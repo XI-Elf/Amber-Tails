@@ -13,11 +13,14 @@ for (const a of RACE_IDS) for (const b of RACE_IDS) {
 }
 for (const [x, y] of DIRECT_CONFLICTS) check(`conflict ${x}-${y} names two different peoples`, x !== y && !!attitude(x, y));
 check("no duplicate conflicts", new Set(DIRECT_CONFLICTS.map((p) => p.join())).size === DIRECT_CONFLICTS.length);
-// every listed conflict has a hostile side in the matrix (warmth -2 or aggressive)
-for (const [x, y] of DIRECT_CONFLICTS) {
-  const hostile = (p: string, q: string) => { const t = attitude(p, q)!; return t.aggressive || t.warmth === -2; };
-  check(`conflict ${x}-${y} backed by the matrix`, hostile(x, y) || hostile(y, x));
-}
+// conflicts are their own list, independent of attitudes: 11 directions = 5 two-way pairs + DWARF -> ORC
+check("11 conflict directions", DIRECT_CONFLICTS.length === 11);
+const twoWay = DIRECT_CONFLICTS.filter(([x, y]) => inConflict(y, x)).map(([x, y]) => [x, y].sort().join("-"));
+check("5 two-way pairs", new Set(twoWay).size === 5, [...new Set(twoWay)].join());
+const oneWay = DIRECT_CONFLICTS.filter(([x, y]) => !inConflict(y, x)).map((p) => p.join("->"));
+check("only DWARF->ORC is one-way", oneWay.length === 1 && oneWay[0] === "DWARF->ORC", oneWay.join());
+check("conflict without aggression is allowed", inConflict("GOBLIN", "ELF") && !attitude("GOBLIN", "ELF")!.aggressive);
+check("contempt without conflict is allowed", !atWar("DWARF", "GOBLIN") && attitude("DWARF", "GOBLIN")!.shade === "contempt");
 check("directional conflict", inConflict("DWARF", "ORC") && !inConflict("ORC", "DWARF") && atWar("ORC", "DWARF"));
 check("unknown race", attitude("WINGED", "ELF") === undefined && !atWar("WINGED", "ELF"));
 
