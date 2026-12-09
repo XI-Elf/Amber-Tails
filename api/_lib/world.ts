@@ -3,7 +3,7 @@
 //   game/places/objects.py (city effects), game/places/modifiers.py (specializations), game/persons/objects.py and
 //   economic.xls (Masters' effects), game/map/storage (cell safety/transport), game/politic_power (power fractions).
 // The map itself is generated offline by scripts/generate_landscape.py into world_data.ts.
-import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, RACE_RELATIONS, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
+import { CITY_KEPT_FROM, CITY_LAYOUT, ECONOMIC, LEGACY_NAMES, MAP_H, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, MAP_W, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, WORLD_BALANCE as C, type PersonDef, type PlaceDef, type RegionDef } from "./world_data.js";
 import {
   baseTerrain, cellAt, cellIndex, DEV_DECAY_PER_HOUR, DEV_GROW_PER_HOUR, devTargets, hexDist, knownAtStart,
   hexNeighbors, madeTerrain, nextFrontier, planPath, stepHex, TERRAIN_FX, TERRAIN_NAMES, type Developer,
@@ -14,7 +14,7 @@ import {
   MAX_PRODUCTION_FROM_TAX, type CityState,
 } from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
-export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, RACE_RELATIONS, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
+export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
 export interface WorldState extends PoliticsState, CityState {

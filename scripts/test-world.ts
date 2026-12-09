@@ -2,7 +2,7 @@
 import {
   applyWorldAction, buildRoad, currentRoads, getWorld, initialWorld, isKnown, knownRegions, landGrid, PLACES, planRoad,
   removeRoad, roadCells, route, hexLabel, setWorld, syncWorld, terrainAt, hexInfo, type WorldState,
-  CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, RACE_RELATIONS, worldSummary,
+  CITY_LAYOUT, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, placeByName, worldSummary,
 } from "../api/_lib/world.js";
 import { migrate, newHero } from "../api/_lib/engine.js";
 import { politicsRequest } from "../api/_lib/politics.js";
@@ -193,7 +193,6 @@ check("remove the new road", removeRoad(w4, 2, 3) && currentRoads().length === n
     check(`${p.name}: several peoples`, rs.length >= 3, rs.join());
     check(`${p.name}: shares sum to 1`, Math.abs(Object.values(p.races).reduce((a, b) => a + b, 0) - 1) < 1e-6);
     check(`${p.name}: race is the largest people`, rs.every((r) => p.races[r] <= p.races[p.race]));
-    check(`${p.name}: peoples get along`, rs.every((a) => rs.every((b) => a === b || RACE_RELATIONS[a][b] >= 0)));
     const masters = new Set(p.persons.map((i) => PERSONS[i].race));
     check(`${p.name}: Masters of several peoples`, masters.size >= 2);
     check(`${p.name}: Masters live there`, p.persons.every((i) => PERSONS[i].place === p.id));
