@@ -1,11 +1,12 @@
 // Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "combine" | "learn", ... }
 // Verifies the Supabase session, simulates elapsed time and saves through
-// secret-gated RPCs (game_load / game_create / game_save).
+// secret-gated RPCs (game_load2 / game_create / game_save2, see api/_lib/herodb.ts).
 import { withMonitoring } from "./_lib/monitoring.js";
 import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
 import { authDb, GAME_SECRET as SECRET, SUPABASE_URL, requireServerEnv, serviceDb as db } from "./_lib/env.js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
+import { loadHero, saveHero } from "./_lib/herodb.js";
 import { deliverArenaResults } from "./_lib/arena.js";
 import { loadArena } from "./_lib/arenadb.js";
 import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
@@ -65,9 +66,9 @@ async function handler(req: any, res: any) {
   if (allowed === false) return res.status(429).json({ error: "Слишком много запросов, подожди минуту" });
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: rows, error } = await db.rpc("game_load", { p_user: user.id, p_secret: SECRET });
-    if (error) { console.error("game_load", error); return res.status(500).json({ error: "Ошибка сервера" }); }
-    const row = rows?.[0];
+    const { hero: loaded, error } = await loadHero(db, user.id, SECRET);
+    if (error || !loaded) { console.error("game_load", error); return res.status(500).json({ error: "Ошибка сервера" }); }
+    const row = loaded.row;
     const now = Date.now();
 
     if (!row) {
@@ -121,10 +122,7 @@ async function handler(req: any, res: any) {
       // no tick elapsed and no action changed the hero: answer without rewriting the row
       return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError, memberKey, saved: false });
     }
-    const { data: ok, error: e } = await db.rpc("game_save", {
-      p_user: user.id, p_state: state, p_level: state.level,
-      p_last_tick: new Date(lastTick).toISOString(), p_version: row.version, p_secret: SECRET,
-    });
+    const { data: ok, error: e } = await saveHero(db, user.id, SECRET, loaded, state, lastTick);
     if (e) { console.error("game_save", e); return res.status(500).json({ error: "Ошибка сервера" }); }
     if (!ok) continue; // concurrent update, retry
     await flushWorldActions(db, SECRET, outbox, now, { key: memberKey, name: state.name });
