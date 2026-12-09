@@ -4,7 +4,7 @@
 import { withMonitoring } from "./_lib/monitoring.js";
 import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { authDb, GAME_SECRET as SECRET, requireServerEnv, serviceDb as db } from "./_lib/env.js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
 import { deliverArenaResults } from "./_lib/arena.js";
 import { loadArena } from "./_lib/arenadb.js";
@@ -17,15 +17,7 @@ import {
 // guild services of emissaries' events (task board, escort, companions support) read the shared world
 setClanHooks(clanHooks(getWorld) as any);
 
-const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
-const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
-// Optional: with the service role key the RPCs can be closed to every public role
-// (supabase/pending_0004_service_role_only.sql). Without it they run as the player.
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const SECRET = process.env.GAME_SERVER_SECRET!;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
-const authDb = createClient(URL, ANON, opts);
-const serviceDb = SERVICE ? createClient(URL, SERVICE, opts) : null;
+// The RPCs are closed to every public role (migration 0006): the server calls them with the service role key.
 const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "combine", "learn", "pick", "politics"]);
 const MAX_BODY = 4096;
 
@@ -52,7 +44,7 @@ function parseBody(raw: unknown): Record<string, any> | null {
 
 async function handler(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-  if (!SECRET) return res.status(500).json({ error: "Server is not configured" });
+  if (!requireServerEnv(res)) return;
   const ip = String(req.headers["x-real-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || "?").trim();
   if (!ipAllowed(ip, Date.now())) return res.status(429).json({ error: "Слишком много запросов, подожди минуту" });
   if (Number(req.headers["content-length"] || 0) > MAX_BODY) return res.status(413).json({ error: "Слишком большой запрос" });
@@ -68,7 +60,6 @@ async function handler(req: any, res: any) {
   const action: string = String(body.action || "state");
   if (!ACTIONS.has(action)) return res.status(400).json({ error: "Неизвестное действие" });
 
-  const db = serviceDb ?? createClient(URL, ANON, { ...opts, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data: allowed, error: rateErr } = await db.rpc("game_rate", { p_user: user.id, p_secret: SECRET });
   if (rateErr) return res.status(500).json({ error: "Ошибка сервера" });
   if (allowed === false) return res.status(429).json({ error: "Слишком много запросов, подожди минуту" });
@@ -100,7 +91,7 @@ async function handler(req: any, res: any) {
     syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
-    if (serviceDb) { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
+    { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
     // gifts from guild events («Слава Хранителей», «Тёмные ритуалы») wait in the world until the member's hero comes by
     if (state.clanId) for (const g of giftsFor(world, memberKey, state.giftSeen ?? 0)) {
       receiveGuildGift(state, g.kind, g.from, now);
