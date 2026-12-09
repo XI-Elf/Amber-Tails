@@ -5,14 +5,24 @@
   (по умолчанию amber-tails.vercel.app и localhost), скрытое поле-ловушка `website`,
   лимит 3 регистрации в час с одного IP и 60 в час всего (`public.signup_rate`),
   пароль 8–72 символа, ограничение размера запроса.
-- **Капча Cloudflare Turnstile** — включается сама, когда заданы ключи:
-  `TURNSTILE_SECRET_KEY` в секретах edge-функций Supabase и
-  `VITE_TURNSTILE_SITE_KEY` в переменных Vercel (нужен новый деплой).
+- **Капча Cloudflare Turnstile** — обязательна: `TURNSTILE_SECRET_KEY` в секретах edge-функций Supabase и
+  `VITE_TURNSTILE_SITE_KEY` в переменных Vercel (нужен новый деплой). Без секрета или ключа service role
+  функция `signup` не создаёт аккаунты и отвечает 503 «Регистрация временно закрыта».
 - **`/api/game`**: 30 запросов в минуту на игрока (`public.game_rate`, в базе),
   120 в минуту с одного IP (в памяти инстанса), белый список действий,
   лимит тела 4 КБ, битый JSON даёт 400, внутренние ошибки базы не уходят клиенту.
 - **RPC игры** вызываются с JWT игрока; после миграции 0004 роль `anon` их вызвать не может.
   Секрет `GAME_SERVER_SECRET` остаётся вторым замком.
+- **Без ключей сервер не работает «наполовину»**: если в Vercel нет `SUPABASE_URL`/`VITE_SUPABASE_URL`,
+  ключа anon, `SUPABASE_SERVICE_ROLE_KEY` или `GAME_SERVER_SECRET`, функции `/api/game`, `/api/world`,
+  `/api/arena`, `/api/influence` отвечают 503 `server_not_configured`, а в логе Vercel пишут, какой
+  переменной нет (`[config] ... missing: ...`). Значения никогда не логируются (`api/_lib/env.ts`).
+- **Страница «Безопасность»** (вкладка «Модерация», видна только администратору): `/api/security`
+  проверяет переменные сервера, капчу, секрет игры, число администраторов, RLS, закрытость серверных RPC,
+  функции для гостей, `search_path` у security definer и публичные хранилища. Показывает только
+  «задано / не задано», без значений. Нужна миграция `20261209120000_security_status.sql`.
+- **`npm run security-check`** (последний шаг `npm test`): ищет в отслеживаемых файлах личные email,
+  ключи Supabase кроме anon, приватные ключи и токены.
 
 ## Порядок выката
 1. `0003_rate_limits.sql` — применена (только добавляет функции).
@@ -30,3 +40,49 @@
   «Allow new users to sign up», чтобы ботам был недоступен обход через `/auth/v1/signup`
   (наша edge-функция создаёт аккаунты через admin API и продолжит работать).
 - Проверка утёкших паролей (HaveIBeenPwned) доступна на тарифе Pro.
+
+## Назначить администратора
+Почта администратора не хранится в репозитории. Роль выдаётся вручную в Supabase → SQL Editor
+(после того как аккаунт зарегистрирован и подтверждён), подставив свой адрес:
+
+```sql
+insert into public.site_roles(user_id, role)
+select id, 'admin' from auth.users
+where lower(email) = lower('ВАШ_EMAIL') and email_confirmed_at is not null
+on conflict (user_id) do update set role = 'admin';
+```
+
+Проверка: `select count(*) from public.site_roles where role = 'admin';` должно быть 1.
+Модераторов администратор назначает сам на странице «Модерация».
+
+## Чек-лист безопасности
+Проходить перед каждым релизом и после смены ключей. Большую часть показывает страница «Безопасность».
+
+**Репозиторий**
+- [ ] `npm test` зелёный, включая `security-check` (нет личных email и секретных ключей).
+- [ ] В коде и миграциях нет email, паролей, ключей service role; `.env` не в git.
+- [ ] Новые миграции не выдают `anon`/`authenticated` права на функции с `p_secret`.
+
+**Vercel (Production и Preview)**
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` и `GAME_SERVER_SECRET` заданы как Sensitive.
+- [ ] `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY` заданы.
+- [ ] После изменения переменных сделан новый деплой; на «Безопасности» нет красных пунктов.
+
+**Supabase**
+- [ ] Секреты edge-функций: `TURNSTILE_SECRET_KEY` (и `ALLOWED_ORIGINS`, если домен другой).
+- [ ] Функция `signup` задеплоена текущей версией (`supabase functions deploy signup`).
+- [ ] Ровно один администратор; RLS включена на всех таблицах; публично только хранилище `newspaper-art`.
+- [ ] Authentication → «Allow new users to sign up» выключено.
+- [ ] Security Advisor в панели без ошибок.
+
+**После утечки ключа**
+- [ ] Выпустить новый ключ (Supabase → API Keys / Cloudflare Turnstile / новый `GAME_SERVER_SECRET`
+      в Vercel и в `private.config`), обновить переменные, задеплоить, проверить «Безопасность».
+- [ ] Удаление из истории git не отменяет утечку: ключ всё равно меняют.
+
+## Email в истории git
+До миграции `20261208180000` почта администратора лежала в файле миграции (коммиты `4aab0c2` и `2e5083c`,
+PR #43). Из текущего кода она убрана. Чтобы убрать её из истории, нужна перезапись истории
+(`git filter-repo --replace-text`) и force-push в `main`; это делается только с отдельного согласия владельца.
+Даже после этого копия остаётся в ссылках PR (`refs/pull/43/*`) и кэше GitHub, пока их не удалит поддержка GitHub,
+и в уже сделанных клонах и форках.

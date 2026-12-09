@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./supabase";
 import { EntityLink } from "./EntityLink";
 import NewspaperDesk from "./NewspaperDesk";
+import SecurityStatus from "./SecurityStatus";
 
 type Note = { id: string; kind: string; subject: string; title: string; body: string; created_at: string; moderation_status: string };
 type Report = { id: string; target_kind: "hero" | "note"; target_id: string; reason: string; created_at: string };
@@ -46,6 +47,7 @@ export default function Moderation({ role }: { role: string }) {
   return <section className="card narrow wide moderation"><h2>Модерация</h2>
     <p>Редакция проверяет новые статьи и жалобы. Печати по-прежнему настоящие, насколько это известно печатям.</p>
     {message && <p role="status">{message}</p>}
+    {role === "admin" && <SecurityStatus />}
     <NewspaperDesk />
     {role === "admin" && <section><h3>Права модераторов</h3>
       <form className="form" onSubmit={(event: FormEvent<HTMLFormElement>) => {
