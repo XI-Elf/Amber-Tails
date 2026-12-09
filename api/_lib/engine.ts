@@ -1376,9 +1376,11 @@ function markerRewardBonus(h: HeroState, marker: number) {
 }
 const upgradeEquipmentCost = (h: HeroState) => Math.round(normalActionPrice(h.level) * SPENDINGS.find((s) => s[0] === "BUYING_ARTIFACT")![3] * 0.75);
 /** game/quests/logic.py get_knowledge_base: the hero, the nearest cities, their Masters and the hero's preferences */
-function questWorld(h: HeroState): QWorld {
+function questWorld(h: HeroState, asked = false): QWorld {
   const here = heroPlace(h);
-  const size = h.stats.quests === 0 ? 2 : QUEST_REGION_SIZE;
+  // the first quest of a new hero stays close to home; a quest the player asks for (card, emissary) gets the full region,
+  // otherwise in a region of two cities only one quest type fits and the request could fail (~0.5% of emissary quests)
+  const size = h.stats.quests === 0 && !asked ? 2 : QUEST_REGION_SIZE;
   const near = [...PLACES].sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y)).slice(0, size);
   const friend = h.prefs.friend ?? undefined, enemy = h.prefs.enemy ?? undefined;
   const mob = h.prefs.mob ? MOBS.findIndex((m) => m[0] === h.prefs.mob) : -1;
@@ -1697,7 +1699,7 @@ function prepareQuest(h: HeroState, target?: QuestTarget): KB | null {
   const prios = questPriorities(h);
   const types = spec ? shuffleByPriority(QUEST_RECORDS.filter((r) => r.cards).map((r): [string, number] => [r.type, r.priority]), rnd)
     : shuffleByPriority(prios, rnd);
-  return generateQuest(questWorld(h), types, rnd, spec, spec ? 8 : 3, spec ? [] : excludedQuests(h, prios.length));
+  return generateQuest(questWorld(h, !!spec), types, rnd, spec, spec ? 8 : 3, spec ? [] : excludedQuests(h, prios.length));
 }
 export function newQuest(h: HeroState, t: number, target?: QuestTarget): boolean {
   const kb = prepareQuest(h, target);

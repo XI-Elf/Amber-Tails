@@ -78,6 +78,19 @@ for (const action of ["help", "harm"] as const) {
   check("race grudges and sympathies restrict quest endings", n >= 30 && bad === 0, `${n} quests, ${bad} wrong results`);
 }
 
+// a quest the player asks for (card, emissary) must not fail for a hero before the first quest (small region)
+{
+  let failedQuests = 0;
+  const targets = [{ placeId: 0, action: "help" as const }, { placeId: 0, action: "harm" as const }, { personId: PERSONS.find((p) => p.place === 0)!.id, action: "help" as const }, { emissaryId: 1, placeId: 0, action: "help" as const }];
+  // emissary quests failed ~0.6% of the time in a region of two cities: 1000 tries catch that almost surely
+  for (let i = 0; i < 1000; i++) for (const target of i < 150 ? targets : targets.slice(-1)) {
+    const h = newHero("Новичок", "m", Date.UTC(2026, 0, 1));
+    (h as any).placeId = 0; h.town = PLACES[0].name; h.mode = "town";
+    if (!newQuest(h, Date.UTC(2026, 0, 1), target)) failedQuests++;
+  }
+  check("asked-for quests of a new hero always start", failedQuests === 0, `${failedQuests} failed`);
+}
+
 // 3. heroes walk quest chains in the engine: quests end, power goes to the world, nothing gets stuck
 const DAY = (24 * 3600) / TICK_SEC;
 for (let n = 0; n < 4; n++) {
