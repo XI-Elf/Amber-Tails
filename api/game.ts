@@ -1,9 +1,12 @@
 // Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "combine" | "learn", ... }
 // Verifies the Supabase session, simulates elapsed time and saves through
-// secret-gated RPCs (game_load / game_create / game_save).
+// secret-gated RPCs (game_load2 / game_create / game_save2, see api/_lib/herodb.ts).
+import { withMonitoring } from "./_lib/monitoring.js";
+import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { authDb, GAME_SECRET as SECRET, SUPABASE_URL, requireServerEnv, serviceDb as db } from "./_lib/env.js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
+import { loadHero, saveHero } from "./_lib/herodb.js";
 import { deliverArenaResults } from "./_lib/arena.js";
 import { loadArena } from "./_lib/arenadb.js";
 import { clanHooks, giftsFor, politicsRequest, syncHeroClan } from "./_lib/politics.js";
@@ -15,15 +18,7 @@ import {
 // guild services of emissaries' events (task board, escort, companions support) read the shared world
 setClanHooks(clanHooks(getWorld) as any);
 
-const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
-const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
-// Optional: with the service role key the RPCs can be closed to every public role
-// (supabase/pending_0004_service_role_only.sql). Without it they run as the player.
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const SECRET = process.env.GAME_SERVER_SECRET!;
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
-const authDb = createClient(URL, ANON, opts);
-const serviceDb = SERVICE ? createClient(URL, SERVICE, opts) : null;
+// The RPCs are closed to every public role (migration 0006): the server calls them with the service role key.
 const ACTIONS = new Set(["state", "create", "bless", "choose", "card", "combine", "learn", "pick", "politics"]);
 const MAX_BODY = 4096;
 
@@ -48,17 +43,16 @@ function parseBody(raw: unknown): Record<string, any> | null {
   return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, any>) : null;
 }
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-  if (!SECRET) return res.status(500).json({ error: "Server is not configured" });
+  if (!requireServerEnv(res)) return;
   const ip = String(req.headers["x-real-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || "?").trim();
   if (!ipAllowed(ip, Date.now())) return res.status(429).json({ error: "Слишком много запросов, подожди минуту" });
   if (Number(req.headers["content-length"] || 0) > MAX_BODY) return res.status(413).json({ error: "Слишком большой запрос" });
 
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === "undefined") return res.status(401).json({ error: "Нужно войти" });
-  const { data: auth } = await authDb.auth.getUser(token);
-  const user = auth?.user;
+  const user = await verifyUser(token, SUPABASE_URL, authDb);
   if (!user) return res.status(401).json({ error: "Нужно войти" });
 
   let body: Record<string, any> | null;
@@ -67,15 +61,14 @@ export default async function handler(req: any, res: any) {
   const action: string = String(body.action || "state");
   if (!ACTIONS.has(action)) return res.status(400).json({ error: "Неизвестное действие" });
 
-  const db = serviceDb ?? createClient(URL, ANON, { ...opts, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data: allowed, error: rateErr } = await db.rpc("game_rate", { p_user: user.id, p_secret: SECRET });
   if (rateErr) return res.status(500).json({ error: "Ошибка сервера" });
   if (allowed === false) return res.status(429).json({ error: "Слишком много запросов, подожди минуту" });
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: rows, error } = await db.rpc("game_load", { p_user: user.id, p_secret: SECRET });
-    if (error) { console.error("game_load", error); return res.status(500).json({ error: "Ошибка сервера" }); }
-    const row = rows?.[0];
+    const { hero: loaded, error } = await loadHero(db, user.id, SECRET);
+    if (error || !loaded) { console.error("game_load", error); return res.status(500).json({ error: "Ошибка сервера" }); }
+    const row = loaded.row;
     const now = Date.now();
 
     if (!row) {
@@ -90,6 +83,7 @@ export default async function handler(req: any, res: any) {
     }
 
     let { w: world } = await loadWorld(db, SECRET, now); // world: shared cities state for the simulation
+    const stored = JSON.stringify(row.state); // to skip the write when nothing changed (before migrate, which may mutate)
     const state = migrate(row.state) as HeroState;
     // a guild created a moment ago may be missing from this instance's cached copy: check the fresh row before dropping it
     if (state.clanId && !world.clans?.[state.clanId]) world = (await loadWorld(db, SECRET, now, true)).w;
@@ -98,7 +92,7 @@ export default async function handler(req: any, res: any) {
     syncHeroClan(world, state, memberKey);
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
-    if (serviceDb) { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
+    { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }
     // gifts from guild events («Слава Хранителей», «Тёмные ритуалы») wait in the world until the member's hero comes by
     if (state.clanId) for (const g of giftsFor(world, memberKey, state.giftSeen ?? 0)) {
       receiveGuildGift(state, g.kind, g.from, now);
@@ -123,10 +117,12 @@ export default async function handler(req: any, res: any) {
     }
     const outbox = state.worldOutbox; delete state.worldOutbox;
     for (const a of outbox ?? []) if (a.kind === "clan" && a.op === "create") (a as any).leader = memberKey; // card «Братство»
-    const { data: ok, error: e } = await db.rpc("game_save", {
-      p_user: user.id, p_state: state, p_level: state.level,
-      p_last_tick: new Date(lastTick).toISOString(), p_version: row.version, p_secret: SECRET,
-    });
+    const prevTick = new Date(row.last_tick).getTime();
+    if (lastTick === prevTick && !outbox?.length && JSON.stringify(state) === stored) {
+      // no tick elapsed and no action changed the hero: answer without rewriting the row
+      return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError, memberKey, saved: false });
+    }
+    const { data: ok, error: e } = await saveHero(db, user.id, SECRET, loaded, state, lastTick);
     if (e) { console.error("game_save", e); return res.status(500).json({ error: "Ошибка сервера" }); }
     if (!ok) continue; // concurrent update, retry
     await flushWorldActions(db, SECRET, outbox, now, { key: memberKey, name: state.name });
@@ -136,3 +132,5 @@ export default async function handler(req: any, res: any) {
   }
   return res.status(409).json({ error: "Сервер занят, попробуй ещё раз" });
 }
+
+export default withMonitoring("game", handler);
