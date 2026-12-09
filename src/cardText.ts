@@ -1,7 +1,7 @@
 // What a Keeper card does, shown in the hand and the encyclopedia.
 // Wording follows The Tale card descriptions (the-tale/game/cards/effects.py, BSD-3-Clause), but each line says
 // what the Amber Tails engine really does (api/_lib/engine.ts useCard), with the numbers that engine uses.
-import { CARDS, CLASS_LEVEL, cardExpAt, cardGoldAt, cardInvMod, cardMod, CARD_MAX_POWER, habitCardAmount, TOP_CARD_POINTS_BONUS } from "../api/_lib/engine";
+import { CARDS, CLASS_LEVEL, cardExpAt, cardGoldAt, cardInvMod, cardMod, CARD_MAX_POWER, habitCardAmount, TOP_CARD_POINTS_BONUS, GIVE_COMMON_CARDS, HABIT_LIMIT, MAX_CARDS, STASH_MAX } from "../api/_lib/engine";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ru-RU");
 const pct = (x: number) => `${+(x * 100).toFixed(1)}%`;
@@ -9,7 +9,7 @@ const COMPANION_RARITY = ["обычного", "необычного", "редк�
 const ARTIFACT_RARITY = ["", "обычный", "редкий", "эпический"];
 const RISK_NOTE = "Риск меняется ровно на одну ступень, выбранную при применении (выше: больше денег и опыта за задания, отдых позже; ниже: наоборот).";
 
-type Describe = (args: string, level?: number) => [string, string?];
+type Describe = (args: string, level?: number, rarity?: number) => [string, string?];
 const T: Record<string, Describe> = {
   AddGold: (a, lvl) => [`Герой получает монеты${lvl ? `: ${fmt(cardGoldAt(lvl, a))} зол. на ${lvl}-м уровне` : ""}. Сумма растёт с уровнем героя и редкостью карты (×${+cardMod(a, 1).toFixed(1)} от обычной).`],
   KeepersGoods: (a) => [`Добавляет ${fmt(cardMod(a, 1))} ед. товаров на склад города, где сейчас герой. Город растёт, когда товаров набирается достаточно. Золота герою карта не даёт.`],
@@ -23,10 +23,10 @@ const T: Record<string, Describe> = {
   InstantMonsterKill: () => ["Мгновенно убивает монстра, с которым сражается герой.", "только в бою"],
   HealCompanion: (a) => [`Восстанавливает спутнику ${fmt(cardMod(a, 15))} здоровья (не выше максимума).`, "нужен спутник"],
   GetCompanion: (a) => [`Герой получает нового спутника ${COMPANION_RARITY[Math.max(0, ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"].findIndex((r) => a.endsWith(r)))]} качества. Если спутник уже есть, он покинет героя.`],
-  ChangeHabit: (a) => [`Сдвигает черту характера на ${habitCardAmount(a)}: игрок выбирает честь или миролюбие и сторону, плюс или минус. Сдвиг точный, способности и вещи его не меняют. Предел шкалы ±1000.`],
+  ChangeHabit: (a) => [`Сдвигает черту характера на ${habitCardAmount(a)}: игрок выбирает честь или миролюбие и сторону, плюс или минус. Сдвиг точный, способности и вещи его не меняют. Предел шкалы ±${HABIT_LIMIT}.`],
   AddCompanionExpirence: (a) => [`Даёт спутнику ${fmt(cardMod(a, 10))} опыта слаженности. Очко слаженности стоит столько опыта, сколько очков уже накоплено, плюс один. Максимум 100.`, "нужен спутник"],
-  ShortTeleport: () => ["Переносит героя к ближайшей точке задания: конец текущего участка пути. На обратном пути ведёт сразу в город.", "только в пути"],
-  LongTeleport: () => ["Действует так же, как «короткий срыв»: переносит героя к ближайшей точке задания. На обратном пути ведёт сразу в город.", "только в пути"],
+  ShortTeleport: () => ["Переносит героя вперёд на треть текущего участка пути, но не дальше его конца. На обратном пути ведёт сразу в город.", "только в пути"],
+  LongTeleport: () => ["Переносит героя в конец текущего участка пути, к ближайшей точке задания. На обратном пути ведёт сразу в город.", "только в пути"],
   SharpRandomArtifact: () => ["Случайный артефакт из экипировки получает +1 к силе. Максимальная прочность при этом падает на 4%."],
   SharpAllArtifacts: () => ["Каждый надетый артефакт получает +1 к силе. Максимальная прочность каждого падает на 4%."],
   RepairRandomArtifact: () => ["Полностью чинит случайный надетый артефакт. Силу не меняет.", "нужен изношенный артефакт"],
@@ -39,7 +39,7 @@ const T: Record<string, Describe> = {
   FreezeCompanion: () => ["Спутник уходит и возвращается картой «спутник» его редкости. Слаженность не сохраняется.", "нужен спутник"],
   Regeneration: () => ["Полностью восстанавливает здоровье героя."],
   StopIdleness: () => ["Полностью лечит героя в городе и сразу отправляет его на новое задание.", "только в городе"],
-  GiveCommonCards: (a) => [`Даёт ${fmt(Math.ceil(cardMod(a, 1)))} обычных карт. Сколько не поместится в руку (максимум 20), пропадёт.`],
+  GiveCommonCards: (a, _l, r) => [`Даёт ${GIVE_COMMON_CARDS[r ?? 0] ?? Math.ceil(cardMod(a, 1))} обычных карт. Что не влезет в руку (${MAX_CARDS}), ждёт в сховище (${STASH_MAX}); сверх этого пропадёт.`],
   ChangeItemOfExpenditure: () => ["Меняет цель, на которую герой копит деньги. Цель выбирает игрок."],
   ChangePreference: () => [`Меняет одно предпочтение героя: игрок выбирает какое и на что. ${RISK_NOTE}`],
   ChangeHistory: () => ["Меняет случайную сторону прошлого героя (воспитание, возраст смерти или первую смерть) на другой вариант."],
@@ -60,7 +60,7 @@ export function cardText(id: number, level?: number): { text: string; when?: str
   const c = CARDS[id];
   const d = c && T[c.effect];
   if (!d) return { text: "Эта карта пока не работает." };
-  const [text, when] = d(c.args, level);
+  const [text, when] = d(c.args, level, c.rarity);
   return { text, when };
 }
 

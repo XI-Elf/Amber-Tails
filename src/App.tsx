@@ -5,7 +5,7 @@ import { gameCall, signUp, supabase } from "./supabase";
 import { pollRetryDelay, usePageVisible } from "./polling";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, habitCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, habitCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, STASH_MAX, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -363,6 +363,7 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
     <>
       <div className="hand-head">
         <h3>Карты Хранителя <span className="muted small">{h.cards.length} / {MAX_CARDS}</span></h3>
+        {!!h.cardStash?.length && <p className="muted small">Сховище {h.cardStash.length} / {STASH_MAX}: карты ждут места в руке ({[...new Set(h.cardStash.map((c) => CARDS[c.id].title))].slice(0, 6).join(", ")}{new Set(h.cardStash.map((c) => c.id)).size > 6 ? "…" : ""}).</p>}
         {h.cards.length > 0 && (
           <button className={`linkish${merging ? " on" : ""}`} aria-pressed={merging} onClick={() => merging ? stop() : setMerging(true)}>
             {merging ? "Готово" : "Превратить карты"}
