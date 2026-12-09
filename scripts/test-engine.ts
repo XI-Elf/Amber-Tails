@@ -1,8 +1,9 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
 import { CARDS, combineCards, combinePlan, COMBINE_ERRORS, MAX_CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
-  contentLevel, CONTENT_LEVEL_ABOVE, changeCardOptions, RISK_LEVELS, artifactEffect, bagSize, MOD, heroBattleAbilities } from "../api/_lib/engine.js";
+  contentLevel, CONTENT_LEVEL_ABOVE, changeCardOptions, habitCardAmount, habitCardOptions, cardGoldAt, cardExpAt, cardMod, cardInvMod, STASH_MAX, HABIT_LIMIT, GIVE_COMMON_CARDS, CARD_MAX_POWER, TOP_CARD_POINTS_BONUS, RISK_LEVELS, artifactEffect, bagSize, MOD, heroBattleAbilities, habitText } from "../api/_lib/engine.js";
 import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
 import { PERSONS, PLACES } from "../api/_lib/world.js";
+import { cardText } from "../src/cardText.js";
 const TOWN_A = PLACES[0].name, TOWN_B = PLACES[1].name;
 
 let failed = 0, passed = 0;
@@ -56,11 +57,11 @@ for (let n = 0; n < 300; n++) {
     for (let i = 0; i < 5 && h.mode === "travel" && h.quest && h.quest.task?.k !== "move"; i++) step(h, T + i * 15000);
     if (h.mode !== "travel" || h.quest?.task?.k !== "move") continue;
     const task = h.quest!.task;
-    check("ShortTeleport to key point", useCard(h, give(h, cardId("ShortTeleport")), T) === null && !h.quest!.task
+    check("LongTeleport to key point", useCard(h, give(h, cardId("LongTeleport")), T) === null && !h.quest!.task
       && (task.stop < 1 ? h.quest!.pos!.road?.[1] === task.to : h.quest!.pos!.at === task.to));
     h.quest!.task = { k: "wait", type: "chatting", left: 3, prob: 0 };
     const n0 = h.cards.length;
-    check("Teleport refused while not moving", !!useCard(h, give(h, cardId("LongTeleport")), T) && h.cards.length === n0 + 1);
+    check("Teleport refused while not moving", !!useCard(h, give(h, cardId("ShortTeleport")), T) && h.cards.length === n0 + 1);
     tested++;
   }
   check("quests with a move to teleport", tested === 5, String(tested));
@@ -98,7 +99,7 @@ for (let n = 0; n < 40; n++) {
   h.nextSpending = "INSTANT_HEAL"; // the starting spending is random and may already be EXPERIENCE
   check("ChangeItemOfExpenditure", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") === null && h.nextSpending === "EXPERIENCE");
   check("ChangeItemOfExpenditure refuses the current goal", useCard(h, give(h, cardId("ChangeItemOfExpenditure")), T, "EXPERIENCE") !== null);
-  check("ChangePreference", useCard(h, give(h, cardId("ChangePreference")), T, "risk:VERY_HIGH") === null && h.prefs.risk === "VERY_HIGH");
+  check("ChangePreference", useCard(h, give(h, cardId("ChangePreference")), T, "risk:up") === null && h.prefs.risk === "HIGH");
 }
 
 // 4. THICK: health follows the ability, also after a reset
@@ -365,8 +366,12 @@ for (let n = 0; n < 40; n++) {
 {
   const h = grown(12);
   const opts = changeCardOptions(h, "ChangePreference").options;
-  check("ChangePreference offers risk levels", opts.filter((o) => o[0].startsWith("risk:")).length === RISK_LEVELS.length - 1);
-  check("ChangePreference sets the chosen risk", useCard(h, give(h, cardId("ChangePreference")), T, "risk:LOW") === null && h.prefs.risk === "LOW");
+  check("ChangePreference offers risk one step up and down", opts.filter((o) => o[0].startsWith("risk:")).map((o) => o[0]).join() === "risk:up,risk:down");
+  check("risk card: one step down", useCard(h, give(h, cardId("ChangePreference")), T, "risk:down") === null && h.prefs.risk === "LOW");
+  check("risk card refuses a level name", useCard(h, give(h, cardId("ChangePreference")), T, "risk:VERY_HIGH") !== null && h.prefs.risk === "LOW");
+  h.prefs.risk = "VERY_HIGH";
+  check("risk card stops at the top", useCard(h, give(h, cardId("ChangePreference")), T, "risk:up") !== null && h.prefs.risk === "VERY_HIGH");
+  h.prefs.risk = "NORMAL";
   for (const g of new Set(opts.map((o) => o[2]))) {
     const v = changeCardOptions(h, "ChangePreference").options.find((o) => o[2] === g)![0];
     const r = useCard(h, give(h, cardId("ChangePreference")), T, v);
@@ -374,6 +379,74 @@ for (let n = 0; n < 40; n++) {
   }
   // low risks no longer zero the quest money multiplier
   check("LOW/VERY_LOW keep part of quest money", RISK_LEVELS.every((r) => 1 + r[4] > 0));
+}
+// Worldview cards: the exact amount printed on the card, in the chosen direction, whatever the hero wears
+{
+  const amounts = CARDS.map((c, i) => [c, i] as const).filter(([c]) => c.effect === "ChangeHabit").sort((a, b) => a[0].rarity - b[0].rarity);
+  check("habit cards grow with rarity", amounts.every(([, i], k) => k === 0 || habitCardAmount(CARDS[i].args) > habitCardAmount(CARDS[amounts[k - 1][1]].args)));
+  for (const [c, i] of amounts) {
+    const n = habitCardAmount(c.args);
+    for (const [key, dir] of [["honor", 1], ["honor", -1], ["peace", 1], ["peace", -1]] as const) {
+      const h = grown(12); h.habits = { honor: 0, peace: 0 };
+      h.habits.honor = 0; h.habits.peace = 0;
+      const want = Math.max(-HABIT_LIMIT, Math.min(HABIT_LIMIT, dir * n));
+      const err = useCard(h, give(h, i), T, `${key}:${dir}`);
+      check(`habit card «${c.title}» ${key} ${dir > 0 ? "+" : "-"}${n}`, err === null && h.habits[key] === want, `${h.habits[key]} != ${want}`);
+    }
+  }
+  const h = grown(12); h.habits = { honor: 500, peace: 0 };
+  const one = amounts[0][1];
+  check("habit card: ability multipliers do not change the amount", (h.abilities.IDEOLOGICAL = 3, useCard(h, give(h, one), T, "honor:1") === null && h.habits.honor === 510));
+  h.habits.honor = HABIT_LIMIT;
+  check("habit card refuses at the limit", useCard(h, give(h, one), T, "honor:1") !== null && h.habits.honor === HABIT_LIMIT);
+  h.habits.honor = 1800;
+  check("a trait beyond 1000 is still the extreme interval", MOD.cloudedMind(h) || typeof habitText(h, "honor") === "string" && habitText(h, "honor") === habitText({ ...h, habits: { honor: 1000, peace: 0 } } as HeroState, "honor"));
+  check("habit card options list exact amounts", habitCardOptions(grown(12), one).map((o) => o[0]).join() === "honor:1,honor:-1,peace:1,peace:-1");
+}
+// Rewards grow with rarity inside every family of cards, and every card has its own description
+{
+  const rank = (c: typeof CARDS[number]) => c.effect === "AddGold" ? goldOf(c) : c.effect === "AddExperience" ? cardExpAt(20, c.args) : c.effect === "GiveCommonCards" ? GIVE_COMMON_CARDS[c.rarity] : cardMod(c.args, 1);
+  const goldOf = (c: typeof CARDS[number]) => cardGoldAt(20, c.args);
+  for (const eff of ["AddGold", "AddExperience", "KeepersGoods", "HealCompanion", "ChangeHabit", "AddCompanionExpirence", "GiveCommonCards", "GiveStability"]) {
+    const fam = CARDS.filter((c) => c.effect === eff).sort((a, b) => a.rarity - b.rarity);
+    check(`${eff}: reward grows with rarity`, fam.every((c, k) => k === 0 || rank(c) > rank(fam[k - 1])), fam.map(rank).join());
+  }
+  for (const eff of ["AddPoliticPower", "AddClansPoints"]) {
+    const fam = CARDS.filter((c) => c.effect === eff).sort((a, b) => a.rarity - b.rarity);
+    const v = (c: typeof CARDS[number]) => cardInvMod(c.args, eff === "AddClansPoints" ? TOP_CARD_POINTS_BONUS : CARD_MAX_POWER);
+    check(`${eff}: reward grows with rarity`, fam.every((c, k) => k === 0 || v(c) > v(fam[k - 1])));
+  }
+  CARDS.forEach((c, i) => {
+    const t = cardText(i, 12).text;
+    check(`card «${c.title}» has a description of its own`, !!t && !/пока не работает|общего мира|политикой/.test(t), t);
+    if (c.effect === "ChangeHabit") check(`card «${c.title}» shows its amount`, t.includes(String(habitCardAmount(c.args))), t);
+  });
+  check("risk card text says one step", cardText(CARDS.findIndex((c) => c.effect === "ChangePreference")).text.includes("ровно на одну ступень"));
+}
+// 56 cards in hand, the overflow waits in the stash (30) and walks back into the hand
+{
+  const h = grown(12); h.cards = []; h.cardMeta = []; h.cardStash = [];
+  const reg = cardId("Regeneration");
+  for (let i = 0; i < MAX_CARDS; i++) give(h, reg);
+  check("hand holds 56", h.cards.length === 56 && MAX_CARDS === 56);
+  const big = cardId("GiveCommonCards", (c) => c.rarity === 4);
+  check("legendary common-cards card gives 30", GIVE_COMMON_CARDS[4] === 30);
+  h.cards[0] = big;
+  check("play it with a full hand", useCard(h, 0, T) === null);
+  check("overflow goes to the stash", h.cards.length === MAX_CARDS && h.cardStash!.length === 29, `${h.cards.length}/${h.cardStash?.length}`);
+  give(h, big); h.cards.pop(); h.cardMeta!.pop(); h.cards[2] = big; useCard(h, 2, T);
+  check("stash is capped at 30", h.cardStash!.length === STASH_MAX, String(h.cardStash!.length));
+  const before = h.cardStash!.length;
+  h.hp = 1; h.cards[1] = reg; useCard(h, 1, T);
+  check("a freed place is filled from the stash", h.cards.length === MAX_CARDS && h.cardStash!.length === before - 1 && h.cardMeta!.length === h.cards.length);
+}
+// teleports: short = a third of the leg, long = the end of the leg
+{
+  const mk = () => { const h = grown(12); h.mode = "travel"; h.quest = { type: "x", title: "x", length: 10, progress: 0, reward: 0, task: { k: "move", from: 0, to: 1, length: 30, progress: 0, stop: 1, speed: 1, danger: 1 } } as any; return h; };
+  const a = mk(); useCard(a, give(a, cardId("ShortTeleport")), T);
+  check("short teleport: a third of the leg", (a.quest!.task as any)?.progress === 10, JSON.stringify(a.quest!.task));
+  const b = mk(); useCard(b, give(b, cardId("LongTeleport")), T);
+  check("long teleport: to the end of the leg", !b.quest!.task && b.quest!.pos?.at === 1, JSON.stringify(b.quest!.pos));
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
