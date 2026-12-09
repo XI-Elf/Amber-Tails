@@ -9,6 +9,12 @@ export default function EncyclopediaLayout({ children, section }: { children: Re
     <section className="card knowledge-shell">
       <header className="wiki-masthead"><a href="#/tab/knowledge">Энциклопедия Amber Tails</a><span>Статьи о Янтарном Уступе</span></header>
       <div className="wiki-layout">
+        <label className="wiki-mobile-nav">Раздел энциклопедии
+          <select value={section ?? ""} onChange={event => { location.hash = `#/tab/knowledge${event.target.value ? `/${event.target.value}` : ""}`; }}>
+            <option value="">Главная страница</option>
+            {ENCYCLOPEDIA_SECTIONS.map(kind => <option key={kind} value={kind}>{sectionLabel(kind)}</option>)}
+          </select>
+        </label>
         <nav className="wiki-sidebar" aria-label="Разделы энциклопедии">
           <strong>Навигация</strong>
           <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>

@@ -55,13 +55,14 @@ export default function App() {
     if (!session) { setSiteRole("player"); return; }
     supabase.rpc("site_role").then(({ data }) => setSiteRole(data ?? "player"));
   }, [session?.user.id]);
+  const [navOpen, setNavOpen] = useState(false);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+  useEffect(() => { window.scrollTo(0, 0); setNavOpen(false); }, [hash]);
   const entry = recovery ? null : readEntityRoute();
   const tab = recovery ? "hero" : entry ? "entry" : currentTab();
 
@@ -71,6 +72,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>К содержанию</a>
       <header className="top">
         <div className="brand">
           <span className="gem" aria-hidden />
@@ -79,8 +81,8 @@ export default function App() {
             <p>игра, в которой герой живёт сам</p>
           </div>
         </div>
-        <div className="brand-rule" aria-hidden><span /></div>
-        <nav className="tabs" aria-label="Разделы игры">
+        <button className="nav-toggle" type="button" aria-expanded={navOpen} aria-controls="site-navigation" onClick={() => setNavOpen(!navOpen)}>{navOpen ? "Закрыть" : `${TABS.find(([id]) => id === tab)?.[1] ?? "Статья"} · Меню`}</button>
+        <nav id="site-navigation" className={`tabs${navOpen ? " is-open" : ""}`} aria-label="Разделы игры" onKeyDown={event => { if (event.key === "Escape") { setNavOpen(false); document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus(); } }}>
           <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
           {TABS.filter(([k]) => (k !== "account" || session) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
@@ -90,7 +92,7 @@ export default function App() {
           {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
         </nav>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
         {tab === "world" && (
@@ -128,7 +130,7 @@ function DiaryPage() {
   useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);
   if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;
   if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
-  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
+  return <section className="card diary-page"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
 }
 
 function Auth() {

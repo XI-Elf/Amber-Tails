@@ -30,7 +30,7 @@ export default function MainMenu({ signedIn, ready, onOpen }: {
           disabled={!ready}
           onClick={() => onOpen("hero")}
         >
-          <img src="/art/menu/hero.webp" alt="" fetchPriority="high" />
+          <img src="/art/menu/hero.webp" alt="" {...{ fetchpriority: "high" }} />
           <span className="start-hero-caption">
             <span className="start-hero-location">Великий Срыв</span>
             <span className="start-action">{signedIn ? "К герою" : "Войти в игру"}</span>
@@ -39,7 +39,7 @@ export default function MainMenu({ signedIn, ready, onOpen }: {
 
         {destinations.map(([id, label]) => (
           <button key={id} type="button" className={`start-panel start-panel--${id}`} onClick={() => onOpen(id)}>
-            <img src={`/art/menu/${id}.webp`} alt="" />
+            <img src={`/art/menu/${id}.webp`} alt="" loading="lazy" decoding="async" />
             <span className="start-caption"><Icon name={id} />{label}</span>
           </button>
         ))}

@@ -1,0 +1,40 @@
+/* Watercolor atlas: shared palette, typography, spacing and theme tokens. */
+:root {
+  --bg: #e6d6b6; --surface: #f1e5c8; --surface-2: #e6d6b6; --ink: #2a2119; --muted: #685640;
+  --line: #a58b61; --frame: #806b4c; --frame-soft: #a58b61;
+  --amber: #c58a35; --amber-ink: #8a5212; --hp: #e3b91f; --hp-edge: #4a3320; --exp: #c98a2c;
+  --energy: #3f7b72; --foe: #8d4936; --err: #a3261c;
+  --teal: #1f4a45; --slate: #50625f; --rust: #8d4936; --night: #1f2a2e;
+  --on-dark: #f3ead4; --on-amber: #2a1a0b;
+  --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 24px -18px rgba(58,38,20,.55);
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --f-body: Alegreya, Georgia, "Times New Roman", serif;
+  --f-label: "Alegreya SC", Alegreya, Georgia, serif;
+  --f-display: Oranienbaum, "Playfair Display", Georgia, serif;
+  --radius: 2px; --control-height: 44px; --space: 8px;
+  --glow: rgba(255,250,235,.55);
+  color-scheme: light;
+}
+/* dark: a dusk night — slate/teal sheets, cream ink */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161d20; --surface: #1f282b; --surface-2: #283336; --ink: #efe4cc; --muted: #a99a80;
+    --line: #36423f; --frame: #b48a55; --frame-soft: #5b5a4a;
+    --amber: #e2a44a; --amber-ink: #f0bf6c; --hp: #e8c22c; --hp-edge: #0e1416; --exp: #e2a44a;
+    --energy: #5fa99c; --foe: #d4704f; --err: #ff8a7a;
+    --teal: #2f6b66; --slate: #3d4f5b; --rust: #b4573a; --night: #0f1517;
+    --on-dark: #f3ead4; --on-amber: #1b1208;
+    --shadow: 0 10px 28px -18px rgba(0,0,0,.9); --glow: rgba(226,164,74,.08);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161d20; --surface: #1f282b; --surface-2: #283336; --ink: #efe4cc; --muted: #a99a80;
+  --line: #36423f; --frame: #b48a55; --frame-soft: #5b5a4a;
+  --amber: #e2a44a; --amber-ink: #f0bf6c; --hp: #e8c22c; --hp-edge: #0e1416; --exp: #e2a44a;
+  --energy: #5fa99c; --foe: #d4704f; --err: #ff8a7a;
+  --teal: #2f6b66; --slate: #3d4f5b; --rust: #b4573a; --night: #0f1517;
+  --shadow: 0 10px 28px -18px rgba(0,0,0,.9); --glow: rgba(226,164,74,.08);
+  color-scheme: dark;
+}
+
