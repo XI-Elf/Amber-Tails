@@ -1,6 +1,7 @@
 // Vercel Function: POST /api/game  { action: "state" | "create" | "bless" | "choose" | "card" | "combine" | "learn", ... }
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
+import { withMonitoring } from "./_lib/monitoring.js";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
@@ -48,7 +49,7 @@ function parseBody(raw: unknown): Record<string, any> | null {
   return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, any>) : null;
 }
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!SECRET) return res.status(500).json({ error: "Server is not configured" });
   const ip = String(req.headers["x-real-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || "?").trim();
@@ -136,3 +137,5 @@ export default async function handler(req: any, res: any) {
   }
   return res.status(409).json({ error: "Сервер занят, попробуй ещё раз" });
 }
+
+export default withMonitoring("game", handler);
