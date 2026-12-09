@@ -2,6 +2,7 @@
 // Verifies the Supabase session, simulates elapsed time and saves through
 // secret-gated RPCs (game_load / game_create / game_save).
 import { withMonitoring } from "./_lib/monitoring.js";
+import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { flushWorldActions, loadWorld } from "./_lib/worlddb.js";
@@ -58,8 +59,7 @@ async function handler(req: any, res: any) {
 
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === "undefined") return res.status(401).json({ error: "Нужно войти" });
-  const { data: auth } = await authDb.auth.getUser(token);
-  const user = auth?.user;
+  const user = await verifyUser(token, URL, authDb);
   if (!user) return res.status(401).json({ error: "Нужно войти" });
 
   let body: Record<string, any> | null;
@@ -91,6 +91,7 @@ async function handler(req: any, res: any) {
     }
 
     let { w: world } = await loadWorld(db, SECRET, now); // world: shared cities state for the simulation
+    const stored = JSON.stringify(row.state); // to skip the write when nothing changed (before migrate, which may mutate)
     const state = migrate(row.state) as HeroState;
     // a guild created a moment ago may be missing from this instance's cached copy: check the fresh row before dropping it
     if (state.clanId && !world.clans?.[state.clanId]) world = (await loadWorld(db, SECRET, now, true)).w;
@@ -124,6 +125,11 @@ async function handler(req: any, res: any) {
     }
     const outbox = state.worldOutbox; delete state.worldOutbox;
     for (const a of outbox ?? []) if (a.kind === "clan" && a.op === "create") (a as any).leader = memberKey; // card «Братство»
+    const prevTick = new Date(row.last_tick).getTime();
+    if (lastTick === prevTick && !outbox?.length && JSON.stringify(state) === stored) {
+      // no tick elapsed and no action changed the hero: answer without rewriting the row
+      return res.json({ hero: state, lastTick, serverTime: now, tickSec: TICK_SEC, actionError, memberKey, saved: false });
+    }
     const { data: ok, error: e } = await db.rpc("game_save", {
       p_user: user.id, p_state: state, p_level: state.level,
       p_last_tick: new Date(lastTick).toISOString(), p_version: row.version, p_secret: SECRET,

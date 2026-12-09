@@ -5,6 +5,7 @@
 //   ?circles=1                              inner circles of all Masters instead of the history
 // Account keys never leave the server: the player's own records are marked with `me`.
 import { withMonitoring } from "./_lib/monitoring.js";
+import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { innerCircle, PERSON_INNER_CIRCLE_SIZE } from "./_lib/impacts.js";
@@ -24,8 +25,8 @@ const intParam = (v: unknown) => (v === undefined || v === "" || Array.isArray(v
 async function memberKeyOf(req: any): Promise<string | null> {
   const token = String(req.headers?.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === "undefined") return null;
-  const { data } = await authDb.auth.getUser(token);
-  return data?.user ? createHash("sha256").update(SECRET + ":" + data.user.id).digest("hex").slice(0, 16) : null;
+  const user = await verifyUser(token, URL, authDb);
+  return user ? createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16) : null;
 }
 
 async function handler(req: any, res: any) {

@@ -2,6 +2,7 @@ import { RACE_GROUPS, RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameCall, signUp, supabase } from "./supabase";
+import { pollRetryDelay, usePageVisible } from "./polling";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
@@ -195,21 +196,44 @@ function Game() {
   const [now, setNow] = useState(Date.now());
   const skew = useRef(0);
 
+  // polling: a failed refresh is retried after 2 s, 5 s, then every 15 s; nothing is polled while the tab is hidden
+  const failures = useRef(0);
+  const polling = useRef(false);
+  const [pollKey, setPollKey] = useState(0);
+  const visible = usePageVisible();
+
   async function call(action: string, extra?: Record<string, unknown>) {
+    const poll = action === "state";
+    if (poll) { if (polling.current) return; polling.current = true; }
     try {
       const r = await gameCall(action, extra);
+      if (poll) failures.current = 0;
       setErr(r.actionError || "");
       setHero(r.hero);
       if (r.hero) { setLastTick(r.lastTick); setTickSec(r.tickSec); skew.current = r.serverTime - Date.now(); }
-    } catch (x) { setErr((x as Error).message); }
+    } catch (x) {
+      if (poll) failures.current++;
+      setErr((x as Error).message);
+    } finally {
+      if (poll) { polling.current = false; setPollKey((k) => k + 1); }
+    }
   }
   useEffect(() => { call("state"); }, []);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    if (!visible) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [visible]);
   const serverNow = now + skew.current;
   const nextIn = hero ? Math.max(0, Math.ceil((lastTick + tickSec * 1000 - serverNow) / 1000)) : 0;
   useEffect(() => {
-    if (hero && nextIn === 0) { const id = setTimeout(() => call("state"), 800); return () => clearTimeout(id); }
-  }, [hero, nextIn]);
+    if (!visible || hero === null) return;
+    const delay = failures.current > 0 ? pollRetryDelay(failures.current) : hero && nextIn === 0 ? 800 : -1;
+    if (delay < 0) return;
+    const id = setTimeout(() => call("state"), delay);
+    return () => clearTimeout(id);
+  }, [hero, nextIn, visible, pollKey]);
 
   if (hero === undefined) return <p className="muted">Ищем вашего героя… {err && <span className="err">{err}</span>}</p>;
   if (hero === null) return <CreateHero onCreate={(o) => call("create", o)} err={err} />;
