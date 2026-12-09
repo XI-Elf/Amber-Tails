@@ -5,7 +5,7 @@
 import { withMonitoring } from "./_lib/monitoring.js";
 import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
-import { authDb, GAME_SECRET as SECRET, requireServerEnv, serviceDb } from "./_lib/env.js";
+import { authDb, GAME_SECRET as SECRET, SUPABASE_URL, requireServerEnv, serviceDb } from "./_lib/env.js";
 import { arenaRequest, arenaView, syncArena } from "./_lib/arena.js";
 import { loadArena, saveArena } from "./_lib/arenadb.js";
 import { migrate, type HeroState } from "./_lib/engine.js";
@@ -20,7 +20,7 @@ async function handler(req: any, res: any) {
   if (Number(req.headers["content-length"] || 0) > MAX_BODY) return res.status(413).json({ error: "Слишком большой запрос" });
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === "undefined") return res.status(401).json({ error: "Нужно войти" });
-  const user = await verifyUser(token, URL, authDb);
+  const user = await verifyUser(token, SUPABASE_URL, authDb);
   if (!user) return res.status(401).json({ error: "Нужно войти" });
 
   let body: Record<string, any> = {};
