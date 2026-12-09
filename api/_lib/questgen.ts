@@ -68,7 +68,8 @@ export interface QWorld {
   heroPlace: number;
   /** places of the quest region */
   places: { id: number; holy: boolean }[];
-  persons: { id: number; place: number; prof: number }[];
+  /** weight: how readily the Master offers a quest to this hero (attitude of the Master's people, city_policy.ts) */
+  persons: { id: number; place: number; prof: number; weight?: number }[];
   emissaries?: { id: number; place: number }[];
   /** social connections between persons: [from, to, type] */
   social?: [number, number, number][];
@@ -92,6 +93,8 @@ interface Gen extends KB {
   social: { from: string; to: string; type: number }[];
   prefs: { mob?: string; place?: string; friend?: string; enemy?: string };
   upgradeCost: number;
+  /** person uid -> weight of being picked (absent = 1); not saved with the quest */
+  weights?: Record<string, number>;
 }
 
 export const uid = {
@@ -106,6 +109,15 @@ export class RollBack extends Error {}
 type Rnd = () => number;
 const choice = <T>(rnd: Rnd, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 const uniform = (rnd: Rnd, a: number, b: number) => a + (b - a) * rnd();
+/** one random number, like choice(); equal weights pick exactly what choice() picks */
+function weightedChoice<T>(rnd: Rnd, a: readonly T[], weight: (x: T) => number): T {
+  const ws = a.map((x) => Math.max(0, weight(x)));
+  const total = ws.reduce((s, v) => s + v, 0);
+  if (!(total > 0) || ws.every((v) => v === ws[0])) return choice(rnd, a);
+  let r = rnd() * total;
+  for (let i = 0; i < a.length; i++) { r -= ws[i]; if (r < 0) return a[i]; }
+  return a[a.length - 1];
+}
 function sample<T>(rnd: Rnd, a: readonly T[], n: number): T[] {
   const rest = [...a], out: T[] = [];
   while (out.length < n && rest.length) out.push(rest.splice(Math.floor(rnd() * rest.length), 1)[0]);
@@ -164,7 +176,7 @@ export class Selector {
       if (socialApplied) return this.newPerson({ ...q, social: [] });
       throw new RollBack("new_person");
     }
-    const p = choice(this.rnd, persons);
+    const p = weightedChoice(this.rnd, persons, (o) => this.kb.weights?.[o] ?? 1);
     this.reserved.add(p);
     return p;
   }
@@ -684,9 +696,10 @@ function worldKB(w: QWorld, withRestrictions: boolean): Gen {
   for (const p of w.places) place(p.id, p.holy);
   place(w.heroPlace);
   kb.located[H] = uid.place(w.heroPlace);
-  const person = (p: { id: number; place: number; prof: number }) => {
+  const person = (p: { id: number; place: number; prof: number; weight?: number }) => {
     const u = uid.person(p.id);
     if (!kb.actors[u]) { place(p.place); kb.actors[u] = { uid: u, k: "person", id: p.id, prof: p.prof }; kb.located[u] = uid.place(p.place); }
+    if (p.weight !== undefined) (kb.weights ??= {})[u] = p.weight;
     return u;
   };
   const inRegion = new Set(w.places.map((p) => p.id).concat(w.heroPlace));

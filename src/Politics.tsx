@@ -9,6 +9,9 @@ import { buildingPositions, conversionName, CONVERSIONS, RESOURCES } from "../ap
 import { RACE_INFO } from "../api/_lib/setting";
 import { hexInfo, hexRef, MAP_W, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
 import { gameCall, supabase } from "./supabase";
+import { marketBasis, marketMode, openConflicts, type CityCase } from "../api/_lib/city_policy";
+import { openOrders } from "../api/_lib/supply";
+import { BASIS_NAMES, MODE_NAMES, peopleName, TEXTS as RACE_TEXTS } from "../api/_lib/race_texts";
 
 type Hero = { name: string; level: number; clanId?: string | null };
 const date = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -109,6 +112,8 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
       {leader && (
         <EmissaryForm busy={busy} points={my!.points} count={ems.filter((e) => e.clan === my!.id).length} max={emissariesMaximum(my!)} onCreate={(o) => act("emissary_create", o)} />
       )}
+
+      <CityAffairs world={world} hero={hero} myKey={key} busy={busy} act={act} />
 
       <h3>Книга Судеб</h3>
       {bills.length === 0 && <p className="muted small">Законов пока не предлагали.</p>}
@@ -311,5 +316,94 @@ function BillForm({ world, busy, onCreate }: { world: WorldState; busy: boolean;
         <button className="primary" disabled={busy}>Внести в Книгу Судеб</button>
       </form>
     </details>
+  );
+}
+
+/** Masters' decisions in force (open conflicts, markets) and city events after violations, with the players' say. */
+function CityAffairs({ world, hero, myKey, busy, act }: { world: WorldState; hero: Hero | null; myKey: string; busy: boolean; act: (op: string, extra?: Record<string, unknown>) => void }) {
+  const cases = [...(world.cases ?? [])].reverse();
+  const conflicts = PLACES.flatMap((p) => openConflicts(world, p.id).map((c) => `${p.name}: открытый конфликт с народом «${peopleName(c.side)}» с ${date(c.since)}`));
+  const races = ["ELF", "DWARF", "HUMAN", "HALFLING", "ORC", "GOBLIN"];
+  const CODE: Record<string, string> = { home: "Р", open: "С", neutral: "Н", black: "Ч" };
+  const proposals = [...(world.proposals ?? [])].reverse().slice(0, 6);
+  const orders = PLACES.flatMap((p) => openOrders(world, p.id).map((o) => `${p.name}: ${o.reason}`));
+  const log = [...(world.ruleLog ?? [])].reverse().slice(0, 15);
+  const SOURCE: Record<string, string> = { decision: "решение", quest: "задание", vote: "собрание", contract: "контракт", route: "маршрут", start: "старт" };
+  const count = (c: CityCase, o: string) => Object.values(c.votes).filter((v) => v === o).length;
+  return (
+    <>
+      <h3>Городские дела</h3>
+      <p className="muted small">
+        Городами правят Мастера. Помощь стороне открытого конфликта с городской властью, если она прямо связана с конфликтом,
+        выносится на общее городское собрание. Обычная торговля и бытовая помощь делом не считаются. Пока дело открыто, любой герой может вмешаться.
+      </p>
+      {conflicts.length > 0 && <ul className="plain small">{conflicts.map((d) => <li key={d}>{d}</li>)}</ul>}
+      <h4>Рынки городов</h4>
+      <p className="muted small">Р — родной, С — союзный, Н — нейтральный, Ч — чёрный рынок (покупка +3%, продажа −3%). Наведите на ячейку, чтобы увидеть основание.</p>
+      <table className="top-table small">
+        <thead><tr><th>Город</th>{races.map((r) => <th key={r}>{peopleName(r)}</th>)}</tr></thead>
+        <tbody>
+          {PLACES.map((p) => (
+            <tr key={p.id}>
+              <td>{p.name}</td>
+              {races.map((r) => {
+                const m = marketMode(world, p.id, r);
+                return <td key={r} title={`${MODE_NAMES[m]} · ${BASIS_NAMES[marketBasis(world, p.id, r) ?? ""] ?? "расчёт при запуске"}`}>{CODE[m]}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {proposals.length > 0 && (
+        <>
+          <h4>Решения Мастеров</h4>
+          <ul className="plain small">
+            {proposals.map((q) => (
+              <li key={q.id}>
+                <b>{placeName(q.place)}: {q.passed ? "принято" : "не принято"}</b> <span className="muted">(«за» {Math.round(q.share * 100)}% влияния, {date(q.at)})</span>
+                <div className="muted">{q.votes.map((v) => `${PERSONS[v.person]?.name[0] ?? "Мастер"}: ${v.vote === "for" ? "за" : v.vote === "against" ? "против" : "воздержался"} — ${v.reason}`).join("; ")}</div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {orders.length > 0 && (
+        <>
+          <h4>Поручения снабжения</h4>
+          <ul className="plain small">{orders.map((o) => <li key={o}>{o}</li>)}</ul>
+        </>
+      )}
+      {log.length > 0 && (
+        <details className="small">
+          <summary>Журнал изменений</summary>
+          <ul className="plain">{log.map((e, i) => <li key={i}><span className="muted">{date(e.t)} · {SOURCE[e.source] ?? e.source}:</span> {e.text}</li>)}</ul>
+        </details>
+      )}
+      <h4>Дела</h4>
+      {cases.length === 0 && <p className="muted small">Дел пока нет: все ведут себя подозрительно прилично.</p>}
+      <ul className="plain">
+        {cases.map((c) => (
+          <li key={c.id}>
+            <b>{placeName(c.place)}: дело героя {c.hero}</b>
+            <div className="small muted">
+              помощь стороне «{peopleName(c.side)}» · открыто {date(c.openedAt)} ·{" "}
+              {c.state === "open" ? `собрание до ${new Date(c.endsAt).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
+                : `решено${c.byPlayers ? " собранием" : " по уставу"}: ${c.outcome === "closed" ? "дело закрыто" : c.outcome === "agreement" ? "соглашение" : "ограничение торговли"}`}
+            </div>
+            {c.state === "open" && (
+              <ul className="plain small">
+                {(["closed", "agreement", "restriction"] as const).map((o) => (
+                  <li key={o}>
+                    {hero && c.member !== myKey
+                      ? <button disabled={busy || c.votes[myKey] !== undefined} onClick={() => act("case_vote", { caseId: c.id, choice: o })}>{RACE_TEXTS.options[o]}</button>
+                      : RACE_TEXTS.options[o]} <span className="muted">({count(c, o)})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

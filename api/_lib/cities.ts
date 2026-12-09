@@ -154,7 +154,10 @@ export function raceDiscrimination(id: number): number {
 export const cityRaceTension = (id: number): number => raceTension(placeDemographics(id));
 
 // ---------- effects of laws on a city (places/objects.py _effects_generator) ----------
-export interface CityEffect { name: string; attr: string; value: number }
+/** src: where production comes from or goes to (spec 2026-12-09, section 4): local production, import, export,
+ *  upkeep of infrastructure, or tax (a tax brings money, never the missing goods themselves) */
+export type SupplySource = "local" | "import" | "export" | "consumption" | "upkeep" | "tax";
+export interface CityEffect { name: string; attr: string; value: number; src?: SupplySource }
 const manhattan = (a: number, b: number) => Math.abs(PLACES[a].x - PLACES[b].x) + Math.abs(PLACES[a].y - PLACES[b].y);
 /** exchanges of a city, resources from its side: [given, received, the other city or null] */
 export function exchangesFor(w: CityState, id: number): [string, string, number | null, Exchange][] {
@@ -165,22 +168,29 @@ export function exchangesFor(w: CityState, id: number): [string, string, number 
   }
   return res;
 }
+/** the hourly contract check (supply.ts) stopped this direction of a contract: no road, or the supplier has nothing */
+const stopped = (w: CityState, bill: number, supplierIsA: boolean) =>
+  (w as { contracts?: Record<string, { ok: boolean }> }).contracts?.[`${bill}:${supplierIsA ? "ab" : "ba"}`]?.ok === false;
 export function cityEffects(w: CityState, id: number): CityEffect[] {
   const eff: CityEffect[] = [];
   for (const [give, get, other, e] of exchangesFor(w, id)) {
     const g = RESOURCES[give], r = RESOURCES[get];
     const name = other !== null ? PLACES[other]?.name ?? "?" : g.attr ? RESOURCES[get].name : g.name;
-    if (g?.attr) eff.push({ name: other !== null ? name : r.name, attr: g.attr, value: -g.amount * g.direction });
-    if (r?.attr) eff.push({ name: other !== null ? name : g.name, attr: r.attr, value: r.amount * r.direction });
+    // a conversion pays with a tax; an exchange sends goods away (export) and brings others in (import)
+    const giveSrc: SupplySource = other === null ? "tax" : "export", getSrc: SupplySource = other === null ? "tax" : "import";
+    // a stopped delivery stops only that direction: what does not leave the supplier does not reach the buyer
+    const giveStopped = other !== null && stopped(w, e.bill, e.a === id), getStopped = other !== null && stopped(w, e.bill, e.a !== id);
+    if (g?.attr && !giveStopped) eff.push({ name: other !== null ? name : r.name, attr: g.attr, value: -g.amount * g.direction, src: g.attr === "PRODUCTION" ? giveSrc : undefined });
+    if (r?.attr && !getStopped) eff.push({ name: other !== null ? name : g.name, attr: r.attr, value: r.amount * r.direction, src: r.attr === "PRODUCTION" ? getSrc : undefined });
     // only the second city pays for the caravans
-    if (other !== null && e.b === id) eff.push({ name: `поддержка караванов в ${PLACES[other]?.forms[0] ?? "?"}`, attr: "PRODUCTION", value: -manhattan(id, other) * RESOURCE_EXCHANGE_COST_PER_CELL });
+    if (other !== null && e.b === id) eff.push({ name: `поддержка караванов в ${PLACES[other]?.forms[0] ?? "?"}`, attr: "PRODUCTION", value: -manhattan(id, other) * RESOURCE_EXCHANGE_COST_PER_CELL, src: "upkeep" });
   }
   for (const q of PLACES[id].persons) {
     const b = w.buildings?.[q];
     if (!b) continue;
     const who = `Мастер ${PERSONS[q].name[0]}`;
-    eff.push({ name: `стабилизация «${b.name}» (${who})`, attr: "PRODUCTION", value: -(C.CELL_STABILIZATION_PRICE ?? 10) });
-    eff.push({ name: `ремонт «${b.name}» (${who})`, attr: "PRODUCTION", value: -PLACE_GOODS_FOR_BUILDING_SUPPORT });
+    eff.push({ name: `стабилизация «${b.name}» (${who})`, attr: "PRODUCTION", value: -(C.CELL_STABILIZATION_PRICE ?? 10), src: "upkeep" });
+    eff.push({ name: `ремонт «${b.name}» (${who})`, attr: "PRODUCTION", value: -PLACE_GOODS_FOR_BUILDING_SUPPORT, src: "upkeep" });
   }
   return eff;
 }

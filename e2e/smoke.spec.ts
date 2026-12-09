@@ -29,8 +29,15 @@ test("a server error is shown instead of a blank page", async ({ page }) => {
 
 test("world map opens a city", async ({ page, isMobile }) => {
   await page.goto("/#/tab/world");
-  const pin = page.locator(".world-map .city-pin").first();
-  await expect(pin).toBeVisible();
+  await expect(page.locator(".world-map .city-pin").first()).toBeVisible();
+  // a hero standing in a city covers its pin (hero dots are links), so tap a city no hero is standing on
+  await page.locator(".world-map .hero-dot").first().waitFor({ timeout: 5000 }).catch(() => {});
+  const free = await page.locator(".world-map .city-pin").evaluateAll((pins) => pins.findIndex((p) => {
+    const r = p.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !!top && p.contains(top);
+  }));
+  const pin = page.locator(".world-map .city-pin").nth(Math.max(0, free));
   if (isMobile) await pin.tap(); else await pin.click();
   await expect(page.locator(".city h3").first()).toBeVisible();
   await expectNoHorizontalScroll(page);
