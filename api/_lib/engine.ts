@@ -12,7 +12,8 @@ import {
   participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
   type Interpreter, type KB, type QActor, type QJump, type QState, type QuestTargetSpec, type QWorld,
 } from "./questgen.js";
-import { disrupted, marketFactor, questOfferWeight, type PolicyEffect } from "./city_policy.js";
+import { marketFactor, questOfferWeight, type PolicyEffect } from "./city_policy.js";
+import { hasSupplyOrder } from "./supply.js";
 import { addQuestResult, cityScore, emptyRep, guildCoef, leaderRace, repSnapshot, type PersonalRep } from "./reputation.js";
 import { TEXTS as RACE_TEXTS } from "./race_texts.js";
 import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
@@ -196,6 +197,8 @@ export interface Quest {
   placeId?: number; speed?: number; danger?: number; personId?: number;
   /** level of the quest's content (contentLevel): reward and prey follow it, not the hero's level */
   level?: number;
+  /** id of the quest for this hero: its results are applied once per id + side + kind of effect */
+  id?: string;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string;
@@ -1676,6 +1679,8 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   const w = getWorld();
   const clan = h.clanId ? w.clans?.[h.clanId] : undefined;
   const guildQuest = q.target?.guild;
+  // every result is applied once per quest id + side + kind of effect
+  const qid = `${h.name}:${q.id ?? `${h.stats.quests}:${t}`}:${info.uid}`;
   let repChanged = false;
   const supplied = new Set<number>();
   for (const [who, result] of Object.entries(finish.results ?? {})) {
@@ -1687,9 +1692,9 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
     let amount = dir * (questPower(h.level, place) * (1 + MOD.power(h)) + bonus);
     // a guild quest counts for the guild with the leader's people fixed at issue (reputation.ts)
     if (guildQuest && (a.k === "person" || a.k === "place"))
-      worldAct(h, { kind: "guildrep", clanId: guildQuest.clanId, place, personId: a.k === "person" && !a.emissary ? a.id : undefined, dir, leaderRace: guildQuest.leaderRace });
+      worldAct(h, { kind: "guildrep", clanId: guildQuest.clanId, place, personId: a.k === "person" && !a.emissary ? a.id : undefined, dir, leaderRace: guildQuest.leaderRace, key: `${qid}:${who}:guildrep` });
     // help to a city whose imports are cut wins back some of the disruption
-    if (dir > 0 && !supplied.has(place) && disrupted(w, place, w.updatedAt || t)) { supplied.add(place); worldAct(h, { kind: "supply", placeId: place }); }
+    if (dir > 0 && !supplied.has(place) && hasSupplyOrder(w, place)) { supplied.add(place); worldAct(h, { kind: "supply", placeId: place, key: `${qid}:${place}:supply` }); }
     if (a.k === "person" && a.emissary) {
       worldAct(h, { kind: "emissary", op: "quest", emissaryId: a.id, action: dir > 0 ? "help" : "harm", amount: Math.abs(amount) });
       continue;
@@ -1703,8 +1708,8 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
       if (kb.prof.includes(a.uid)) amount /= PERSON_TYPES_NUMBER;
       if (result === "failed") (h.interfered ??= {})[a.id] = h.stats.ticks;
       worldAct(h, { kind: "power", placeId: place, personId: a.id, amount: Math.round(amount), clanId: h.clanId, level: h.level,
-        inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place) });
-    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place) });
+        inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place), key: `${qid}:${who}:power` });
+    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place), key: `${qid}:${who}:power` });
   }
   if (repChanged && clan) worldAct(h, { kind: "rep", clanId: clan.id, ...repSnapshot(h.rep!, h.race) });
   if (finish.nesting === 0) questConsequences(h, t, q, kb, finish);
@@ -1729,9 +1734,9 @@ function questConsequences(h: HeroState, t: number, q: Quest, kb: KB, finish: QS
   const results = Object.values(finish.results ?? {});
   const ok = targetUid && finish.results?.[targetUid] !== undefined ? finish.results[targetUid] === "successed" : results.includes("successed");
   if (!ok) return;
-  const id = `${h.name}:${h.stats.quests}:${t}`;
-  if (target.policy) worldAct(h, { kind: "policy", id, effect: target.policy });
-  if (target.conflict) worldAct(h, { kind: "assist", id, place: target.conflict.place, side: target.conflict.side, related: true, at: t, hero: h.name });
+  const id = `${h.name}:${q.id ?? `${h.stats.quests}:${t}`}`;
+  if (target.policy) worldAct(h, { kind: "policy", id: `${id}:${target.policy.place}:policy`, effect: target.policy });
+  if (target.conflict) worldAct(h, { kind: "assist", id: `${id}:${target.conflict.side}:assist`, place: target.conflict.place, side: target.conflict.side, related: true, at: t, hero: h.name });
 }
 /** QuestTarget of a card → questgen constructor of a quest for a city, a Master or an emissary */
 function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
@@ -1746,7 +1751,7 @@ function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
 function prepareQuest(h: HeroState, target?: QuestTarget): KB | null {
   // a city with cut imports asks its heroes for supply quests (help for the city) more often
   const here = heroPlace(h).id, w = getWorld();
-  if (!target && disrupted(w, here, w.updatedAt || 0) && rnd() < SUPPLY_QUEST_CHANCE) target = { placeId: here, town: PLACES[here].name, action: "help" };
+  if (!target && hasSupplyOrder(w, here) && rnd() < SUPPLY_QUEST_CHANCE) target = { placeId: here, town: PLACES[here].name, action: "help" };
   const spec = targetSpec(target);
   const prios = questPriorities(h);
   const types = spec ? shuffleByPriority(QUEST_RECORDS.filter((r) => r.cards).map((r): [string, number] => [r.type, r.priority]), rnd)
@@ -1766,7 +1771,7 @@ function startQuest(h: HeroState, t: number, kb: KB, target?: QuestTarget) {
   const here = heroPlace(h).id;
   const start = Object.values(kb.states).find((s) => s.k === "start" && s.nesting === 0)!;
   const q: Quest = { type: QUEST_ID[start.type!] ?? start.type!.toUpperCase(), title: "", length: 1, progress: 0, reward: 0, target,
-    kb, stack: [], task: null, pos: { at: here }, percent: 0, level: contentLevel(h) };
+    kb, stack: [], task: null, pos: { at: here }, percent: 0, level: contentLevel(h), id: `${h.stats.quests}-${t}` };
   h.quest = q;
   h.mode = "travel"; h.modeTicks = 0;
   // setup_quest_for_hero: the first step enters the start; then the hero goes where the start requires
@@ -1938,6 +1943,8 @@ function spendMoney(h: HeroState, t: number) {
       const slots = prefer ?? (empty.length ? empty : SLOTS.map((_, i) => i).filter((i) => i !== h.prefs.favorite));
       const a = rollArtifact(h, undefined, 0, { better: true, slots });
       if (!a) return;
+      const market = heroMarket(h, "buy");
+      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, "buy", price, market.pct, market.restricted, market.basis));
       pay();
       if (!tryEquip(h, a, t, "BUY", false, { coins: price })) {
         h.inventory.push({ name: a.name, price: sellPrice(h, a) });
@@ -1984,9 +1991,9 @@ function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
       const market = heroMarket(h, "sell");
-      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, market.mode, Math.abs(market.pct), market.restricted));
       const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE")) * market.factor;
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
+      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, "sell", sum, market.pct, market.restricted, market.basis));
       log(h, t, "town", tell(h, "TOWN_SELL", { town: h.town, count: h.inventory.length, coins: sum }));
       gainGold(h, sum);
       h.inventory = [];

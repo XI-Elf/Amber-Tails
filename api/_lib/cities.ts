@@ -168,22 +168,20 @@ export function exchangesFor(w: CityState, id: number): [string, string, number 
   }
   return res;
 }
-/** imports of a city are cut until this time (city_policy.ts disruptSupply); the world's own clock decides */
-const importsCut = (w: CityState, id: number) => {
-  const d = (w as { disruptions?: Record<number, { until: number }>; updatedAt?: number }).disruptions?.[id];
-  return !!d && d.until > ((w as { updatedAt?: number }).updatedAt ?? 0);
-};
+/** the hourly contract check (supply.ts) stopped this direction of a contract: no road, or the supplier has nothing */
+const stopped = (w: CityState, bill: number, supplierIsA: boolean) =>
+  (w as { contracts?: Record<string, { ok: boolean }> }).contracts?.[`${bill}:${supplierIsA ? "ab" : "ba"}`]?.ok === false;
 export function cityEffects(w: CityState, id: number): CityEffect[] {
   const eff: CityEffect[] = [];
-  const cut = importsCut(w, id);
   for (const [give, get, other, e] of exchangesFor(w, id)) {
     const g = RESOURCES[give], r = RESOURCES[get];
     const name = other !== null ? PLACES[other]?.name ?? "?" : g.attr ? RESOURCES[get].name : g.name;
     // a conversion pays with a tax; an exchange sends goods away (export) and brings others in (import)
     const giveSrc: SupplySource = other === null ? "tax" : "export", getSrc: SupplySource = other === null ? "tax" : "import";
-    if (g?.attr) eff.push({ name: other !== null ? name : r.name, attr: g.attr, value: -g.amount * g.direction, src: g.attr === "PRODUCTION" ? giveSrc : undefined });
-    // a disruption stops what comes in from other cities; the city keeps paying its side
-    if (r?.attr && !(cut && other !== null)) eff.push({ name: other !== null ? name : g.name, attr: r.attr, value: r.amount * r.direction, src: r.attr === "PRODUCTION" ? getSrc : undefined });
+    // a stopped delivery stops only that direction: what does not leave the supplier does not reach the buyer
+    const giveStopped = other !== null && stopped(w, e.bill, e.a === id), getStopped = other !== null && stopped(w, e.bill, e.a !== id);
+    if (g?.attr && !giveStopped) eff.push({ name: other !== null ? name : r.name, attr: g.attr, value: -g.amount * g.direction, src: g.attr === "PRODUCTION" ? giveSrc : undefined });
+    if (r?.attr && !getStopped) eff.push({ name: other !== null ? name : g.name, attr: r.attr, value: r.amount * r.direction, src: r.attr === "PRODUCTION" ? getSrc : undefined });
     // only the second city pays for the caravans
     if (other !== null && e.b === id) eff.push({ name: `поддержка караванов в ${PLACES[other]?.forms[0] ?? "?"}`, attr: "PRODUCTION", value: -manhattan(id, other) * RESOURCE_EXCHANGE_COST_PER_CELL, src: "upkeep" });
   }

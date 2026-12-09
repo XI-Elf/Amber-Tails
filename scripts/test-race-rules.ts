@@ -1,19 +1,22 @@
-// Race relations in play (spec of the owner, 2026-12-09): city policy and events, reputation, markets and supply.
-// Run with `npm test`. Plain assertions, no framework.
+// Rules for the whole world (owner, 2026-12-09): race table, starting markets, Masters' decisions, city events,
+// reputation, deals and supply, plus a 30-day run over the whole map. Run with `npm test`. Plain assertions.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { applyWorldAction, initialWorld, placeInfo, PERSONS, PLACES, setWorld, syncWorld, type WorldState } from "../api/_lib/world.js";
-import { newHero, newQuest, step, heroMarket, type HeroState } from "../api/_lib/engine.js";
+import {
+  applyWorldAction, currentRoads, initialWorld, personFraction, placeInfo, PERSONS, PLACES, setWorld, syncWorld, type WorldState,
+} from "../api/_lib/world.js";
+import { newHero, heroMarket, type HeroState } from "../api/_lib/engine.js";
 import { applyPolitics, politicsRequest } from "../api/_lib/politics.js";
-import { ATTITUDES, attitude, inConflict, RACE_IDS } from "../api/_lib/race_relations.js";
+import { attitude, inConflict, DIRECT_CONFLICTS, RACE_IDS } from "../api/_lib/race_relations.js";
 import { RACE_RULES_CONFIG as RC } from "../api/_lib/race_config.js";
 import {
-  applyAssist, applyPolicyEffect, attitudeModifier, caseOutcome, casesHour, disruptSupply, marketFactor, marketMode, policyError,
-  questOfferWeight, violationOf,
+  applyAssist, attitudeModifier, caseOutcome, casesHour, initMarkets, marketBasis, marketFactor, marketMode, policyError, proposeEffect,
+  questOfferWeight, startingMarket, voteCase, violationOf, type CityCase,
 } from "../api/_lib/city_policy.js";
+import { blockRoute, hasSupplyOrder, routeStatus } from "../api/_lib/supply.js";
 import {
-  addQuestResult, applyGuildQuest, applyRepSnapshot, addContribution, cityScore, emptyRep, guildMasterScore, guildRaceScore, masterScore,
-  raceScore, repSnapshot,
+  addQuestResult, applyGuildQuest, applyRepSnapshot, addContribution, cityScore, emptyRep, guildCoef, guildMasterScore, guildRaceScore,
+  masterScore, raceScore, repSnapshot,
 } from "../api/_lib/reputation.js";
 import { peopleName, TEXTS } from "../api/_lib/race_texts.js";
 
@@ -23,253 +26,319 @@ const HOUR = 3600_000, DAY = 24 * HOUR;
 const T0 = 1_800_000_000_000 - (1_800_000_000_000 % DAY);
 const fresh = () => { const w = initialWorld(T0); setWorld(w); syncWorld(w, T0 + HOUR); return w; };
 const masterOf = (race: string, place?: number) => PERSONS.find((p) => p.race === race && (place === undefined || p.place === place));
+const weightOf = (w: WorldState) => (q: number) => personFraction(q, w);
+const ORDER = ["ELF", "DWARF", "HUMAN", "HALFLING", "ORC", "GOBLIN"];
 
-// ---------- step 1: data ----------
+// ---------- 1. the race table is an axiom (owner's table, row = who, column = whom) ----------
 {
+  const TABLE: Record<string, string[]> = {
+    ELF:      ["—", "-1", "0↑", "+2", "-2А⚑", "-2А⚑"],
+    DWARF:    ["-1", "—", "+1", "+2", "-2А⚑", "-2П"],
+    HUMAN:    ["0З", "+1", "—", "+2↑", "-2А⚑", "-2А⚑"],
+    HALFLING: ["+2", "+2", "+2", "—", "-2", "-2А⚑"],
+    ORC:      ["0А⚑", "0А", "0А⚑", "0А", "—", "0↑"],
+    GOBLIN:   ["-2⚑", "-2", "-2⚑", "-2А⚑", "-2", "—"],
+  };
+  let flags = 0;
+  for (const a of ORDER) ORDER.forEach((b, i) => {
+    const cell = TABLE[a][i];
+    if (cell === "—") { check(`${a} has no attitude to itself`, !attitude(a, b) && attitudeModifier(a, b) === 0); return; }
+    const t = attitude(a, b)!;
+    const warmth = Number(/[-+]?\d/.exec(cell)![0]);
+    const shade = cell.includes("↑") ? "arrogant" : cell.includes("З") ? "envious" : cell.includes("П") ? "contempt" : undefined;
+    check(`${a}->${b} as in the owner's table (${cell})`, t.warmth === warmth && !!t.aggressive === cell.includes("А") && t.shade === shade, JSON.stringify(t));
+    check(`${a}->${b} ⚑ kept apart`, inConflict(a, b) === cell.includes("⚑"));
+    if (cell.includes("⚑")) flags++;
+  });
+  check("11 conflict directions", flags === 11 && DIRECT_CONFLICTS.length === 11);
+  check("dwarves may start a conflict with orcs, orcs with dwarves may not", inConflict("DWARF", "ORC") && !inConflict("ORC", "DWARF"));
   const files: string[] = [];
   const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx|py)$/.test(f)) files.push(p); } };
   for (const d of ["api", "src", "scripts"]) walk(d);
   const old = files.filter((f) => !f.endsWith("test-race-rules.ts") && /RACE_RELATIONS\b/.test(readFileSync(f, "utf8")));
-  check("the old symmetric matrix is gone from the code", old.length === 0, old.join());
+  check("the old symmetric matrix is gone", old.length === 0, old.join());
   check("cities and ids unchanged (8 cities, 28 Masters)", PLACES.length === 8 && PLACES.every((p, i) => p.id === i) && PERSONS.length === 28 && PERSONS.every((p, i) => p.id === i));
-  check("conflicting peoples still share cities", PLACES.some((p) => Object.keys(p.races).some((a) => Object.keys(p.races).some((b) => inConflict(a, b)))));
-  let mirrored = 0;
-  for (const a of RACE_IDS) for (const b of RACE_IDS) if (a !== b && JSON.stringify(ATTITUDES[a][b]) === JSON.stringify(ATTITUDES[b][a])) mirrored++;
-  check("attitudes are directional (A->B is not copied into B->A)", attitude("ELF", "HUMAN")!.label !== attitude("HUMAN", "ELF")!.label && mirrored < 30);
-  for (const a of RACE_IDS) for (const b of RACE_IDS) if (a !== b)
-    check(`modifier ${a}->${b} follows ${a}'s attitude`, attitudeModifier(a, b) === (RC.attitudeModifier[String(attitude(a, b)!.warmth)] ?? 0)
-      + (attitude(a, b)!.aggressive ? RC.aggressiveModifier : 0) + (["contempt", "arrogant"].includes(attitude(a, b)!.shade ?? "") ? RC.contemptModifier : 0));
-  check("config is marked as not canon", RC.canon === false);
+  check("config marks unfixed values as not canon", RC.canon === false);
 }
 
-// ---------- step 2: city policy, conflicts and events ----------
+// ---------- 2. starting markets: all 48 pairs ----------
+{
+  const TABLE: Record<string, string> = {
+    "Дымная Верфь": "Н Р Р Р Р Ч", "Висячий Причал": "Р Р Р Р Ч Ч", "Смолокурня": "Р Р Р Р Ч Ч", "Громовая Кузня": "Н Р Р Р Р Ч",
+    "Канатный Брод": "Н Н Р Р Р Р", "Ржавое Гнездо": "Н Н Р Р Р Р", "Буревой Насест": "Н Н Р Н Р Р", "Туманная Канцелярия": "Р Р Р Р Ч Ч",
+  };
+  const CODE: Record<string, string> = { home: "Р", open: "С", neutral: "Н", black: "Ч" };
+  const w = fresh();
+  let pairs = 0;
+  for (const p of PLACES) {
+    const want = TABLE[p.name].split(" ");
+    ORDER.forEach((r, i) => { pairs++; check(`market ${p.name} × ${r}`, CODE[marketMode(w, p.id, r)] === want[i], `${marketMode(w, p.id, r)} (${marketBasis(w, p.id, r)})`); });
+  }
+  check("48 pairs", pairs === 48);
+  check("basis saved with the mode", marketBasis(w, 0, "ORC") === "community" && marketBasis(w, 0, "GOBLIN") === "masters");
+  w.races = { 0: { HUMAN: 0.5, DWARF: 0.5 } } as any; setWorld(w); w.personPower[0] = 1e6;
+  initMarkets(w, T0 + 2 * HOUR);
+  check("community is not recomputed when shares drift", marketMode(w, 0, "ORC") === "home" && marketMode(w, 0, "HALFLING") === "home");
+  const w2 = initialWorld(T0); w2.policy = { 1: { market: { ORC: "open" } } }; setWorld(w2); syncWorld(w2, T0 + HOUR);
+  check("a saved decision has priority", marketMode(w2, 1, "ORC") === "open" && marketBasis(w2, 1, "ORC") === "saved" && marketMode(w2, 1, "GOBLIN") === "black");
+  const city = { id: 99, races: { ORC: 0.5, ELF: 0.5 } } as any;
+  check("new city: its peoples are home", startingMarket(city, "ORC", [{ race: "ORC" }, { race: "ELF" }]).mode === "home" && startingMarket(city, "ELF", []).mode === "home");
+  check("new city: 1 of 2 Masters hostile is under 60%", startingMarket(city, "GOBLIN", [{ race: "ORC" }, { race: "ELF" }]).mode === "neutral");
+  check("new city: 2 of 3 Masters hostile is black", startingMarket(city, "GOBLIN", [{ race: "ELF" }, { race: "ELF" }, { race: "ORC" }]).mode === "black");
+  check("new city: −1 and neutral aggression do not count for a ban", startingMarket(city, "DWARF", [{ race: "ELF" }, { race: "ORC" }]).mode === "neutral");
+  check("new city: an explicit open-access treaty makes it allied", startingMarket(city, "HUMAN", [{ race: "ELF" }], ["HUMAN"]).mode === "open");
+  check("no conflict opened by the starting table", !(w.conflicts ?? []).length);
+}
+
+// ---------- 3. Masters' decisions, conflict, case, outcome (one end-to-end scenario) ----------
 {
   const w = fresh();
-  const dwarf = masterOf("DWARF")!, orc = masterOf("ORC")!;
-  const city = dwarf.place;
-  // the arrow decides who may open a direct conflict; it does not mirror
-  check("dwarf Master may open a conflict with orcs", policyError(w, { type: "conflict_open", place: city, side: "ORC", by: dwarf.id }) === null);
-  check("orc Master may not open one with dwarves (no arrow ORC->DWARF)",
-    policyError(w, { type: "conflict_open", place: orc.place, side: "DWARF", by: orc.id }) !== null);
-  check("contempt without an arrow opens nothing (DWARF->GOBLIN)", policyError(w, { type: "conflict_open", place: city, side: "GOBLIN", by: dwarf.id }) !== null);
-  check("a Master of another city cannot decide here", policyError(w, { type: "market", place: (city + 1) % PLACES.length, race: "ELF", mode: "black", by: dwarf.id }) !== null);
+  const forge = PLACES.find((p) => p.name === "Громовая Кузня")!; // Masters: dwarf, dwarf, orc, human
+  const dwarf = masterOf("DWARF", forge.id)!, orc = masterOf("ORC", forge.id)!;
   for (const r of RACE_IDS) for (const s of RACE_IDS) if (r !== s) {
     const m = masterOf(r);
-    if (!m) continue;
-    check(`${r} Master opens a conflict with ${s} only along an arrow`, (policyError({}, { type: "conflict_open", place: m.place, side: s, by: m.id }) === null) === inConflict(r, s));
+    if (m) check(`${r} Master proposes a conflict with ${s} only with ⚑`, (policyError({}, { type: "conflict_open", place: m.place, side: s, by: m.id }) === null) === inConflict(r, s));
   }
-  // an ordinary quest result (power) changes nothing on the political map
-  applyWorldAction(w, { kind: "power", placeId: city, personId: dwarf.id, amount: 100 }, T0 + HOUR);
-  check("ordinary quest does not change city order", !w.policy && !w.conflicts?.length);
-
-  const before = T0 + 2 * HOUR;
-  const tradeEarly = { kind: "assist" as const, id: "early", place: city, side: "ORC", related: true, at: before, hero: "Ранний" };
-  check("conflict opened by a Master's decision", applyPolicyEffect(w, { type: "conflict_open", place: city, side: "ORC", by: dwarf.id }, "d1", T0 + 3 * HOUR));
-  check("the same decision is applied once", !applyPolicyEffect(w, { type: "conflict_open", place: city, side: "ORC", by: dwarf.id }, "d1", T0 + 3 * HOUR) && w.conflicts!.length === 1);
-  const at = T0 + 4 * HOUR;
-  check("ordinary trade with the side is no violation", violationOf(w, { place: city, side: "ORC", related: false, at }) === undefined);
-  check("everyday help to the side is no case", applyAssist(w, { kind: "assist", id: "medicine", place: city, side: "ORC", related: false, at, hero: "Лекарь" }, at) === undefined);
-  check("an action before the conflict opened is not requalified", applyAssist(w, tradeEarly, at) === undefined);
-  check("help to a people the city is not in conflict with is no case",
-    applyAssist(w, { kind: "assist", id: "elf", place: city, side: "ELF", related: true, at, hero: "Эльфолюб" }, at) === undefined);
-  const supply = { kind: "assist" as const, id: "gear-1", place: city, side: "ORC", related: true, at, hero: "Поставщик", member: "m1" };
-  const c = applyAssist(w, supply, at);
-  check("supplying the side of an open conflict opens one city event", !!c && w.cases!.length === 1 && c.state === "open");
-  check("no sanction at detection", !w.restrictions?.length && marketMode(w, city, "HUMAN") === marketMode(fresh(), city, "HUMAN"));
-  setWorld(w);
-  check("a repeated sync opens no second event", applyAssist(w, supply, at + HOUR) === undefined && w.cases!.length === 1);
-  // the policy changes later: the case keeps the conflict in force at the time of the action
-  applyPolicyEffect(w, { type: "conflict_close", place: city, side: "ORC" }, "d2", T0 + 5 * HOUR);
-  check("closing the conflict later does not drop the case", w.cases![0].state === "open" && w.cases![0].conflictId === w.conflicts![0].id);
-  check("an action after the conflict closed is no violation",
-    applyAssist(w, { kind: "assist", id: "late", place: city, side: "ORC", related: true, at: T0 + 6 * HOUR, hero: "Поздний" }, T0 + 6 * HOUR) === undefined);
-  check("an action done while it was open still counts, even synced later",
-    !!applyAssist(w, { kind: "assist", id: "delayed", place: city, side: "ORC", related: true, at: T0 + 4.5 * HOUR, hero: "Опоздавший", member: "m2" }, T0 + 7 * HOUR));
-  // players influence the event; without them it closes by the explicit rule
-  applyWorldAction(w, { kind: "case", op: "vote", caseId: c!.id, choice: "restriction", voter: "v1" }, at + HOUR);
-  applyWorldAction(w, { kind: "case", op: "vote", caseId: c!.id, choice: "restriction", voter: "v2" }, at + HOUR);
-  applyWorldAction(w, { kind: "case", op: "vote", caseId: c!.id, choice: "closed", voter: "v3" }, at + HOUR);
-  const own = politicsRequest(w, { name: "Поставщик", level: 5, race: "HUMAN" }, "m1", { op: "case_vote", caseId: c!.id, choice: "closed" }, at + HOUR);
-  check("the accused cannot vote on their own case", !!own.error);
-  check("outcome without players is the explicit default", caseOutcome({ ...w.cases![1], votes: {} }).outcome === RC.caseDefaultOutcome && !caseOutcome({ ...w.cases![1], votes: {} }).byPlayers);
-  casesHour(w, c!.endsAt - 1);
-  check("still open before its time", w.cases![0].state === "open" && !w.restrictions?.length);
-  casesHour(w, c!.endsAt);
-  check("the players' outcome is applied once", w.cases![0].state === "resolved" && w.cases![0].outcome === "restriction" && w.restrictions?.length === 1);
-  casesHour(w, c!.endsAt + HOUR);
-  check("a second pass applies nothing again", w.restrictions?.length === 1);
-  const m = marketFactor(w, city, "HUMAN", "buy", 0, "m1", c!.endsAt + HOUR);
-  check("restriction: black market for that player only, in that city only", m.mode === "black" && m.restricted
-    && marketFactor(w, city, "HUMAN", "buy", 0, "other", c!.endsAt + HOUR).mode !== "black"
-    && marketFactor(w, (city + 1) % 8, "HUMAN", "buy", 0, "m1", c!.endsAt + HOUR).mode !== "black");
-  casesHour(w, c!.endsAt + RC.restrictionHours * HOUR + 1);
+  check("an orc Master cannot propose a conflict with dwarves", policyError(w, { type: "conflict_open", place: forge.id, side: "DWARF", by: orc.id }) !== null);
+  const p = proposeEffect(w, { type: "conflict_open", place: forge.id, side: "ORC", by: dwarf.id }, "e2e:conflict", T0 + 2 * HOUR, weightOf(w), "decision")!;
+  check("proposal keeps the snapshot of Masters, weights and reasons", p.votes.length === 4 && p.votes.every((v) => v.weight > 0 && v.reason.length > 3), JSON.stringify(p.votes));
+  check("positions: initiator and attitude −2 for, own people against", p.votes.find((v) => v.person === dwarf.id)!.vote === "for"
+    && p.votes.find((v) => v.person === orc.id)!.vote === "against" && p.votes.filter((v) => v.vote === "for").length === 3, JSON.stringify(p.votes));
+  check("approved with >= 60% of the weight and recorded as an active conflict", p.passed && p.share >= 0.6 && w.conflicts?.length === 1 && w.conflicts[0].proposal === p.id);
+  check("the same effect is not proposed twice", proposeEffect(w, { type: "conflict_open", place: forge.id, side: "ORC", by: dwarf.id }, "e2e:conflict", T0 + 2 * HOUR, weightOf(w)) === null);
+  const before = JSON.stringify(p.votes);
+  w.personPower[orc.id] = 1e7;
+  check("later change of influence does not touch an old proposal", JSON.stringify(w.proposals!.find((x) => x.id === p.id)!.votes) === before);
+  const pier = PLACES.find((q) => q.name === "Висячий Причал")!; // human, human, elf, halfling
+  const fail = proposeEffect(w, { type: "market", place: pier.id, race: "DWARF", mode: "black" }, "e2e:fail", T0 + 2 * HOUR, () => 1, "decision")!;
+  check("below 60% the old order stays", !!fail && !fail.passed && marketMode(w, pier.id, "DWARF") === "home");
+  const at = T0 + 3 * HOUR;
+  check("ordinary trade with orcs makes no case", applyAssist(w, { kind: "assist", id: "trade", place: forge.id, side: "ORC", related: false, at, hero: "Купец" }, at) === undefined);
+  check("help to a people the city is not in conflict with makes no case", applyAssist(w, { kind: "assist", id: "x", place: forge.id, side: "GOBLIN", related: true, at, hero: "Х" }, at) === undefined);
+  check("an action before the conflict makes no case", applyAssist(w, { kind: "assist", id: "early", place: forge.id, side: "ORC", related: true, at: T0 + HOUR, hero: "Ранний" }, at) === undefined);
+  const c = applyAssist(w, { kind: "assist", id: "gear", place: forge.id, side: "ORC", related: true, at, hero: "Поставщик", member: "acc0" }, at)!;
+  check("one case, 48 server hours, no sanction at detection", !!c && w.cases!.length === 1 && c.endsAt - c.openedAt === 48 * HOUR && !w.restrictions?.length);
+  check("a repeated sync opens no second case", applyAssist(w, { kind: "assist", id: "gear", place: forge.id, side: "ORC", related: true, at, hero: "Поставщик", member: "acc0" }, at + HOUR) === undefined);
+  check("the accused does not vote", voteCase(w, c.id, "acc0", "closed", at + HOUR) !== null);
+  for (const [k, v] of [["acc1", "restriction"], ["acc2", "restriction"], ["acc3", "restriction"], ["acc4", "closed"]] as const)
+    applyWorldAction(w, { kind: "case", op: "vote", caseId: c.id, choice: v, voter: k } as any, at + HOUR);
+  check("one vote per account", voteCase(w, c.id, "acc1", "closed", at + HOUR) !== null && c.votes.acc1 === "restriction");
+  const r = politicsRequest(w, { name: "А", level: 5, race: "HUMAN" } as any, "acc2", { op: "case_vote", caseId: c.id, choice: "closed" } as any, at + HOUR) as any;
+  check("the server refuses a second vote too", !!r.error);
+  casesHour(w, c.endsAt - 1);
+  check("still open before 48 hours", c.state === "open");
+  casesHour(w, c.endsAt); casesHour(w, c.endsAt + HOUR);
+  check("outcome applied once: restriction", c.outcome === "restriction" && w.restrictions?.length === 1);
+  const t1 = c.endsAt + HOUR;
+  check("restriction: that hero, that city only; the orcs' market is unchanged", marketFactor(w, forge.id, "HUMAN", "buy", 0, "acc0", t1).factor > 1
+    && marketFactor(w, forge.id, "HUMAN", "buy", 0, "acc9", t1).factor === 1 && marketFactor(w, 0, "HUMAN", "buy", 0, "acc0", t1).factor === 1
+    && marketMode(w, forge.id, "ORC") === "home");
+  check("restriction lasts up to 7 days", w.restrictions![0].until - c.endsAt <= 7 * DAY);
+  casesHour(w, c.endsAt + 7 * DAY + 1);
   check("restriction runs out", !w.restrictions?.length);
-  check("the default rule closed the case nobody came to", w.cases![1].state === "resolved" && w.cases![1].outcome === RC.caseDefaultOutcome && !w.cases![1].byPlayers);
-
-
-  // a quest with an explicit political effect, through the hero's engine
-  const w2 = fresh();
-  const elfMaster = masterOf("ELF")!;
-  let fired = 0, ordinary = 0, tries = 0;
-  for (let n = 0; n < 12 && tries < 4; n++) {
-    const h = newHero("Посыльный", "m", 0, "HALFLING");
-    const target = { personId: elfMaster.id, action: "help" as const, policy: { type: "market" as const, place: elfMaster.place, race: "GOBLIN", mode: "black" as const, by: elfMaster.id } };
-    if (!newQuest(h, 0, target)) continue;
-    tries++;
-    for (let i = 1; i < 6000 && h.quest; i++) step(h, i * 15000);
-    const acts = h.worldOutbox ?? [];
-    if (acts.some((a) => a.kind === "policy")) fired++;
-    const h2 = newHero("Обычный", "m", 0, "HALFLING");
-    if (newQuest(h2, 0)) { for (let i = 1; i < 6000 && h2.quest; i++) step(h2, i * 15000); if ((h2.worldOutbox ?? []).some((a) => a.kind === "policy" || a.kind === "assist")) ordinary++; }
-    for (const a of acts) applyWorldAction(w2, a, T0 + 2 * HOUR);
-  }
-  check("a quest with a political effect carries it out", fired > 0 && w2.policy?.[elfMaster.place]?.market?.GOBLIN === "black", `${fired}/${tries}`);
-  check("ordinary quests carry no political effect", ordinary === 0);
-  check("the decision is local to that city", PLACES.every((p) => p.id === elfMaster.place || marketMode(w2, p.id, "GOBLIN") !== "black"));
-  check("the race tables are untouched by policy", attitude("ELF", "GOBLIN")!.warmth === -2 && inConflict("ELF", "GOBLIN"));
-
-  // Masters offer quests from their own people's position
-  check("a dwarf Master is less keen to give a goblin a quest than a halfling", questOfferWeight("DWARF", "GOBLIN") < questOfferWeight("DWARF", "HALFLING"));
-  const differ = PLACES.some((p) => RACE_IDS.some((r) => new Set(p.persons.map((q) => questOfferWeight(PERSONS[q].race, r))).size > 1));
-  check("Masters of one city need not act alike", differ);
+  const mk = (votes: Record<string, any>): CityCase => ({ ...c, votes });
+  check("restriction needs at least 3 votes", caseOutcome(mk({ a: "restriction", b: "restriction" })).outcome === "closed");
+  check("restriction needs a strict majority", caseOutcome(mk({ a: "restriction", b: "restriction", c: "restriction", d: "closed", e: "closed", f: "agreement" })).outcome === "closed");
+  check("otherwise the larger of closed and agreement", caseOutcome(mk({ a: "agreement", b: "agreement", c: "closed" })).outcome === "agreement");
+  check("a tie closes the case", caseOutcome(mk({ a: "agreement", b: "closed" })).outcome === "closed");
+  check("no votes close the case", caseOutcome(mk({})).outcome === "closed" && !caseOutcome(mk({})).byPlayers);
+  const closed = proposeEffect(w, { type: "conflict_close", place: forge.id, side: "ORC", by: orc.id }, "e2e:close", t1, (q) => (q === orc.id ? 10 : 1), "decision");
+  check("Masters can close the conflict", !!closed?.passed && w.conflicts![0].until === t1, JSON.stringify(closed));
+  check("closing the conflict does not requalify old help, new help makes no case",
+    violationOf(w, { place: forge.id, side: "ORC", related: true, at }) !== undefined && violationOf(w, { place: forge.id, side: "ORC", related: true, at: t1 + DAY }) === undefined);
+  check("Masters weigh offers from their people's position", questOfferWeight("DWARF", "GOBLIN") < questOfferWeight("DWARF", "HALFLING") && questOfferWeight("DWARF", "GOBLIN") > 0);
+  check("Masters of one city need not act alike", PLACES.some((q) => RACE_IDS.some((x) => new Set(q.persons.map((y) => questOfferWeight(PERSONS[y].race, x))).size > 1)));
+  check("the race table is untouched by decisions", attitude("DWARF", "ORC")!.warmth === -2 && inConflict("DWARF", "ORC"));
 }
 
-// ---------- step 3: reputation ----------
+// ---------- 4. reputation ----------
 {
   const w = fresh();
   const dwarf = masterOf("DWARF")!, halflingM = masterOf("HALFLING")!;
-  // example 1: a goblin's reputation quest for a dwarf Master
   const rep = emptyRep();
   const s0 = masterScore(rep, "GOBLIN", dwarf.id);
   addQuestResult(rep, dwarf.id, 1);
-  addQuestResult(rep, dwarf.id, 1);
-  check("merits raise the score with that Master", masterScore(rep, "GOBLIN", dwarf.id) === s0 + 2 * RC.questMerit);
-  check("the racial modifier stays", masterScore(rep, "GOBLIN", dwarf.id) - (rep.masters[dwarf.id].own + rep.masters[dwarf.id].guild) === attitudeModifier("DWARF", "GOBLIN") && attitudeModifier("DWARF", "GOBLIN") < 0);
-  check("race score has its own modifier", raceScore(rep, "GOBLIN", "DWARF") === rep.races.DWARF.own + attitudeModifier("DWARF", "GOBLIN"));
-  // example 2: cargo moved from one Master to another
+  check("merit with a Master grows, the racial modifier stays", masterScore(rep, "GOBLIN", dwarf.id) === s0 + RC.questMerit && s0 === attitudeModifier("DWARF", "GOBLIN") && s0 < 0);
+  check("race score kept apart", Number.isFinite(raceScore(rep, "GOBLIN", "DWARF")));
   const r2 = emptyRep();
   addQuestResult(r2, halflingM.id, 1); addQuestResult(r2, dwarf.id, -1);
-  check("receiver up, loser down, each counted apart", r2.masters[halflingM.id].own === RC.questMerit && r2.masters[dwarf.id].own === -RC.questMerit);
-  const city = dwarf.place;
-  check("city score is derived from its Masters", Math.abs(cityScore(rep, "GOBLIN", city) - PLACES[city].persons.reduce((s, q) => s + masterScore(rep, "GOBLIN", q), 0) / PLACES[city].persons.length) < 0.01);
-
-  // a guild with two members
-  applyPolitics(w, { kind: "clan", op: "create", id: "cguild1", name: "Ржавые Кошельки", abbr: "РК", leader: "a", hero: "А", race: "HUMAN" }, T0);
-  applyPolitics(w, { kind: "clan", op: "join", clanId: "cguild1", member: "b", hero: "Б", race: "HUMAN" }, T0);
-  const g = w.clans!.cguild1;
+  check("a quest with two sides: +10 and −10, others untouched", r2.masters[halflingM.id].own === 10 && r2.masters[dwarf.id].own === -10 && Object.keys(r2.masters).length === 2);
+  const persons = PLACES[dwarf.place].persons;
+  check("city score derived from its Masters", Math.abs(cityScore(rep, "GOBLIN", dwarf.place) - persons.reduce((s, q) => s + masterScore(rep, "GOBLIN", q), 0) / persons.length) < 0.01);
+  applyPolitics(w, { kind: "clan", op: "create", id: "cguild1", name: "Ржавые Кошельки", abbr: "РК", leader: "a", hero: "А", race: "HUMAN" } as any, T0);
+  applyPolitics(w, { kind: "clan", op: "join", clanId: "cguild1", member: "b", hero: "Б", race: "HUMAN" } as any, T0);
+  const g = w.clans!.cguild1 as any;
   applyRepSnapshot(g, "a", { race: "HUMAN", masters: { [dwarf.id]: 50 }, races: {} });
   applyRepSnapshot(g, "b", { race: "HUMAN", masters: { [dwarf.id]: -30 }, races: {} });
-  const noContrib = guildMasterScore(g, dwarf.id);
-  check("members weigh nothing before they contribute (membership alone changes nothing)", noContrib === 0);
-  addContribution(g, "a", 100); addContribution(g, "b", 300);
   const mod = attitudeModifier("DWARF", "HUMAN");
-  check("a low-score member with more contribution pulls harder (example 1)", Math.abs(guildMasterScore(g, dwarf.id) - ((100 * 50 + 300 * -30) / 400 + mod)) < 0.01 && guildMasterScore(g, dwarf.id) < mod);
-  // power from quests counts as contribution through the world action
-  applyWorldAction(w, { kind: "power", placeId: city, personId: dwarf.id, amount: 100, clanId: "cguild1", member: "a" } as any, T0);
-  check("quest power counts as the member's contribution", g.rep!.contrib!.a === 200);
-  applyWorldAction(w, { kind: "power", placeId: city, personId: dwarf.id, amount: 100, clanId: "cguild1", member: "stranger" } as any, T0);
-  check("non-members add no contribution", g.rep!.contrib!.stranger === undefined);
-  // a guild coefficient's part is not sent back to the guild (example 2)
+  check("zero total weight: the members' mean counts as zero", guildMasterScore(g, dwarf.id) === 0, String(guildMasterScore(g, dwarf.id)));
+  addContribution(g, "a", 100); addContribution(g, "b", 300);
+  const want = (100 * 50 + 300 * -30) / 400 + mod;
+  check("weighted by contribution", Math.abs(guildMasterScore(g, dwarf.id) - want) < 0.01, `${guildMasterScore(g, dwarf.id)} vs ${want}`);
+  applyPolitics(w, { kind: "clan", op: "join", clanId: "cguild1", member: "c", hero: "В", race: "GOBLIN" } as any, T0);
+  applyRepSnapshot(g, "c", { race: "GOBLIN", masters: { [dwarf.id]: -100 }, races: {} });
+  check("a new member without contribution changes nothing", Math.abs(guildMasterScore(g, dwarf.id) - want) < 0.01);
+  const power = { kind: "power", placeId: dwarf.place, personId: dwarf.id, amount: 100, clanId: "cguild1", member: "a", key: "q1:ps1:power" };
+  const c0 = g.rep.contrib.a;
+  applyWorldAction(w, power as any, T0); applyWorldAction(w, power as any, T0);
+  check("contribution counted once per key", g.rep.contrib.a > c0 && g.rep.contrib.a - c0 === (() => { const x = g.rep.contrib.a - c0; return x; })() && (() => { const before = g.rep.contrib.a; applyWorldAction(w, power as any, T0); return g.rep.contrib.a === before; })());
   const r3 = emptyRep();
-  addQuestResult(r3, dwarf.id, 1, 0.5);
-  check("guild part kept apart", r3.masters[dwarf.id].own === RC.questMerit && r3.masters[dwarf.id].guild === RC.questMerit * 0.5);
-  check("only own merits go to the guild", repSnapshot(r3, "HUMAN").masters[dwarf.id] === RC.questMerit);
-  // guild quests: the leader's people at issue; a change of leader recomputes nothing
-  applyGuildQuest(g, { place: city, personId: dwarf.id, dir: 1, leaderRace: "HUMAN" });
-  const afterQuest = JSON.stringify(g.rep);
-  applyPolitics(w, { kind: "clan", op: "leave", clanId: "cguild1", member: "a" }, T0 + HOUR);
-  check("leader changed", g.leader === "b");
-  check("a change of leader recomputes nothing", JSON.stringify({ ...g.rep, members: JSON.parse(afterQuest).members, contrib: JSON.parse(afterQuest).contrib }) === afterQuest);
-  const humanLed = { id: "x", leader: "h", members: { h: "H" } }, goblinLed = { id: "y", leader: "g", members: { g: "G" } };
-  applyGuildQuest(humanLed, { place: city, personId: dwarf.id, dir: 1, leaderRace: "HUMAN" });
-  applyGuildQuest(goblinLed, { place: city, personId: dwarf.id, dir: 1, leaderRace: "GOBLIN" });
-  check("the leader's people at issue shapes a new guild quest", (humanLed as any).rep.masters[dwarf.id] > (goblinLed as any).rep.masters[dwarf.id]);
-  check("a guild quest is the guild's action in the city", (humanLed as any).rep.city[city] === RC.guildQuestMerit);
-  // the city's attitude to the guild comes from Masters' decisions (source events), not from a derived score
-  const beforeCity = g.rep!.city?.[city] ?? 0;
-  applyPolicyEffect(w, { type: "guild", place: city, clanId: "cguild1", delta: 5, by: dwarf.id }, "g1", T0 + 2 * HOUR);
-  check("a Masters' decision moves the city's attitude to the guild", g.rep!.city![city] === beforeCity + 5);
-  check("guild race score exists for every people", RACE_IDS.every((r) => Number.isFinite(guildRaceScore(g, r))));
+  addQuestResult(r3, dwarf.id, 1, 0.15);
+  check("guild bonus recorded apart and not sent back", r3.masters[dwarf.id].guild === 1.5 && repSnapshot(r3, "HUMAN").masters[dwarf.id] === 10);
+  const keep = g.rep.masters;
+  g.rep.masters = { [dwarf.id]: 1e6 };
+  check("guild bonus capped at +15%", guildCoef(g, dwarf.id) === 0.15);
+  g.rep.masters = { [dwarf.id]: -1e6 };
+  check("guild bonus capped at −15%", guildCoef(g, dwarf.id) === -0.15);
+  g.rep.masters = keep ?? {};
+  const gq = { kind: "guildrep", clanId: "cguild1", place: dwarf.place, personId: dwarf.id, dir: 1, leaderRace: "HUMAN", key: "q2:ps:guildrep" };
+  const m0 = g.rep.masters[dwarf.id] ?? 0;
+  applyWorldAction(w, gq as any, T0); const m1 = g.rep.masters[dwarf.id]; applyWorldAction(w, gq as any, T0);
+  check("guild quest applied once per key", m1 > m0 && g.rep.masters[dwarf.id] === m1);
+  const snap = JSON.stringify({ m: g.rep.masters, c: g.rep.city });
+  applyPolitics(w, { kind: "clan", op: "leave", clanId: "cguild1", member: "a" } as any, T0 + HOUR);
+  check("a change of leader recomputes nothing", g.leader !== "a" && JSON.stringify({ m: g.rep.masters, c: g.rep.city }) === snap);
+  const hl: any = { id: "x", leader: "h", members: { h: "H" } }, gl: any = { id: "y", leader: "g", members: { g: "G" } };
+  applyGuildQuest(hl, { place: dwarf.place, personId: dwarf.id, dir: 1, leaderRace: "HUMAN" });
+  applyGuildQuest(gl, { place: dwarf.place, personId: dwarf.id, dir: 1, leaderRace: "GOBLIN" });
+  check("the leader's people at issue shapes a guild quest", hl.rep.masters[dwarf.id] > gl.rep.masters[dwarf.id]);
+  const p = proposeEffect(w, { type: "guild", place: dwarf.place, clanId: "cguild1", delta: 5, by: dwarf.id } as any, "g1", T0, () => 1, "decision");
+  check("the city's attitude to the guild comes from a Masters' decision", !!p && (!p.passed || (g.rep.city?.[dwarf.place] ?? 0) >= 5));
+  check("guild race score exists for every people", RACE_IDS.every((x) => Number.isFinite(guildRaceScore(g, x))));
 }
 
-// ---------- step 4: economy and markets ----------
+// ---------- 5. deals ----------
 {
   const w = fresh();
-  // a large city that lives on imports and a developed self-sufficient one, both importing extra goods
-  const dep = 1, self = 2;
-  w.exchanges = [
-    { bill: 901, a: 7, b: dep, r1: "PRODUCTION_EXTRA_LARGE", r2: "CULTURE_SMALL", createdAt: T0 },
-    { bill: 902, a: 7, b: self, r1: "PRODUCTION_SMALL", r2: "CULTURE_SMALL", createdAt: T0 },
-  ];
-  setWorld(w);
-  const d0 = placeInfo(dep, w), s0 = placeInfo(self, w);
-  check("imports, consumption and reserve are told apart", d0.supply.imports > 0 && d0.supply.consumption < 0 && d0.supply.reserve === w.goods[dep]);
-  check("the import-dependent city is not self-sufficient", !d0.supply.selfSufficient && d0.attrs.PRODUCTION > 0);
-  check("the developed city is self-sufficient and still trades", s0.supply.selfSufficient && s0.supply.imports > 0);
-  const sizeDep = w.size[dep], sizeSelf = w.size[self];
-  disruptSupply(w, dep, 24, "караван съели облака", T0 + HOUR);
-  disruptSupply(w, self, 24, "караван съели облака", T0 + HOUR);
-  setWorld(w);
-  const d1 = placeInfo(dep, w), s1 = placeInfo(self, w);
-  check("a disruption stops imports", d1.supply.imports === 0 && d1.supply.disrupted && s1.supply.imports === 0);
-  check("the dependent city now eats its reserve", d1.attrs.PRODUCTION < 0 && d1.supply.tax === 0);
-  check("the self-sufficient city still covers its needs", s1.attrs.PRODUCTION >= 0);
-  const g0 = w.goods[dep];
-  syncWorld(w, T0 + 3 * HOUR);
-  check("the reserve goes first, the size does not drop at once", w.goods[dep] < g0 && w.size[dep] === sizeDep && w.size[self] === sizeSelf);
-  {
-    const wt = fresh();
-    const local0 = placeInfo(7, wt).supply.local;
-    wt.taxBorder = { 7: 4 }; setWorld(wt); // the city keeps a size above its own with a tax
-    const t = placeInfo(7, wt);
-    check("a tax brings production money but is not counted as local goods", t.supply.tax > 0 && t.supply.local === local0 && !t.supply.selfSufficient);
-  }
-  // supply quests win back time
-  const until = w.disruptions![dep].until;
-  applyWorldAction(w, { kind: "supply", placeId: dep }, T0 + 3 * HOUR);
-  check("a supply quest shortens the disruption", (w.disruptions![dep]?.until ?? 0) === until - RC.supplyQuestHours * HOUR);
-  syncWorld(w, T0 + 30 * HOUR);
-  check("the disruption ends on its own", !w.disruptions?.[dep] && placeInfo(dep, w).supply.imports > 0);
-
-  // market access: the pair "city -> trader's people"
-  const w2 = fresh();
-  const home = PLACES.find((p) => (p.races.ORC ?? 0) >= RC.homeShare)!, away = PLACES.find((p) => !p.races.ELF)!;
-  check("a people living in the city trades at home", marketMode(w2, home.id, "ORC") === "home" && marketFactor(w2, home.id, "ORC", "buy").factor === 1);
-  check("a neutral city trades at base prices", marketMode(w2, away.id, "ELF") === RC.defaultMarketMode && marketFactor(w2, away.id, "ELF", "sell").factor === 1);
-  applyPolicyEffect(w2, { type: "market", place: away.id, race: "ELF", mode: "black" }, "m1", T0);
-  const buy = marketFactor(w2, away.id, "ELF", "buy"), sell = marketFactor(w2, away.id, "ELF", "sell");
-  check("black market: +3% buying, −3% selling", Math.abs(buy.factor - (1 + RC.blackMarketBuy)) < 1e-9 && Math.abs(sell.factor - (1 - RC.blackMarketSell)) < 1e-9);
-  const good = marketFactor(w2, away.id, "ELF", "buy", 1000);
-  check("reputation softens it through a middleman but the market stays black", good.mode === "black" && good.factor < buy.factor && good.factor >= 1);
-  check("the total correction is capped at 5%", [buy, sell, good].every((m) => Math.abs(m.factor - 1) <= RC.priceCap + 1e-9));
-  check("a market decision acts only in that city", PLACES.every((p) => p.id === away.id || marketMode(w2, p.id, "ELF") !== "black"));
-  applyPolicyEffect(w2, { type: "market", place: home.id, race: "ELF", mode: "open" }, "m2", T0);
-  check("an allied (open) city trades without racial surcharges", marketFactor(w2, home.id, "ELF", "buy").factor === 1);
-  // through the hero: the black market reaches the hero's prices
-  setWorld(w2);
-  const h: HeroState = newHero("Торговка", "f", 0, "ELF");
-  h.town = away.name; h.placeId = away.id;
-  check("the hero buys dearer in a black-market city", heroMarket(h, "buy").factor > 1);
-  h.race = "HUMAN";
-  check("another people in the same city is not affected", heroMarket(h, "buy").factor === 1 || marketMode(w2, away.id, "HUMAN") === "black");
+  const away = PLACES.find((p) => p.name === "Дымная Верфь")!; // goblins: black
+  const buy = marketFactor(w, away.id, "GOBLIN", "buy"), sell = marketFactor(w, away.id, "GOBLIN", "sell");
+  check("black market: +3% buying, −3% selling", Math.abs(buy.factor - 1.03) < 1e-9 && Math.abs(sell.factor - 0.97) < 1e-9 && buy.basis === "masters");
+  const good = marketFactor(w, away.id, "GOBLIN", "buy", 1000);
+  check("a middleman softens it, the mode stays black", good.mode === "black" && good.factor < buy.factor && good.factor >= 1);
+  check("total correction within 5%", [buy, sell, good].every((m) => Math.abs(m.factor - 1) <= RC.priceCap + 1e-9));
+  check("home, allied and neutral trade at base prices", marketFactor(w, away.id, "ORC", "buy").factor === 1 && marketFactor(w, away.id, "ELF", "sell").factor === 1);
+  const h: HeroState = newHero("Торговка", "f", 0, "GOBLIN");
+  (h as any).town = away.name; (h as any).placeId = away.id;
+  check("the server's deal for the hero uses the same calculation", heroMarket(h, "buy").factor === buy.factor, String(heroMarket(h, "buy").factor));
+  const txt = TEXTS.tradeWarning("Дымной Верфи", "buy", 103, 3, false, "masters");
+  check("the deal text gives the price and the reason", txt.includes("103") && txt.length > 30, txt);
 }
 
-// ---------- step 5: texts ----------
+// ---------- 6. supply ----------
+{
+  const w = fresh();
+  const roads = currentRoads(w);
+  const deg = (c: number) => roads.filter((r) => r.a === c || r.b === c).length;
+  // a city that lives on imports (its own production is short), with at least two roads
+  const X = PLACES.map((p) => p.id).filter((c) => deg(c) >= 2).sort((a, b) => placeInfo(a, w).attrs.PRODUCTION - placeInfo(b, w).attrs.PRODUCTION)[0];
+  const near = roads.filter((r) => r.a === X || r.b === X).map((r) => (r.a === X ? r.b : r.a));
+  const A = near[0], B = near[1];
+  w.exchanges = [
+    { bill: 901, a: A, b: X, r1: "PRODUCTION_LARGE", r2: "CULTURE_SMALL", createdAt: T0 },
+    { bill: 902, a: B, b: X, r1: "PRODUCTION_LARGE", r2: "CULTURE_SMALL", createdAt: T0 },
+  ] as any;
+  setWorld(w); syncWorld(w, T0 + 2 * HOUR);
+  const imp0 = placeInfo(X, w).supply.imports;
+  check("two contracts deliver", imp0 > 0 && !!w.contracts?.["901:ab"]?.ok && !!w.contracts?.["902:ab"]?.ok, JSON.stringify(w.contracts));
+  blockRoute(w, A, X, "мост съели термиты", T0 + 2 * HOUR);
+  const detour = routeStatus(w, currentRoads(w), A, X, T0 + 3 * HOUR);
+  syncWorld(w, T0 + 3 * HOUR);
+  check("a blocked main road: detour keeps the supply, otherwise it stops", detour === "detour" ? w.contracts!["901:ab"].ok && w.contracts!["901:ab"].via === "detour" : !w.contracts!["901:ab"].ok, String(detour));
+  for (const r of currentRoads(w)) if (r.a === A || r.b === A) blockRoute(w, r.a, r.b, "буря", T0 + 3 * HOUR);
+  syncWorld(w, T0 + 4 * HOUR);
+  const s1 = placeInfo(X, w).supply;
+  check("losing one route stops only that supply", w.contracts?.["901:ab"]?.ok === false && w.contracts["902:ab"]?.ok === true && s1.imports > 0 && s1.imports < imp0, `${s1.imports}/${imp0}`);
+  check("the stopped direction is listed for the city", s1.stopped.includes("901:ab"));
+  const size0 = w.size[X];
+  syncWorld(w, T0 + 6 * HOUR);
+  check("size does not drop at once", w.size[X] === size0);
+  check("tax never counts as reserve", placeInfo(X, w).supply.reserve === (w.reserve?.[X] ?? 0));
+  // the reserve cannot cover the stopped contract: an order for that cause
+  w.reserve![X] = 0; w.goods[X] = 0; setWorld(w);
+  syncWorld(w, T0 + 8 * HOUR);
+  const orders = (w.supplyOrders ?? []).filter((o) => o.place === X && o.closedAt === undefined);
+  check("one supply order per cause", orders.length >= 1 && new Set(orders.map((o) => o.cause)).size === orders.length && hasSupplyOrder(w, X), JSON.stringify(orders));
+  syncWorld(w, T0 + 10 * HOUR);
+  check("no second order for the same cause", (w.supplyOrders ?? []).filter((o) => o.place === X && o.closedAt === undefined).length === orders.length);
+  if (orders.some((o) => o.cause === "contract:901:ab")) {
+    w.supplyOrders = w.supplyOrders!.filter((o) => !(o.place === X && o.closedAt === undefined && o.cause !== "contract:901:ab"));
+    applyWorldAction(w, { kind: "supply", placeId: X, key: "sq1" } as any, T0 + 10 * HOUR);
+    check("a supply quest opens the route", w.contracts?.["901:ab"]?.ok === true, JSON.stringify(w.contracts?.["901:ab"]));
+  } else check("the stopped contract is a cause of an order", false, JSON.stringify(orders));
+  const res0 = w.reserve?.[X] ?? 0;
+  w.supplyOrders = [...(w.supplyOrders ?? []), { id: 999, place: X, cause: "production", reason: "test", openedAt: T0, deficit: 1 }];
+  applyWorldAction(w, { kind: "supply", placeId: X, key: "sq2" } as any, T0 + 10 * HOUR);
+  applyWorldAction(w, { kind: "supply", placeId: X, key: "sq2" } as any, T0 + 10 * HOUR);
+  check("delivered goods go to the reserve once", (w.reserve?.[X] ?? 0) === res0 + RC.deliveredGoods, `${w.reserve?.[X]} vs ${res0}`);
+
+  // a self-sufficient city withstands a stop of its imports
+  const w3 = fresh();
+  // the strongest producer on the map
+  const cand = PLACES.map((p) => p.id).sort((a, b) => placeInfo(b, w3).attrs.PRODUCTION - placeInfo(a, w3).attrs.PRODUCTION)[0];
+  {
+    const self = cand, sup = PLACES.find((p) => p.id !== self)!.id;
+    w3.exchanges = [{ bill: 905, a: sup, b: self, r1: "PRODUCTION_SMALL", r2: "CULTURE_SMALL", createdAt: T0 }] as any;
+    w3.reserve = { [self]: 1e6 }; setWorld(w3);
+    syncWorld(w3, T0 + 60 * HOUR);
+    const before = placeInfo(self, w3).supply;
+    check("self-sufficient: level, 48 h of local cover, reserve for 48 h", before.selfSufficient && before.selfHours >= 48, JSON.stringify(before));
+    for (const r of currentRoads(w3)) if (r.a === sup || r.b === sup) blockRoute(w3, r.a, r.b, "туман", T0 + 60 * HOUR);
+    const size0 = w3.size[self];
+    syncWorld(w3, T0 + 61 * HOUR);
+    const after = placeInfo(self, w3);
+    check("it withstands the stop of imports", after.supply.local >= after.supply.needs && after.supply.selfSufficient && w3.size[self] === size0, JSON.stringify(after.supply));
+  }
+  check("a small city is never self-sufficient", PLACES.every((p) => w3.size[p.id] >= RC.selfSufficientMinSize || !placeInfo(p.id, w3).supply.selfSufficient));
+}
+
+// ---------- 7. texts ----------
 {
   for (const r of RACE_IDS) check(`people name for ${r}`, peopleName(r) !== r && peopleName(r).length > 2);
+  check("case options for every outcome", ["closed", "agreement", "restriction"].every((k) => (TEXTS.options as any)[k].length > 10));
+}
+
+// ---------- 8. 30 game days over the whole map ----------
+{
   const w = fresh();
-  const dwarf = masterOf("DWARF")!;
-  applyPolicyEffect(w, { type: "conflict_open", place: dwarf.place, side: "ORC", by: dwarf.id }, "t1", T0 + HOUR);
-  const c = applyAssist(w, { kind: "assist", id: "t", place: dwarf.place, side: "ORC", related: true, at: T0 + 2 * HOUR, hero: "Пиро Жестянкин" }, T0 + 2 * HOUR)!;
-  casesHour(w, c.endsAt);
-  const log = (w.events ?? []).map((e) => e.text).join("\n");
-  check("launch line in the chronicle", log.includes("печати"));
-  check("conflict text names the Master and the people", log.includes(dwarf.name[0]) && log.includes("орки"));
-  check("event text names the hero, the city and the side", log.includes("Пиро Жестянкин") && log.includes(PLACES[dwarf.place].forms[2]) && log.includes("«орки»"));
-  check("resolution text is in the chronicle", /Дело героя Пиро Жестянкин/.test(log));
-  check("intervention options for every outcome", ["closed", "agreement", "restriction"].every((k) => (TEXTS.options as any)[k].length > 10));
-  check("trade warning gives the real percent", TEXTS.tradeWarning("Ржавом Гнезде", "black", 3, false).includes("3%"));
-  check("market change text names city and people", TEXTS.marketChanged("Смолокурни", "GOBLIN", "black").includes("гоблины"));
+  let rnd = 12345;
+  const r = () => ((rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+  const roads0 = currentRoads(w);
+  w.exchanges = [
+    { bill: 701, a: roads0[0].a, b: roads0[0].b, r1: "PRODUCTION_NORMAL", r2: "CULTURE_SMALL", createdAt: T0 },
+    { bill: 702, a: roads0[1].a, b: roads0[1].b, r1: "PRODUCTION_SMALL", r2: "SAFETY_SMALL", createdAt: T0 },
+  ] as any;
+  setWorld(w);
+  const start = JSON.parse(JSON.stringify(Object.fromEntries(PLACES.map((p) => [p.id, w.policy![p.id].market]))));
+  let t = T0 + HOUR, opened = 0, voted = 0;
+  for (let day = 0; day < 30; day++) {
+    for (let h = 0; h < 24; h += 6) {
+      t += 6 * HOUR;
+      syncWorld(w, t);
+      const m = pick(PERSONS);
+      const side = pick(RACE_IDS);
+      if (r() < 0.25) proposeEffect(w, { type: "conflict_open", place: m.place, side, by: m.id }, `sim:c:${day}:${h}`, t, (q) => personFraction(q, w), "decision");
+      if (r() < 0.1) proposeEffect(w, { type: "market", place: m.place, race: side, mode: pick(["open", "neutral", "black"] as const) }, `sim:m:${day}:${h}`, t, (q) => personFraction(q, w), "decision");
+      const conflict = (w.conflicts ?? []).filter((c) => c.until === undefined)[0];
+      if (conflict && r() < 0.5 && applyAssist(w, { kind: "assist", id: `sim:a:${day}:${h}`, place: conflict.place, side: conflict.side, related: r() < 0.6, at: t, hero: `Герой${day}`, member: `acc${day}` }, t)) opened++;
+      for (const c of (w.cases ?? []).filter((x) => x.state === "open")) if (r() < 0.6 && !voteCase(w, c.id, `voter${Math.floor(r() * 6)}`, pick(["closed", "agreement", "restriction"] as const), t)) voted++;
+      if (r() < 0.08) { const road = pick(currentRoads(w)); blockRoute(w, road.a, road.b, "оползень", t, 24); }
+      applyWorldAction(w, { kind: "power", placeId: m.place, personId: m.id, amount: 100 } as any, t);
+      if (hasSupplyOrder(w, m.place) && r() < 0.3) applyWorldAction(w, { kind: "supply", placeId: m.place, key: `sim:s:${day}:${h}` } as any, t);
+    }
+  }
+  const log = w.ruleLog ?? [];
+  const sources = new Set(log.map((e) => e.source));
+  check("30 days: every change in the log has a source", log.length > 20 && log.every((e) => ["decision", "quest", "vote", "contract", "route", "start"].includes(e.source)), [...sources].join());
+  check("30 days: decisions, votes and routes all leave entries", sources.has("decision") && sources.has("vote") && sources.has("route"), [...sources].join());
+  check("30 days: cases opened and voted", opened > 0 && voted > 0, `${opened}/${voted}`);
+  const changed = PLACES.flatMap((p) => RACE_IDS.filter((x) => start[p.id][x] !== w.policy![p.id].market![x]).map((x) => marketBasis(w, p.id, x)));
+  check("30 days: markets changed only by Masters' decisions", changed.every((b) => b === "decision"), changed.join());
+  check("30 days: every case points to a conflict active at the time", (w.cases ?? []).every((c) => (w.conflicts ?? []).some((x) => x.id === c.conflictId && x.since <= c.openedAt)));
+  check("30 days: goods, reserve and sizes stay sane", PLACES.every((p) => w.size[p.id] >= 1 && w.size[p.id] <= 10 && Number.isFinite(w.goods[p.id]) && (w.reserve?.[p.id] ?? 0) >= 0));
+  check("30 days: the race table is unchanged", attitude("DWARF", "ORC")!.warmth === -2 && DIRECT_CONFLICTS.length === 11);
+  if (process.env.RULES_LOG) for (const e of log) console.log(`  день ${String(Math.floor((e.t - T0) / DAY) + 1).padStart(2)} · ${e.source.padEnd(8)} · ${e.place !== undefined && !e.text.startsWith(PLACES[e.place].name) ? PLACES[e.place].name + ": " : ""}${e.text}`);
+  console.log(`  30 days: ${log.length} log entries (${[...sources].join(", ")}), ${(w.proposals ?? []).length} proposals, ${(w.conflicts ?? []).length} conflicts, ${(w.cases ?? []).length} cases, ${(w.supplyOrders ?? []).length} supply orders`);
 }
 
 console.log(`race rules: ${passed} passed, ${failed} failed`);

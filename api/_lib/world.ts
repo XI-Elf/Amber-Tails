@@ -15,14 +15,15 @@ import {
 } from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
 import {
-  announcePolicy, applyAssist, applyPolicyEffect, casesHour, disrupted, supplyQuest, voteCase, type AssistAction, type PolicyEffect, type PolicyState,
+  announcePolicy, applyAssist, casesHour, proposeEffect, remember, voteCase, type AssistAction, type PolicyEffect, type PolicyState,
 } from "./city_policy.js";
+import { checkContracts, goodsHour, selfSufficient, supplyQuest, supplyStopped, type SupplyState } from "./supply.js";
 import { addContribution, applyGuildQuest, applyRepSnapshot } from "./reputation.js";
 import { RACE_RULES_CONFIG as RC, type CaseOutcome } from "./race_config.js";
 export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
-export interface WorldState extends PoliticsState, CityState, PolicyState {
+export interface WorldState extends PoliticsState, CityState, PolicyState, SupplyState {
   v: 1;
   /** layout of cities the ids refer to (CITY_LAYOUT); rows of the 16-city world (absent) are moved over by upgradeWorld */
   cities?: number;
@@ -159,16 +160,20 @@ export function personFraction(personId: number, w = current): number {
 
 // ---------- city attributes = sum of effects (game/places/objects.py: _effects_generator) ----------
 export interface Effect { name: string; attr: string; value: number; src?: SupplySource }
-/** Supply of a city per hour (spec 2026-12-09, section 4): local production, imports and exports, consumption, upkeep
- *  of infrastructure, tax compensation (money, not goods) and the reserve of goods. */
+/** Supply of a city per hour (owner's rules 2026-12-09): local production, actual imports and exports, consumption,
+ *  upkeep of infrastructure, tax (money, not goods) and the goods reserve (apart from the stock for growth). */
 export interface Supply {
-  local: number; imports: number; exports: number; consumption: number; upkeep: number; tax: number; reserve: number;
+  local: number; imports: number; exports: number; consumption: number; upkeep: number; tax: number;
+  /** goods reserve, and the stock for growth (they are different things) */
+  reserve: number; growthStock: number;
   /** consumption + upkeep (positive) */
   needs: number;
-  /** covers needs by local production, is developed enough and keeps a reserve (thresholds: race_config.ts) */
+  /** game hours in a row local production covered the needs */
+  selfHours: number;
+  /** level >= 4, 48 hours of local cover in a row and a reserve for 48 more (race_config.ts) */
   selfSufficient: boolean;
-  /** imports are cut right now */
-  disrupted: boolean;
+  /** contract directions into this city that are stopped right now ("bill:ab") */
+  stopped: string[];
 }
 export interface PlaceInfo {
   id: number; size: number; goods: number; modifier: string; modifierPoints: Record<string, number>;
@@ -321,13 +326,13 @@ export function placeInfo(id: number, w = current): PlaceInfo {
   for (const e of eff) attrs[e.attr] = (attrs[e.attr] || 0) + e.value;
   for (const a of Object.keys(ATTRIBUTE_NAMES)) attrs[a] ??= 0;
   for (const s of SPECIALIZATIONS) attrs["MODIFIER_" + s] = points[s];
-  const info: PlaceInfo = { id, size, goods, modifier: modActive ? modifier : "NONE", modifierPoints: points, attrs, effects: eff, supply: supplyOf(eff, size, goods, disrupted(w, id, w.updatedAt)) };
+  const info: PlaceInfo = { id, size, goods, modifier: modActive ? modifier : "NONE", modifierPoints: points, attrs, effects: eff, supply: supplyOf(w, id, eff, size, goods) };
   if (w === current) cache.set(id, info);
   return info;
 }
 export const placeAttr = (id: number, attr: string) => placeInfo(id).attrs[attr] || 0;
 /** Split the production of a city by source. A tax compensation is money and never counts as local goods. */
-function supplyOf(eff: Effect[], size: number, goods: number, cut: boolean): Supply {
+function supplyOf(w: WorldState, id: number, eff: Effect[], size: number, goods: number): Supply {
   const s = { local: 0, imports: 0, exports: 0, consumption: 0, upkeep: 0, tax: 0 };
   for (const e of eff) {
     if (e.attr !== "PRODUCTION") continue;
@@ -335,10 +340,13 @@ function supplyOf(eff: Effect[], size: number, goods: number, cut: boolean): Sup
     s[k as keyof typeof s] += e.value;
   }
   const needs = -(s.consumption + s.upkeep);
-  const selfSufficient = size >= RC.selfSufficientMinSize && s.local - needs >= RC.selfSufficientMargin && goods >= RC.selfSufficientReserveHours * needs;
   const r = (v: number) => Math.round(v * 100) / 100;
+  const stopped = (w.exchanges ?? []).filter((e) => e.b !== null && (e.a === id || e.b === id))
+    .map((e) => ({ bill: e.bill, supplierIsA: e.b === id })).filter((x) => supplyStopped(w, x.bill, x.supplierIsA))
+    .map((x) => `${x.bill}:${x.supplierIsA ? "ab" : "ba"}`);
   return { local: r(s.local), imports: r(s.imports), exports: r(s.exports), consumption: r(s.consumption), upkeep: r(s.upkeep), tax: r(s.tax),
-    reserve: goods, needs: r(needs), selfSufficient, disrupted: cut };
+    reserve: r(w.reserve?.[id] ?? 0), growthStock: goods, needs: r(needs), selfHours: w.selfHours?.[id] ?? 0,
+    selfSufficient: selfSufficient(w, id, size, needs), stopped };
 }
 function roadSupport(length: number) {
   const m = (C.ROAD_LENGTH_PRICE_MULTIPLIER as [number, number][]).find(([l]) => length <= l)?.[1] ?? 2;
@@ -519,7 +527,9 @@ export function questDestination(from: number, rnd = Math.random): number {
 export type WorldAction =
   | { kind: "power"; town?: string; placeId?: number; personId?: number; amount: number; clanId?: string | null;
       /** the Master is the hero's friend or enemy / the city is the hero's home: the power also goes to the inner circle */
-      inner?: boolean; home?: boolean; level?: number; source?: "quest" | "card" }
+      inner?: boolean; home?: boolean; level?: number; source?: "quest" | "card";
+      /** quest id + side + kind: a member's contribution from this result is counted once */
+      key?: string }
   | { kind: "stability"; town?: string; placeId?: number; delta: number }
   | { kind: "production"; town?: string; placeId?: number; delta: number }
   /** a political effect: a Masters' decision or a quest result that explicitly carries one (applied once by id) */
@@ -531,9 +541,9 @@ export type WorldAction =
   /** a guild member's own personal merits, for the guild's reputation (the server adds the member key) */
   | { kind: "rep"; clanId: string; race: string; masters: Record<number, number>; races: Record<string, number>; member?: string }
   /** a result of a guild quest with the leader's people fixed when it was issued */
-  | { kind: "guildrep"; clanId: string; place: number; personId?: number; dir: number; leaderRace?: string }
+  | { kind: "guildrep"; clanId: string; place: number; personId?: number; dir: number; leaderRace?: string; key?: string }
   /** a successful supply quest for a city with cut imports */
-  | { kind: "supply"; placeId: number }
+  | { kind: "supply"; placeId: number; key?: string }
   | PoliticsAction;
 
 /** Short public description of the world for the client (map page). */
@@ -576,16 +586,21 @@ export function syncWorld(w: WorldState, now: number): boolean {
   // Old worlds begin their new schedule now; no retrospective discoveries on deployment.
   const scheduleAdded = w.frontierWeek === undefined;
   w.frontierWeek ??= frontierWeek(now);
-  // city policy (2026-12-09): one launch line in the chronicle; nothing done before it opens a city event
-  const launched = !w.policyV;
-  announcePolicy(w, now);
+  // city policy (2026-12-09): starting markets saved once per city, one launch line; nothing done before opens a case
+  const launched = announcePolicy(w, now);
   let hours = Math.floor((now - w.updatedAt) / HOUR);
   if (hours <= 0) return scheduleAdded || launched;
   if (hours > MAX_SYNC_HOURS) { w.updatedAt = now - MAX_SYNC_HOURS * HOUR; hours = MAX_SYNC_HOURS; }
   for (let i = 0; i < hours; i++) {
-    const prod = PLACES.map((p) => placeInfo(p.id, w).attrs.PRODUCTION);
+    // supply: every contract direction is checked (supplier has goods, a road or a detour is open), then every city
+    // covers its needs from local production and actual imports, the rest from its reserve (supply.ts)
+    checkContracts(w, currentRoads(w), w.updatedAt + HOUR, (id) => (w.goods[id] ?? 0) + (w.reserve?.[id] ?? 0) > 0);
+    if (w === current) invalidate();
+    const infos = PLACES.map((p) => placeInfo(p.id, w));
     for (const p of PLACES) {
-      let size = w.size[p.id] ?? p.size, goods = (w.goods[p.id] ?? 0) + prod[p.id];
+      const sp = infos[p.id].supply;
+      let size = w.size[p.id] ?? p.size;
+      let goods = goodsHour(w, p.id, w.goods[p.id] ?? 0, { net: infos[p.id].attrs.PRODUCTION, tax: sp.tax, local: sp.local, needs: sp.needs, stopped: sp.stopped }, w.updatedAt + HOUR);
       if (goods >= C.PLACE_GOODS_TO_LEVEL) {
         size += 1;
         if (size <= C.PLACE_MAX_SIZE) {
@@ -611,7 +626,7 @@ export function syncWorld(w: WorldState, now: number): boolean {
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
     politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
-    casesHour(w, w.updatedAt); // city events after violations, restrictions and supply disruptions running out
+    casesHour(w, w.updatedAt); // city events after violations, and restrictions running out
     const week = frontierWeek(w.updatedAt);
     if (week > w.frontierWeek!) {
       w.frontierWeek = week;
@@ -666,7 +681,8 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number, sca
     const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
     emissaryShare(w, a.clanId, target, amount);
     // a quest done while in a guild is the member's contribution (the weight of their reputation in the guild's)
-    if (a.clanId && src === "quest") addContribution(w.clans?.[a.clanId], (a as { member?: string }).member, amount);
+    const qkey = (a as { key?: string }).key;
+    if (a.clanId && src === "quest" && (!qkey || remember(w, "contrib:" + qkey))) addContribution(w.clans?.[a.clanId], (a as { member?: string }).member, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       // a Master's building doubles the power of quests for him; partners share in it, concurrents lose (persons/logic.py)
       const k = 1 + personPowerBonus(w, a.personId);
@@ -684,12 +700,13 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number, sca
     // The Tale: KeepersGoods card adds goods to the city's stock
     w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
   }
-  else if (a.kind === "policy") applyPolicyEffect(w, a.effect, String(a.id), now);
+  // a political effect goes to the city's Masters, weighed by their influence now
+  else if (a.kind === "policy") proposeEffect(w, a.effect, String(a.id), now, (q) => personFraction(q, w), "quest");
   else if (a.kind === "assist") applyAssist(w, a, now);
   else if (a.kind === "case" && a.op === "vote" && a.voter) voteCase(w, Number(a.caseId), String(a.voter), a.choice, now);
   else if (a.kind === "rep") applyRepSnapshot(w.clans?.[a.clanId], a.member, a);
-  else if (a.kind === "guildrep") applyGuildQuest(w.clans?.[a.clanId], a);
-  else if (a.kind === "supply" && PLACES[a.placeId]) supplyQuest(w, a.placeId, now);
+  else if (a.kind === "guildrep" && (!a.key || remember(w, "guildrep:" + a.key))) applyGuildQuest(w.clans?.[a.clanId], a);
+  else if (a.kind === "supply" && PLACES[a.placeId]) supplyQuest(w, a.placeId, String(a.key ?? `${a.placeId}:${now}`), now, currentRoads(w));
   else if (a.kind === "clan" || a.kind === "emissary" || a.kind === "bill") {
     applyPolitics(w, a, now);
     // emissaries/logic.py: a hero's quest for an emissary is an EMISSARY_POWER impact

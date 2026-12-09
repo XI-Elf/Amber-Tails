@@ -16,7 +16,8 @@
     "world-fixture": "esbuild scripts/world-fixture.ts --bundle --platform=node --format=esm --outfile=.tmp/world-fixture.mjs --log-level=warning && node .tmp/world-fixture.mjs",
     "shots": "esbuild scripts/ui-fixture.ts --bundle --platform=node --format=esm --outfile=.tmp/ui-fixture.mjs --log-level=warning && node .tmp/ui-fixture.mjs && node scripts/screenshots.mjs",
     "lexicon": "python3 -I scripts/build_lexicon.py",
-    "sample-diary": "esbuild scripts/sample-diary.ts --bundle --platform=node --format=esm --outfile=.tmp/sample-diary.mjs --log-level=warning && node .tmp/sample-diary.mjs"
+    "sample-diary": "esbuild scripts/sample-diary.ts --bundle --platform=node --format=esm --outfile=.tmp/sample-diary.mjs --log-level=warning && node .tmp/sample-diary.mjs",
+    "simulate:rules": "esbuild scripts/test-race-rules.ts --bundle --platform=node --format=esm --outfile=.tmp/test-race-rules.mjs --log-level=warning && RULES_LOG=1 node .tmp/test-race-rules.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "5.2.5",
