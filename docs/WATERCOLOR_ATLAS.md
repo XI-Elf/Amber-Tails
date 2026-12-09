@@ -26,3 +26,9 @@ node scripts/test-atlas-ui.mjs
 Playwright and its Chromium browser must be available. `PLAYWRIGHT_PATH` can point to an external Playwright installation; `CHROMIUM_PATH` can select an installed Chromium executable. The test starts and stops its own Vite server on port 5179.
 
 Production API behavior, real sign-in and publication/deployment are outside this UI smoke test. Vite still reports the existing large JavaScript chunk warning.
+
+## Painted manuscript composition
+
+The game shell uses a decorative strip of the supplied reference image. CSS shows only the skyline; navigation, portraits, stats and article content remain real components. The portrait uses the actual hero race and gender. The lower hero sheet switches between chronicle, equipment and companion/skills with accessible labelled buttons. Encyclopedia introductions pair existing world/character illustrations with live text and a right-hand information box. Mobile layouts stack the sheets and retain the navigation drawer.
+
+Reference artwork: `public/art/interface/painted-reference.png`, supplied by the project owner. No article or creature facts were imported from the visual mockups.

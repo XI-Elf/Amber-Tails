@@ -14,5 +14,6 @@ import "@fontsource/oranienbaum/400.css";
 import "./tokens.css";
 import "./styles.css";
 import "./encyclopedia.css";
+import "./manuscript.css";
 initMonitoring();
 createRoot(document.getElementById("root")!).render(<React.StrictMode><ErrorBoundary><App /></ErrorBoundary></React.StrictMode>);

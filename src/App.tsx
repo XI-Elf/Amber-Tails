@@ -72,8 +72,9 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${tab === "hero" ? "app-game" : "app-book"}`}>
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>К содержанию</a>
+      {tab === "hero" && <div className="painted-sky" aria-hidden="true" />}
       <header className="top">
         <div className="brand">
           <span className="gem" aria-hidden />
@@ -191,6 +192,7 @@ function Auth() {
 }
 
 function Game() {
+  const [sheet, setSheet] = useState("chronicle");
   const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
   const [lastTick, setLastTick] = useState(0);
   const [tickSec, setTickSec] = useState(15);
@@ -242,9 +244,10 @@ function Game() {
 
   const h = hero;
   return (
-    <div className="grid">
+    <>
       <AwayPanel h={h} />
-      <section className="card hero">
+      <div className="grid game-grid">
+      <section className="card portrait-sheet">
         <div className="hero-head">
           <div className="avatar" aria-hidden><img src={`/art/profile/${h.race.toLowerCase()}-${h.gender === "f" ? "f" : "m"}.webp`} alt="" /></div>
           <h2><EntityLink kind="hero" id={h.name} /></h2>
@@ -260,6 +263,10 @@ function Game() {
             Риск: {RISK_LEVELS.find((r) => r[0] === h.prefs.risk)?.[1] ?? "обычный"} — {riskText(h.prefs.risk)}
           </p>
         </div>
+        <div className="portrait-seal" aria-hidden="true">◇ ◇ ◇</div>
+      </section>
+      <section className="card hero">
+        <h2 className="hero-ribbon">{h.name}</h2>
         <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" big />
         <Bar label="Опыт" value={h.exp} max={expToNext(h.level)} kind="exp" />
         <Bar label="Янтарная сила" value={Math.floor(h.energy)} max={MAX_ENERGY} kind="energy" />
@@ -281,14 +288,17 @@ function Game() {
         {err && <p className="err">{err}</p>}
       </section>
 
-      <section className="card now">
+      <nav className="sheet-tabs" aria-label="Страницы героя">
+        {[["chronicle", "Хроника"], ["gear", "Снаряжение"], ["skills", "Спутник и навыки"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sheet === id} aria-controls={`hero-${id}`} onClick={() => setSheet(id)}><Icon name={id === "gear" ? "collection" : id === "skills" ? "hero" : "knowledge"} />{label}</button>)}
+      </nav>
+      <section id="hero-chronicle" hidden={sheet !== "chronicle"} className="card now">
         <h3>Сейчас</h3>
         <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
         <Diary h={h} />
       </section>
 
-      <section className="card gear">
+      <section id="hero-gear" hidden={sheet !== "gear"} className="card gear">
         <h3>Снаряжение</h3>
         <ul className="slots">
           {SLOTS.map((s, i) => (
@@ -305,7 +315,7 @@ function Game() {
         )}
       </section>
 
-      <section className="card">
+      <section id="hero-skills" hidden={sheet !== "skills"} className="card companion-sheet">
         <h3>Спутник</h3>
         {h.companion ? (
           <div>
@@ -341,7 +351,7 @@ function Game() {
           <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
         )}
       </section>
-    </div>
+    </div></>
   );
 }
 

@@ -1,3 +1,4 @@
+import { Icon } from "./ui/Ornament";
 import type { ReactNode } from "react";
 import { LORE_LABELS, type LoreKind } from "./EntityLink";
 
@@ -16,11 +17,11 @@ export default function EncyclopediaLayout({ children, section }: { children: Re
           </select>
         </label>
         <nav className="wiki-sidebar" aria-label="Разделы энциклопедии">
-          <strong>Навигация</strong>
+          <strong>Энциклопедия</strong>
           <a href="#/tab/knowledge" aria-current={!section ? "page" : undefined}>Главная страница</a>
           <span className="wiki-sidebar-heading">Разделы</span>
           {ENCYCLOPEDIA_SECTIONS.map(kind => <a key={kind} href={`#/tab/knowledge/${kind}`}
-            aria-current={section === kind ? "page" : undefined}>{sectionLabel(kind)}</a>)}
+            aria-current={section === kind ? "page" : undefined}><Icon name={kind === "regions" ? "world" : kind === "races" ? "hero" : "knowledge"} />{sectionLabel(kind)}</a>)}
         </nav>
         <article className="wiki-content">{children}</article>
       </div>

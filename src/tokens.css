@@ -7,7 +7,7 @@
   --teal: #1f4a45; --slate: #50625f; --rust: #8d4936; --night: #1f2a2e;
   --on-dark: #f3ead4; --on-amber: #2a1a0b;
   --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 10px 24px -18px rgba(58,38,20,.55);
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .15 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --f-body: Alegreya, Georgia, "Times New Roman", serif;
   --f-label: "Alegreya SC", Alegreya, Georgia, serif;
   --f-display: Oranienbaum, "Playfair Display", Georgia, serif;

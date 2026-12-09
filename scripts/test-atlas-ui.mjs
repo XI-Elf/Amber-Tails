@@ -21,11 +21,18 @@ for(const width of [1360,390]) {
  await ctx.route('**/api/influence**',r=>r.fulfill({json:{available:false,impacts:[],circles:{}}}));
  await ctx.route('**/api/**',r=>{const u=r.request().url();if(u.includes('/api/_lib/') || /\/api\/(game|world|influence)/.test(u))return r.fallback();return r.fulfill({json:{issues:[],entries:[],available:false}})});
  const page=await ctx.newPage();page.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text())});
- for(const [name,path] of [['menu',''],['hero','#/tab/hero'],['encyclopedia','#/tab/knowledge'],['bestiary','#/tab/knowledge/mobs'],['world','#/tab/world'],['collection','#/tab/collection'],['diary','#/tab/diary'],['newspaper','#/tab/newspaper']]) {
+ for(const [name,path] of [['menu',''],['hero','#/tab/hero'],['encyclopedia','#/tab/knowledge'],['race','#/entry/races/ELF'],['bestiary','#/tab/knowledge/mobs'],['world','#/tab/world'],['collection','#/tab/collection'],['diary','#/tab/diary'],['newspaper','#/tab/newspaper']]) {
   await page.goto('http://127.0.0.1:5179/'+path);await page.locator('main').first().waitFor({timeout:60000});await page.waitForTimeout(700);await page.evaluate(()=>document.fonts.ready);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
   assert.equal(overflow,false,`${width} ${name} overflow`);
-  await page.screenshot({path:`.tmp/shots/${name}-${width}.png`,fullPage:name!=='bestiary'});
+  await page.screenshot({path:`.tmp/shots/${name}-${width}.png`,fullPage:!['bestiary','hero'].includes(name)});
+  if(name==='hero') {
+   for(const [label,id] of [['Снаряжение','gear'],['Спутник и навыки','skills'],['Хроника','chronicle']]) {
+    await page.locator('.sheet-tabs').getByRole('button',{name:label,exact:true}).click();
+    assert.equal(await page.locator(`#hero-${id}`).isVisible(),true);
+    assert.equal(await page.locator('.sheet-tabs button[aria-pressed=true]').count(),1);
+   }
+  }
   if(name==='encyclopedia') {
    if(width<500) {await page.locator('.wiki-mobile-nav select').selectOption('races');await page.waitForURL('**/knowledge/races');}
    else {await page.locator('.wiki-sidebar').getByRole('link',{name:'Народы',exact:true}).click();await page.waitForURL('**/knowledge/races');}
@@ -33,7 +40,7 @@ for(const width of [1360,390]) {
   if(name==='world') {
    await page.locator('.city-pin').first().focus();await page.keyboard.press('Enter');await page.locator('.map-selection .city').waitFor();
    assert.equal(await page.locator('.map-selection').isVisible(),true);
-   await page.screenshot({path:`.tmp/shots/world-selected-${width}.png`,fullPage:name!=='bestiary'});
+   await page.screenshot({path:`.tmp/shots/world-selected-${width}.png`,fullPage:!['bestiary','hero'].includes(name)});
    await page.getByRole('button',{name:'Закрыть сведения'}).click();assert.equal(await page.locator('.map-selection.is-open').count(),0);
    await page.getByRole('button',{name:'Приблизить',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Отдалить',exact:true}).isEnabled(),true);
   }
