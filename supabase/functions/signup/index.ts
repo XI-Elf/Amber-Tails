@@ -1,30 +1,41 @@
 // Edge Function "signup": creates an email+password account that is confirmed
 // immediately, so players can start without an email round-trip.
 // Anti-bot: allowed origins only, honeypot field, per-IP and global rate limits
-// (public.signup_rate), and Cloudflare Turnstile when TURNSTILE_SECRET_KEY is set.
+// (public.signup_rate) and a required Cloudflare Turnstile check.
+// Fail closed: without SUPABASE_SERVICE_ROLE_KEY or TURNSTILE_SECRET_KEY the function creates no
+// accounts and answers 503, so a lost secret can never silently switch the captcha off.
+// GET answers which parts are configured (true/false only, no values) for the admin security page.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ??
   "https://amber-tails.vercel.app,http://localhost:5173,http://localhost:4173").split(",").map((s) => s.trim());
 const TURNSTILE_SECRET = Deno.env.get("TURNSTILE_SECRET_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const MISSING = [
+  ...(SUPABASE_URL ? [] : ["SUPABASE_URL"]),
+  ...(SERVICE_ROLE_KEY ? [] : ["SUPABASE_SERVICE_ROLE_KEY"]),
+  ...(TURNSTILE_SECRET ? [] : ["TURNSTILE_SECRET_KEY"]),
+];
+if (MISSING.length) console.error(`[config] signup is disabled, missing secrets: ${MISSING.join(", ")}`);
 
 function cors(req: Request) {
   const origin = req.headers.get("origin") ?? "";
   return {
     "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0],
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     Vary: "Origin",
   };
 }
 
-const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+// createClient throws on an empty URL; the handler refuses before the client is ever used.
+const admin = createClient(SUPABASE_URL || "http://missing-supabase-url.invalid", SERVICE_ROLE_KEY || "missing", {
   auth: { persistSession: false },
 });
 
 async function turnstileOk(token: string, ip: string) {
-  if (!TURNSTILE_SECRET) return true;
-  if (!token) return false;
+  if (!TURNSTILE_SECRET || !token) return false;
   const form = new FormData();
   form.append("secret", TURNSTILE_SECRET);
   form.append("response", token);
@@ -39,7 +50,12 @@ Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...h, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
+  if (req.method === "GET") return json({ version: 2, captcha: !!TURNSTILE_SECRET, serviceRole: !!SERVICE_ROLE_KEY, ready: !MISSING.length });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  if (MISSING.length) {
+    console.error(`[config] signup refused, missing secrets: ${MISSING.join(", ")}`);
+    return json({ error: "Регистрация временно закрыта: сервер не настроен", code: "server_not_configured" }, 503);
+  }
   const origin = req.headers.get("origin");
   if (origin && !ORIGINS.includes(origin)) return json({ error: "Forbidden" }, 403);
 

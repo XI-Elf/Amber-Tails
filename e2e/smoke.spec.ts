@@ -1,0 +1,68 @@
+import { BOARD, HERO_NAME, expect, expectNoHorizontalScroll, test } from "./fixtures";
+
+test.describe("signed out", () => {
+  test.use({ signedIn: false });
+
+  test("main menu opens and leads to sign-in", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Amber Tails" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Главное меню" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.goto("/#/tab/hero");
+    await expect(page.locator('input[type="email"]').first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+});
+
+test("hero page shows the player's hero", async ({ page }) => {
+  await page.goto("/#/tab/hero");
+  await expect(page.locator(".hero-head h2")).toHaveText(HERO_NAME);
+  await expect(page.locator(".hero-tags .tag.amber")).toContainText("уровень");
+  await expectNoHorizontalScroll(page);
+});
+
+test("a server error is shown instead of a blank page", async ({ page }) => {
+  await page.route("**/api/game", (r) => r.fulfill({ status: 500, json: { error: "Сервер прилёг" } }));
+  await page.goto("/#/tab/hero");
+  await expect(page.locator(".err")).toHaveText("Сервер прилёг");
+});
+
+test("world map opens a city", async ({ page, isMobile }) => {
+  await page.goto("/#/tab/world");
+  const pin = page.locator(".world-map .city-pin").first();
+  await expect(pin).toBeVisible();
+  if (isMobile) await pin.tap(); else await pin.click();
+  await expect(page.locator(".city h3").first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
+
+test("encyclopedia lists creatures and opens a preview", async ({ page }) => {
+  await page.goto("/#/tab/knowledge/mobs");
+  const rows = page.locator(".lore-row");
+  await expect(rows.first()).toBeVisible();
+  await rows.first().getByRole("button", { name: "Кратко" }).click();
+  await expect(page.locator(".lore-body").first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
+
+test("rating shows the leaderboard", async ({ page }) => {
+  await page.goto("/#/tab/top");
+  await expect(page.locator(".top-table")).toContainText(BOARD[0].name);
+  await expectNoHorizontalScroll(page);
+});
+
+test("menu navigation reaches every main section", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Мир", "Энциклопедия"]) {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Главное меню" }).getByRole("button", { name }).click();
+    await expect(page).toHaveURL(/#\/tab\//);
+    await expect(page.locator("header.top")).toBeVisible();
+  }
+});
+
+test("no error reports leave the browser when monitoring is off", async ({ page, external }) => {
+  await page.goto("/#/tab/hero");
+  await expect(page.locator(".hero-head h2")).toHaveText(HERO_NAME);
+  expect(external.filter((u) => /sentry/.test(u))).toEqual([]);
+});

@@ -9,6 +9,7 @@ import Politics from "./Politics";
 import HexPanel from "./HexPanel";
 import Influence, { CircleLine, useCircles } from "./Influence";
 import { gameCall, supabase } from "./supabase";
+import { pollRetryDelay, whenVisible } from "./polling";
 
 const RACE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(RACE_INFO).map(([k, r]) => [k, r.many])) };
 const peoples = (races: Record<string, number>) =>
@@ -25,15 +26,18 @@ function useMyHero(signedIn: boolean) {
   const [hero, setHero] = useState<HeroState | null>(null);
   useEffect(() => {
     if (!signedIn) { setHero(null); return; }
-    let live = true, timer: ReturnType<typeof setTimeout> | undefined;
+    let live = true, failures = 0, timer: ReturnType<typeof setTimeout> | undefined, unwait = () => {};
+    // a hidden tab does not poll: the next refresh waits until the tab is visible again
+    const schedule = (ms: number) => { timer = setTimeout(() => { unwait = whenVisible(load); }, ms); };
     const load = () => gameCall("state").then((r) => {
       if (!live) return;
+      failures = 0;
       setHero(r.hero ?? null);
       const next = r.hero ? Math.max(3000, (r.lastTick ?? 0) + (r.tickSec ?? 15) * 1000 - (r.serverTime ?? Date.now()) + 800) : 0;
-      if (next) timer = setTimeout(load, Math.min(next, 60_000));
-    }).catch(() => { if (live) timer = setTimeout(load, 30_000); });
+      if (next) schedule(Math.min(next, 60_000));
+    }).catch(() => { if (live) schedule(pollRetryDelay(++failures)); });
     load();
-    return () => { live = false; clearTimeout(timer); };
+    return () => { live = false; clearTimeout(timer); unwait(); };
   }, [signedIn]);
   return hero;
 }

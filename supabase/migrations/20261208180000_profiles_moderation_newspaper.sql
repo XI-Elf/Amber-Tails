@@ -6,9 +6,7 @@ create table public.site_roles (
 );
 alter table public.site_roles enable row level security;
 revoke all on public.site_roles from public, anon, authenticated;
-insert into public.site_roles(user_id, role)
-select id, 'admin' from auth.users
-where lower(email) = '***REMOVED***' and email_confirmed_at is not null;
+-- The first admin is assigned by hand, outside the repository: see docs/SECURITY.md, «Назначить администратора».
 
 create function public.site_role() returns text language sql security definer
 set search_path = '' stable as $$

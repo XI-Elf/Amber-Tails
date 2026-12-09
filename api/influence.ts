@@ -4,17 +4,12 @@
 //   ?mine=1                                 only the signed-in player's hero (needs the Authorization header)
 //   ?circles=1                              inner circles of all Masters instead of the history
 // Account keys never leave the server: the player's own records are marked with `me`.
+import { withMonitoring } from "./_lib/monitoring.js";
+import { verifyUser } from "./_lib/jwt.js";
 import { createHash } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { authDb, GAME_SECRET as SECRET, SUPABASE_URL, requireServerEnv, serviceDb as db } from "./_lib/env.js";
 import { innerCircle, PERSON_INNER_CIRCLE_SIZE } from "./_lib/impacts.js";
 
-const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
-const ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const SECRET = process.env.GAME_SERVER_SECRET || "";
-const opts = { auth: { persistSession: false, autoRefreshToken: false } };
-const authDb = createClient(URL, ANON, opts);
-const db = SERVICE ? createClient(URL, SERVICE, opts) : null;
 const KINDS: Record<string, number> = { inner: 0, outer: 1, emissary: 5 };
 export const HISTORY_LIMIT = 500;
 
@@ -23,13 +18,13 @@ const intParam = (v: unknown) => (v === undefined || v === "" || Array.isArray(v
 async function memberKeyOf(req: any): Promise<string | null> {
   const token = String(req.headers?.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token || token === "undefined") return null;
-  const { data } = await authDb.auth.getUser(token);
-  return data?.user ? createHash("sha256").update(SECRET + ":" + data.user.id).digest("hex").slice(0, 16) : null;
+  const user = await verifyUser(token, SUPABASE_URL, authDb);
+  return user ? createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16) : null;
 }
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
-  if (!db || !SECRET) return res.json({ available: false, impacts: [] });
+  if (!requireServerEnv(res)) return;
   const q = req.query ?? {};
   const me = await memberKeyOf(req);
   res.setHeader("Cache-Control", me ? "private, no-store" : "public, max-age=30, s-maxage=30");
@@ -64,3 +59,5 @@ export default async function handler(req: any, res: any) {
   }));
   return res.json({ available: true, limit: HISTORY_LIMIT, impacts });
 }
+
+export default withMonitoring("influence", handler);
