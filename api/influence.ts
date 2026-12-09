@@ -4,6 +4,7 @@
 //   ?mine=1                                 only the signed-in player's hero (needs the Authorization header)
 //   ?circles=1                              inner circles of all Masters instead of the history
 // Account keys never leave the server: the player's own records are marked with `me`.
+import { withMonitoring } from "./_lib/monitoring.js";
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { innerCircle, PERSON_INNER_CIRCLE_SIZE } from "./_lib/impacts.js";
@@ -27,7 +28,7 @@ async function memberKeyOf(req: any): Promise<string | null> {
   return data?.user ? createHash("sha256").update(SECRET + ":" + data.user.id).digest("hex").slice(0, 16) : null;
 }
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
   if (!db || !SECRET) return res.json({ available: false, impacts: [] });
   const q = req.query ?? {};
@@ -64,3 +65,5 @@ export default async function handler(req: any, res: any) {
   }));
   return res.json({ available: true, limit: HISTORY_LIMIT, impacts });
 }
+
+export default withMonitoring("influence", handler);
