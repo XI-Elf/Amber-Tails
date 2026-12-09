@@ -11,13 +11,18 @@ import {
 } from "./landscape.js";
 import {
   applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, renamedPlace, socialImpacts, stepRaces, taxBorder,
-  MAX_PRODUCTION_FROM_TAX, type CityState,
+  MAX_PRODUCTION_FROM_TAX, type CityState, type SupplySource,
 } from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
+import {
+  announcePolicy, applyAssist, applyPolicyEffect, casesHour, disrupted, supplyQuest, voteCase, type AssistAction, type PolicyEffect, type PolicyState,
+} from "./city_policy.js";
+import { addContribution, applyGuildQuest, applyRepSnapshot } from "./reputation.js";
+import { RACE_RULES_CONFIG as RC, type CaseOutcome } from "./race_config.js";
 export { CITY_LAYOUT, MAP_H, MAP_W, OLD_PERSON_TO_NEW, OLD_PLACE_TO_NEW, PERSONS, PLACES, REGIONS, RIVERS, ROADS, TERRAIN, TERRAINS, TERRAIN_NAMES, type PersonDef, type PlaceDef, type RegionDef };
 
 // ---------- mutable world state (shared by all heroes; persisted from stage 2) ----------
-export interface WorldState extends PoliticsState, CityState {
+export interface WorldState extends PoliticsState, CityState, PolicyState {
   v: 1;
   /** layout of cities the ids refer to (CITY_LAYOUT); rows of the 16-city world (absent) are moved over by upgradeWorld */
   cities?: number;
@@ -153,10 +158,21 @@ export function personFraction(personId: number, w = current): number {
 }
 
 // ---------- city attributes = sum of effects (game/places/objects.py: _effects_generator) ----------
-export interface Effect { name: string; attr: string; value: number }
+export interface Effect { name: string; attr: string; value: number; src?: SupplySource }
+/** Supply of a city per hour (spec 2026-12-09, section 4): local production, imports and exports, consumption, upkeep
+ *  of infrastructure, tax compensation (money, not goods) and the reserve of goods. */
+export interface Supply {
+  local: number; imports: number; exports: number; consumption: number; upkeep: number; tax: number; reserve: number;
+  /** consumption + upkeep (positive) */
+  needs: number;
+  /** covers needs by local production, is developed enough and keeps a reserve (thresholds: race_config.ts) */
+  selfSufficient: boolean;
+  /** imports are cut right now */
+  disrupted: boolean;
+}
 export interface PlaceInfo {
   id: number; size: number; goods: number; modifier: string; modifierPoints: Record<string, number>;
-  attrs: Record<string, number>; effects: Effect[];
+  attrs: Record<string, number>; effects: Effect[]; supply: Supply;
 }
 const BEST: Record<string, number> = {
   PRODUCTION: C.PLACE_GOODS_FROM_BEST_PERSON, FREEDOM: C.PLACE_FREEDOM_FROM_BEST_PERSON, SAFETY: C.PLACE_SAFETY_FROM_BEST_PERSON,
@@ -267,7 +283,7 @@ export function placeInfo(id: number, w = current): PlaceInfo {
   if (w === current && cache.has(id)) return cache.get(id)!;
   const { eff: base, points, modifier, modActive, size } = baseInfo(id, w);
   const eff = [...base];
-  const add = (name: string, attr: string, value: number) => { if (value) eff.push({ name, attr, value }); };
+  const add = (name: string, attr: string, value: number, src?: SupplySource) => { if (value) eff.push(src ? { name, attr, value, src } : { name, attr, value }); };
   const sum = (attr: string) => eff.filter((e) => e.attr === attr).reduce((s, e) => s + e.value, 0);
   const unstable = 1 - sum("STABILITY");
 
@@ -277,14 +293,14 @@ export function placeInfo(id: number, w = current): PlaceInfo {
   add("торговля", "PRODUCTION", 0.33 * econ * C.PLACE_GOODS_BONUS);
   const area = cellOwners(w).reduce((s, row) => s + row.filter((o) => o === id).length, 0);
   add("владения", "PRODUCTION", 0.34 * ((Math.sqrt(Math.max(1, area)) - 1) / 2) * 2 * C.PLACE_GOODS_BONUS / 10);
-  add("потребление", "PRODUCTION", -size * C.PLACE_GOODS_BONUS);
+  add("потребление", "PRODUCTION", -size * C.PLACE_GOODS_BONUS, "consumption");
   add("стабильность", "PRODUCTION", unstable * C.PLACE_STABILITY_MAX_PRODUCTION_PENALTY);
-  add("стабилизация ландшафта города", "PRODUCTION", -C.CELL_STABILIZATION_PRICE);
+  add("стабилизация ландшафта города", "PRODUCTION", -C.CELL_STABILIZATION_PRICE, "upkeep");
   for (const r of ROADS) if (r.a === id || r.b === id)
-    add(`стабилизация дороги в ${placeForm(r.a === id ? r.b : r.a, 0)}`, "PRODUCTION", -roadSupport(r.length) / 2);
+    add(`стабилизация дороги в ${placeForm(r.a === id ? r.b : r.a, 0)}`, "PRODUCTION", -roadSupport(r.length) / 2, "upkeep");
   for (const p of personsOf(id)) add(`Мастер ${p.name[0]}`, "PRODUCTION", ECONOMIC.PROFESSION_TO_ECONOMIC[p.type].PRODUCTION / MAX_RAW_ECONOMIC * BEST.PRODUCTION);
   if (modActive) for (const [a, v] of MODIFIERS[modifier].effects) if (a === "PRODUCTION") add(MODIFIERS[modifier].name, a, v);
-  for (const e of cityEffects(w, id)) if (e.attr === "PRODUCTION" || e.attr === "TAX") add(e.name, e.attr, e.value);
+  for (const e of cityEffects(w, id)) if (e.attr === "PRODUCTION" || e.attr === "TAX") add(e.name, e.attr, e.value, e.src);
   let production = sum("PRODUCTION");
   const goods = w.goods[id] ?? 0;
   // places/objects.py: a city keeps up its size with a tax (TAX_SIZE_BORDER, set by the Book of Fates)
@@ -292,11 +308,11 @@ export function placeInfo(id: number, w = current): PlaceInfo {
   if ((size === border && goods + production <= 0) || size < border) {
     const compensation = size < border ? MAX_PRODUCTION_FROM_TAX : Math.min(MAX_PRODUCTION_FROM_TAX, Math.abs(production));
     production += compensation;
-    add("стабилизация производства пошлиной", "PRODUCTION", compensation);
+    add("стабилизация производства пошлиной", "PRODUCTION", compensation, "tax");
     add("стабилизация производства пошлиной", "TAX", Math.min(1, C.PLACE_TAX_PER_ONE_GOODS * compensation));
   }
   if (size === 1 && production < 0 && goods <= 0) {
-    add("компенсация потерь пошлиной", "PRODUCTION", -production);
+    add("компенсация потерь пошлиной", "PRODUCTION", -production, "tax");
     add("компенсация потерь пошлиной", "TAX", Math.min(1, C.PLACE_TAX_PER_ONE_GOODS * Math.abs(production)));
   }
 
@@ -304,11 +320,25 @@ export function placeInfo(id: number, w = current): PlaceInfo {
   for (const e of eff) attrs[e.attr] = (attrs[e.attr] || 0) + e.value;
   for (const a of Object.keys(ATTRIBUTE_NAMES)) attrs[a] ??= 0;
   for (const s of SPECIALIZATIONS) attrs["MODIFIER_" + s] = points[s];
-  const info: PlaceInfo = { id, size, goods, modifier: modActive ? modifier : "NONE", modifierPoints: points, attrs, effects: eff };
+  const info: PlaceInfo = { id, size, goods, modifier: modActive ? modifier : "NONE", modifierPoints: points, attrs, effects: eff, supply: supplyOf(eff, size, goods, disrupted(w, id, w.updatedAt)) };
   if (w === current) cache.set(id, info);
   return info;
 }
 export const placeAttr = (id: number, attr: string) => placeInfo(id).attrs[attr] || 0;
+/** Split the production of a city by source. A tax compensation is money and never counts as local goods. */
+function supplyOf(eff: Effect[], size: number, goods: number, cut: boolean): Supply {
+  const s = { local: 0, imports: 0, exports: 0, consumption: 0, upkeep: 0, tax: 0 };
+  for (const e of eff) {
+    if (e.attr !== "PRODUCTION") continue;
+    const k = e.src === "import" ? "imports" : e.src === "export" ? "exports" : e.src ?? "local";
+    s[k as keyof typeof s] += e.value;
+  }
+  const needs = -(s.consumption + s.upkeep);
+  const selfSufficient = size >= RC.selfSufficientMinSize && s.local - needs >= RC.selfSufficientMargin && goods >= RC.selfSufficientReserveHours * needs;
+  const r = (v: number) => Math.round(v * 100) / 100;
+  return { local: r(s.local), imports: r(s.imports), exports: r(s.exports), consumption: r(s.consumption), upkeep: r(s.upkeep), tax: r(s.tax),
+    reserve: goods, needs: r(needs), selfSufficient, disrupted: cut };
+}
 function roadSupport(length: number) {
   const m = (C.ROAD_LENGTH_PRICE_MULTIPLIER as [number, number][]).find(([l]) => length <= l)?.[1] ?? 2;
   return C.CELL_STABILIZATION_PRICE * length * m / 4;
@@ -491,6 +521,18 @@ export type WorldAction =
       inner?: boolean; home?: boolean; level?: number; source?: "quest" | "card" }
   | { kind: "stability"; town?: string; placeId?: number; delta: number }
   | { kind: "production"; town?: string; placeId?: number; delta: number }
+  /** a political effect: a Masters' decision or a quest result that explicitly carries one (applied once by id) */
+  | { kind: "policy"; id: string; effect: PolicyEffect }
+  /** a hero's action for a side of a conflict, possibly tied to it (city_policy.ts decides whether it is a violation) */
+  | AssistAction
+  /** a player's say in an open city event */
+  | { kind: "case"; op: "vote"; caseId: number; choice: CaseOutcome; voter?: string }
+  /** a guild member's own personal merits, for the guild's reputation (the server adds the member key) */
+  | { kind: "rep"; clanId: string; race: string; masters: Record<number, number>; races: Record<string, number>; member?: string }
+  /** a result of a guild quest with the leader's people fixed when it was issued */
+  | { kind: "guildrep"; clanId: string; place: number; personId?: number; dir: number; leaderRace?: string }
+  /** a successful supply quest for a city with cut imports */
+  | { kind: "supply"; placeId: number }
   | PoliticsAction;
 
 /** Short public description of the world for the client (map page). */
@@ -499,7 +541,7 @@ export function worldSummary() {
     const info = placeInfo(p.id);
     return {
       id: p.id, name: p.name, x: p.x, y: p.y, race: p.race, races: placeRaces(p.id), size: info.size, modifier: info.modifier,
-      desc: p.desc, taxBorder: taxBorder(current, p.id),
+      desc: p.desc, taxBorder: taxBorder(current, p.id), supply: info.supply,
       exchanges: exchangesFor(current, p.id).map(([give, get, other, e]) => ({
         bill: e.bill, other, text: other === null ? `преобразование: ${conversionName(Object.keys(CONVERSIONS).find((k) => CONVERSIONS[k].from === e.r1 && CONVERSIONS[k].to === e.r2) ?? "")}`
           : `обмен с ${PLACES[other]?.forms[2] ?? "?"}: отдаёт ${RESOURCES[give]?.name}, получает ${RESOURCES[get]?.name}` })),
@@ -533,8 +575,11 @@ export function syncWorld(w: WorldState, now: number): boolean {
   // Old worlds begin their new schedule now; no retrospective discoveries on deployment.
   const scheduleAdded = w.frontierWeek === undefined;
   w.frontierWeek ??= frontierWeek(now);
+  // city policy (2026-12-09): one launch line in the chronicle; nothing done before it opens a city event
+  const launched = !w.policyV;
+  announcePolicy(w, now);
   let hours = Math.floor((now - w.updatedAt) / HOUR);
-  if (hours <= 0) return scheduleAdded;
+  if (hours <= 0) return scheduleAdded || launched;
   if (hours > MAX_SYNC_HOURS) { w.updatedAt = now - MAX_SYNC_HOURS * HOUR; hours = MAX_SYNC_HOURS; }
   for (let i = 0; i < hours; i++) {
     const prod = PLACES.map((p) => placeInfo(p.id, w).attrs.PRODUCTION);
@@ -565,6 +610,7 @@ export function syncWorld(w: WorldState, now: number): boolean {
     w.updatedAt += HOUR;
     w.effects = w.effects.filter((e) => e.until > w.updatedAt);
     politicsHour(w, w.updatedAt); // stage 3: guilds, emissaries, Book of Fates
+    casesHour(w, w.updatedAt); // city events after violations, restrictions and supply disruptions running out
     const week = frontierWeek(w.updatedAt);
     if (week > w.frontierWeek!) {
       w.frontierWeek = week;
@@ -618,6 +664,8 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number, sca
     // every quest or card for a city sends its people a little further into the unknown
     const target = a.personId !== undefined && PERSONS[a.personId] ? PERSONS[a.personId].place : pid;
     emissaryShare(w, a.clanId, target, amount);
+    // a quest done while in a guild is the member's contribution (the weight of their reputation in the guild's)
+    if (a.clanId && src === "quest") addContribution(w.clans?.[a.clanId], (a as { member?: string }).member, amount);
     if (a.personId !== undefined && PERSONS[a.personId]) {
       // a Master's building doubles the power of quests for him; partners share in it, concurrents lose (persons/logic.py)
       const k = 1 + personPowerBonus(w, a.personId);
@@ -635,6 +683,12 @@ export function applyWorldAction(w: WorldState, a: WorldAction, now: number, sca
     // The Tale: KeepersGoods card adds goods to the city's stock
     w.goods[pid] = (w.goods[pid] || 0) + (Number(a.delta) || 0);
   }
+  else if (a.kind === "policy") applyPolicyEffect(w, a.effect, String(a.id), now);
+  else if (a.kind === "assist") applyAssist(w, a, now);
+  else if (a.kind === "case" && a.op === "vote" && a.voter) voteCase(w, Number(a.caseId), String(a.voter), a.choice, now);
+  else if (a.kind === "rep") applyRepSnapshot(w.clans?.[a.clanId], a.member, a);
+  else if (a.kind === "guildrep") applyGuildQuest(w.clans?.[a.clanId], a);
+  else if (a.kind === "supply" && PLACES[a.placeId]) supplyQuest(w, a.placeId, now);
   else if (a.kind === "clan" || a.kind === "emissary" || a.kind === "bill") {
     applyPolitics(w, a, now);
     // emissaries/logic.py: a hero's quest for an emissary is an EMISSARY_POWER impact

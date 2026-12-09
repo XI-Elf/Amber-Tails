@@ -12,6 +12,9 @@ import {
   participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
   type Interpreter, type KB, type QActor, type QJump, type QState, type QuestTargetSpec, type QWorld,
 } from "./questgen.js";
+import { disrupted, marketFactor, questOfferWeight, type PolicyEffect } from "./city_policy.js";
+import { addQuestResult, cityScore, emptyRep, guildCoef, leaderRace, repSnapshot, type PersonalRep } from "./reputation.js";
+import { TEXTS as RACE_TEXTS } from "./race_texts.js";
 import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
 import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
 import { casesForm, heroForm, nameForm, phrase, titled, withSuffix, type Var } from "./speech.js";
@@ -135,7 +138,13 @@ export const SPENDINGS: [string, string, number, number][] = [
 ];
 /** spend_amount × buy_price (HUCKSTER makes every spending cheaper) */
 export const spendingPrice = (h: HeroState) => Math.max(1, Math.round(normalActionPrice(h.level) * (SPENDINGS.find((s) => s[0] === h.nextSpending)?.[3] ?? 1)
-  * Math.max(0.1, 1 + MOD.buy(h)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
+  * Math.max(0.1, 1 + MOD.buy(h)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE")) * heroMarket(h, "buy").factor));
+/** market conditions for the hero's people in the city they are in (city_policy.ts): black market only by a Masters'
+ *  decision or a restriction from a city event; general city fees (BUY_PRICE / SELL_PRICE) stay as they are */
+export function heroMarket(h: HeroState, side: "buy" | "sell") {
+  const place = heroPlace(h).id, w = getWorld();
+  return marketFactor(w, place, h.race, side, cityScore(h.rep, h.race, place), h.memberKey, w.updatedAt || Date.now());
+}
 
 export type Gender = "m" | "f";
 export type Mode = "town" | "travel" | "fight" | "return" | "dead";
@@ -163,7 +172,13 @@ export type QuestTask =
   | { k: "wait"; type: string; left: number; prob: number };
 /** where the hero is for the quest: in a city, wandering near one, or a share of the road between two cities */
 export interface QuestPos { at?: number; near?: number; road?: [number, number, number] }
-export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string }
+export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string;
+  /** an explicit political effect of the quest's result: applied once if the quest's target succeeds (city_policy.ts) */
+  policy?: PolicyEffect;
+  /** the quest is directly tied to a conflict: helping `side` in city `place` (may be a violation, city_policy.ts) */
+  conflict?: { place: number; side: string };
+  /** a guild quest: the guild and the leader's people when it was issued (a later change of leader changes nothing) */
+  guild?: { clanId: string; leaderRace?: string } }
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice;
@@ -240,6 +255,10 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** personal reputation by Masters and peoples (reputation.ts); the racial modifier is computed, never stored */
+  rep?: PersonalRep;
+  /** the player's public guild key (set by the server); restrictions from city events are tied to it */
+  memberKey?: string;
   /** arena: id of the last duel result taken from the arena inbox (arena.ts deliverArenaResults) */
   pvpLast?: number;
   /** id of the last guild gift (politics.ts ClanGift) the hero has taken */
@@ -1385,7 +1404,7 @@ function questWorld(h: HeroState): QWorld {
   return {
     heroPlace: here.id,
     places: near.map((p) => ({ id: p.id, holy: isHoly(p.id) })),
-    persons: PERSONS.map((p) => ({ id: p.id, place: p.place, prof: questProfession(p.type) })),
+    persons: PERSONS.map((p) => ({ id: p.id, place: p.place, prof: questProfession(p.type), weight: questOfferWeight(p.race, h.race) })),
     social: Array.isArray(w?.social) ? w.social : undefined,
     prefs: { mob: mob >= 0 ? mob : undefined, place: h.prefs.place ? placeByName(h.prefs.place)?.id : undefined,
       friend: friend !== undefined && PERSONS[friend] ? friend : undefined, enemy: enemy !== undefined && PERSONS[enemy] ? enemy : undefined },
@@ -1421,7 +1440,9 @@ export function startEmissaryQuest(h: HeroState, t: number, emissaryId: number, 
   if (!em) return "Эмиссар не найден";
   const check = clanHooks?.emissaryQuest(h, em.id) ?? { expBonus: 0 };
   if (check.error) return check.error;
-  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
+  const clan = getWorld().clans?.[h.clanId];
+  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name,
+    guild: { clanId: h.clanId, leaderRace: leaderRace(clan) } };
   const kb = prepareQuest(h, target);
   if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
   if (h.mode === "fight" && h.monster) { h.monster.hp = 0; finishFight(h, t); }
@@ -1649,6 +1670,11 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
   const bonus = q.powerBonus || 0;
+  const w = getWorld();
+  const clan = h.clanId ? w.clans?.[h.clanId] : undefined;
+  const guildQuest = q.target?.guild;
+  let repChanged = false;
+  const supplied = new Set<number>();
   for (const [who, result] of Object.entries(finish.results ?? {})) {
     if (result === "neutral") continue;
     const a = kb.actors[who];
@@ -1656,9 +1682,19 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
     if (place === undefined) continue;
     const dir = result === "successed" ? 1 : -1;
     let amount = dir * (questPower(h.level, place) * (1 + MOD.power(h)) + bonus);
+    // a guild quest counts for the guild with the leader's people fixed at issue (reputation.ts)
+    if (guildQuest && (a.k === "person" || a.k === "place"))
+      worldAct(h, { kind: "guildrep", clanId: guildQuest.clanId, place, personId: a.k === "person" && !a.emissary ? a.id : undefined, dir, leaderRace: guildQuest.leaderRace });
+    // help to a city whose imports are cut wins back some of the disruption
+    if (dir > 0 && !supplied.has(place) && disrupted(w, place, w.updatedAt || t)) { supplied.add(place); worldAct(h, { kind: "supply", placeId: place }); }
     if (a.k === "person" && a.emissary) {
       worldAct(h, { kind: "emissary", op: "quest", emissaryId: a.id, action: dir > 0 ? "help" : "harm", amount: Math.abs(amount) });
       continue;
+    }
+    if (a.k === "person" && PERSONS[a.id]) {
+      // personal reputation with every Master the result concerns; the guild coefficient only for this new joint action
+      addQuestResult(h.rep ??= emptyRep(), a.id, dir as 1 | -1, clan ? guildCoef(clan, a.id) : 0);
+      repChanged = true;
     }
     if (a.k === "person") {
       if (kb.prof.includes(a.uid)) amount /= PERSON_TYPES_NUMBER;
@@ -1667,6 +1703,8 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
         inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place) });
     } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place) });
   }
+  if (repChanged && clan) worldAct(h, { kind: "rep", clanId: clan.id, ...repSnapshot(h.rep!, h.race) });
+  if (finish.nesting === 0) questConsequences(h, t, q, kb, finish);
   if (h.worldOutbox && h.worldOutbox.length > 200) h.worldOutbox.splice(0, h.worldOutbox.length - 200);
   // HABIT_CHANGE_SOURCE: a player's choice moves the trait by the active delta, the hero's own one only against the trait
   for (const [m, def] of Object.entries(info.markers)) {
@@ -1679,6 +1717,19 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   log(h, t, "quest", tell(h, "QUEST_DONE", { title: info.title, exp }), finish.nesting === 0);
 }
 
+const SUPPLY_QUEST_CHANCE = 0.5;
+/** Consequences of the outer quest beyond power: an explicit political effect, and an action tied to a conflict. */
+function questConsequences(h: HeroState, t: number, q: Quest, kb: KB, finish: QState) {
+  const target = q.target;
+  if (!target || (!target.policy && !target.conflict)) return;
+  const targetUid = target.personId !== undefined ? `ps${target.personId}` : target.placeId !== undefined ? `pl${target.placeId}` : undefined;
+  const results = Object.values(finish.results ?? {});
+  const ok = targetUid && finish.results?.[targetUid] !== undefined ? finish.results[targetUid] === "successed" : results.includes("successed");
+  if (!ok) return;
+  const id = `${h.name}:${h.stats.quests}:${t}`;
+  if (target.policy) worldAct(h, { kind: "policy", id, effect: target.policy });
+  if (target.conflict) worldAct(h, { kind: "assist", id, place: target.conflict.place, side: target.conflict.side, related: true, at: t, hero: h.name });
+}
 /** QuestTarget of a card → questgen constructor of a quest for a city, a Master or an emissary */
 function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
   if (!target) return undefined;
@@ -1690,6 +1741,9 @@ function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
 }
 /** create_random_quest_*: the quest graph for the hero (a card target: a quest for that city, Master or emissary) */
 function prepareQuest(h: HeroState, target?: QuestTarget): KB | null {
+  // a city with cut imports asks its heroes for supply quests (help for the city) more often
+  const here = heroPlace(h).id, w = getWorld();
+  if (!target && disrupted(w, here, w.updatedAt || 0) && rnd() < SUPPLY_QUEST_CHANCE) target = { placeId: here, town: PLACES[here].name, action: "help" };
   const spec = targetSpec(target);
   const prios = questPriorities(h);
   const types = spec ? shuffleByPriority(QUEST_RECORDS.filter((r) => r.cards).map((r): [string, number] => [r.type, r.priority]), rnd)
@@ -1908,7 +1962,9 @@ function spendMoney(h: HeroState, t: number) {
 function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
-      const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
+      const market = heroMarket(h, "sell");
+      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, market.mode, Math.abs(market.pct), market.restricted));
+      const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE")) * market.factor;
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
       log(h, t, "town", tell(h, "TOWN_SELL", { town: h.town, count: h.inventory.length, coins: sum }));
       gainGold(h, sum);
@@ -2373,7 +2429,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       if (!name || name.length < 3 || name.length > 40 || !abbr || abbr.length < 2 || abbr.length > 5) return "Укажите название гильдии (3–40 символов) и аббревиатуру (2–5): «АББР:Название»";
       const id = "c" + t.toString(36) + Math.floor(rnd() * 1679616).toString(36);
       h.clanId = id; // the server adds the player as the guild's leader (api/game.ts)
-      worldAct(h, { kind: "clan", op: "create", id, name, abbr, hero: h.name });
+      worldAct(h, { kind: "clan", op: "create", id, name, abbr, hero: h.name, race: h.race });
       say(`основана гильдия «${name}» [${abbr}].`); break;
     }
     case "AddClansPoints": {

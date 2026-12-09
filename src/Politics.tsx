@@ -9,6 +9,8 @@ import { buildingPositions, conversionName, CONVERSIONS, RESOURCES } from "../ap
 import { RACE_INFO } from "../api/_lib/setting";
 import { hexInfo, hexRef, MAP_W, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, type WorldState } from "../api/_lib/world";
 import { gameCall, supabase } from "./supabase";
+import { openConflicts, type CityCase } from "../api/_lib/city_policy";
+import { peopleName, TEXTS as RACE_TEXTS } from "../api/_lib/race_texts";
 
 type Hero = { name: string; level: number; clanId?: string | null };
 const date = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -109,6 +111,8 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
       {leader && (
         <EmissaryForm busy={busy} points={my!.points} count={ems.filter((e) => e.clan === my!.id).length} max={emissariesMaximum(my!)} onCreate={(o) => act("emissary_create", o)} />
       )}
+
+      <CityAffairs world={world} hero={hero} myKey={key} busy={busy} act={act} />
 
       <h3>Книга Судеб</h3>
       {bills.length === 0 && <p className="muted small">Законов пока не предлагали.</p>}
@@ -311,5 +315,49 @@ function BillForm({ world, busy, onCreate }: { world: WorldState; busy: boolean;
         <button className="primary" disabled={busy}>Внести в Книгу Судеб</button>
       </form>
     </details>
+  );
+}
+
+/** Masters' decisions in force (open conflicts, markets) and city events after violations, with the players' say. */
+function CityAffairs({ world, hero, myKey, busy, act }: { world: WorldState; hero: Hero | null; myKey: string; busy: boolean; act: (op: string, extra?: Record<string, unknown>) => void }) {
+  const cases = [...(world.cases ?? [])].reverse();
+  const decisions = PLACES.flatMap((p) => [
+    ...openConflicts(world, p.id).map((c) => `${p.name}: открытый конфликт с народом «${peopleName(c.side)}» с ${date(c.since)}`),
+    ...Object.entries(world.policy?.[p.id]?.market ?? {}).map(([r, m]) => `${p.name}: рынок для народа «${peopleName(r)}» — ${m === "black" ? "только через посредников (чёрный рынок)" : m === "open" ? "союзный, без наценок" : "по базовым ценам"}`),
+  ]);
+  const count = (c: CityCase, o: string) => Object.values(c.votes).filter((v) => v === o).length;
+  return (
+    <>
+      <h3>Городские дела</h3>
+      <p className="muted small">
+        Городами правят Мастера. Помощь стороне открытого конфликта с городской властью, если она прямо связана с конфликтом,
+        выносится на общее городское собрание. Обычная торговля и бытовая помощь делом не считаются. Пока дело открыто, любой герой может вмешаться.
+      </p>
+      {decisions.length > 0 && <ul className="plain small">{decisions.map((d) => <li key={d}>{d}</li>)}</ul>}
+      {cases.length === 0 && <p className="muted small">Дел пока нет: все ведут себя подозрительно прилично.</p>}
+      <ul className="plain">
+        {cases.map((c) => (
+          <li key={c.id}>
+            <b>{placeName(c.place)}: дело героя {c.hero}</b>
+            <div className="small muted">
+              помощь стороне «{peopleName(c.side)}» · открыто {date(c.openedAt)} ·{" "}
+              {c.state === "open" ? `собрание до ${new Date(c.endsAt).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
+                : `решено${c.byPlayers ? " собранием" : " по уставу"}: ${c.outcome === "closed" ? "дело закрыто" : c.outcome === "agreement" ? "соглашение" : "ограничение торговли"}`}
+            </div>
+            {c.state === "open" && (
+              <ul className="plain small">
+                {(["closed", "agreement", "restriction"] as const).map((o) => (
+                  <li key={o}>
+                    {hero && c.member !== myKey
+                      ? <button disabled={busy || c.votes[myKey] === o} onClick={() => act("case_vote", { caseId: c.id, choice: o })}>{RACE_TEXTS.options[o]}</button>
+                      : RACE_TEXTS.options[o]} <span className="muted">({count(c, o)})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

@@ -46,6 +46,8 @@ export async function flushWorldActions(db: Rpc, secret: string, actions: any[] 
     const used = new Map(spent ?? []);
     const impacts: Impact[] = [];
     for (const a of actions) {
+      // the member key goes only on actions that count for a guild or a city event; the hero never sets it itself
+      if (a.kind === "power" || a.kind === "rep" || a.kind === "assist") { if (actor) a.member = actor.key; else delete a.member; }
       let scale = 1;
       const city = spent ? actionCity(a, (id) => PERSONS[id]?.place) : undefined;
       if (city !== undefined) {
