@@ -156,9 +156,9 @@ export default function NewspaperDesk() {
         <label>Заголовок<input value={headline} onChange={e => setHeadline(e.target.value)} minLength={8} maxLength={140} required disabled={edition?.status === "published"} /></label>
         <label>Сводка недели<textarea value={lead} onChange={e => setLead(e.target.value)} minLength={40} maxLength={4000} required rows={8} disabled={edition?.status === "published"} /></label>
         <label>Иллюстрация из ChatGPT (JPG, PNG, WebP, до 4 МБ)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); }} disabled={busy || edition?.status === "published"} /></label>
-        {originalArt && <div className="newspaper-original-art"><img src={originalArt} alt="Иллюстрация открытия Стылого озера экспедицией Громовой Кузни" />
+        {originalArt && <div className="newspaper-original-art"><img src={originalArt} alt="Художественная иллюстрация Стылого озера за краем Уступа" />
           <button type="button" disabled={busy || edition?.status === "published"} onClick={() => {
-            setImage(originalArt); setCaption("Экспедиция Громовой Кузни у Стылого озера. Иллюстрация редакции."); setMono(false);
+            setImage(originalArt); setCaption("Стылое озеро за краем Уступа. Художественная иллюстрация редакции."); setMono(false);
           }}>Взять оригинальную иллюстрацию этой недели</button></div>}
         {image && <p>Загружена: {image}</p>}
         <label>Подпись к иллюстрации<input value={caption} onChange={e => setCaption(e.target.value)} maxLength={220} disabled={edition?.status === "published"} /></label>
