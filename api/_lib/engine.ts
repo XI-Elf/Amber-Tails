@@ -2048,10 +2048,16 @@ function drawCard(maxRarity = 4): number {
 }
 const argNum = (args: string, key: string, def: number) => { const m = new RegExp(`${key}=([\\d.]+)`).exec(args); return m ? Number(m[1]) : def; };
 /** ModificatorBase.modificator = base × LEVEL_MULTIPLIERS[level-1]; InvertModificatorBase divides */
-const cardMod = (args: string, base: number) => base * CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
-const cardInvMod = (args: string, base: number) => base / CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
-const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_power: EXPECTED_STABLE_BASE_QUEST_POWER × LEVEL_MULTIPLIERS[2]
-const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
+export const cardMod = (args: string, base: number) => base * CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
+export const cardInvMod = (args: string, base: number) => base / CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
+export const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_power: EXPECTED_STABLE_BASE_QUEST_POWER × LEVEL_MULTIPLIERS[2]
+export const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
+/** how far a worldview card moves a trait: the number printed on the card */
+export const habitCardAmount = (args: string) => Math.round(cardMod(args, 10));
+export const HABIT_NAMES: Record<"honor" | "peace", string> = { honor: "честь", peace: "миролюбие" };
+/** what a card gives at a hero's level, for the text on the card: gold, quest experience */
+export const cardGoldAt = (level: number, args: string) => ttGold(level, Math.ceil(cardMod(args, 1000)));
+export const cardExpAt = (level: number, args: string) => ttExp({ level } as HeroState, cardMod(args, 50));
 export const PREFERENCES: Record<string, string> = {
   risk: "уровень риска", slot: "экипировка", favorite: "любимая вещь", mob: "любимая добыча", place: "родной город", religion: "религиозность", archetype: "архетип",
   friend: "соратник", enemy: "противник", dedication: "отношение к спутнику", empathy: "эмпатия",
@@ -2070,7 +2076,15 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
   const p = h.prefs;
   const choose = <T>(list: T[], cur: T) => { const rest = list.filter((x) => x !== cur); return rest.length ? pick(rest) : cur; };
   switch (key) {
-    case "risk": { const val = raw ?? choose(RISK_LEVELS.map((r) => r[0]), p.risk); if (!RISK_LEVELS.some((r) => r[0] === val)) return "Нет такого уровня риска"; if (val === p.risk) return "Предпочтение уже такое"; p.risk = val; return `уровень риска: ${risk(h)[1]}`; }
+    case "risk": {
+      // the card moves risk by one step: "up" is riskier (more money and experience, rests later), "down" is safer
+      const i = RISK_LEVELS.findIndex((r) => r[0] === p.risk);
+      const to = raw === "up" ? i - 1 : raw === "down" ? i + 1 : NaN;
+      if (raw !== "up" && raw !== "down") return "Нет такого изменения риска";
+      if (!RISK_LEVELS[to]) return raw === "up" ? "Нет смысла: риск уже самый высокий" : "Нет смысла: риск уже самый низкий";
+      p.risk = RISK_LEVELS[to][0];
+      return `уровень риска: ${RISK_LEVELS[i][1]} → ${RISK_LEVELS[to][1]}`;
+    }
     case "slot": case "favorite": {
       const val = raw !== undefined ? Number(raw) : choose(SLOTS.map((_, i) => i), p[key] ?? -1);
       if (!(val >= 0 && val < SLOTS.length)) return "Нет такого слота";
@@ -2114,6 +2128,16 @@ function changeArchetype(h: HeroState, val: string): string {
   if (h.abilityPoints > 0) h.choices = abilityChoices(h);
   return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
 }
+/** «Worldview» cards: the four moves the player can pick, each with the exact number printed on the card; value = "trait:±1" */
+export function habitCardOptions(h: HeroState, id: number): [string, string][] {
+  const n = habitCardAmount(CARDS[id].args);
+  const o: [string, string][] = [];
+  for (const k of ["honor", "peace"] as const) for (const dir of [1, -1]) {
+    const v = h.habits[k], after = clamp(v + dir * n, -BALANCE.HABITS_BORDER, BALANCE.HABITS_BORDER);
+    if (after !== v) o.push([`${k}:${dir}`, `${HABIT_NAMES[k]} ${dir > 0 ? "+" : "−"}${n}${Math.abs(after - v) < n ? ` (дойдёт до ${after > 0 ? "+" : "−"}${Math.abs(after)})` : ""}`]);
+  }
+  return o;
+}
 /** Options for the race / archetype / class change cards: [value, label], the current one left out; or why the card can't be used now. */
 export function changeCardOptions(h: HeroState, effect: string): { options: [string, string, string?][]; blocked?: string } {
   switch (effect) {
@@ -2132,7 +2156,9 @@ export function changeCardOptions(h: HeroState, effect: string): { options: [str
       const add = (key: string, list: [string | number, string][], cur: unknown) => {
         for (const [v, label] of list) if (v !== cur) o.push([`${key}:${v}`, label, PREFERENCES[key]]);
       };
-      add("risk", RISK_LEVELS.map((r) => [r[0], `${r[1]} (${riskText(r[0])})`]), p.risk);
+      const ri = RISK_LEVELS.findIndex((r) => r[0] === p.risk);
+      if (RISK_LEVELS[ri - 1]) o.push(["risk:up", `выше на 1 ступень: ${RISK_LEVELS[ri][1]} → ${RISK_LEVELS[ri - 1][1]} (${riskText(RISK_LEVELS[ri - 1][0])})`, PREFERENCES.risk]);
+      if (RISK_LEVELS[ri + 1]) o.push(["risk:down", `ниже на 1 ступень: ${RISK_LEVELS[ri][1]} → ${RISK_LEVELS[ri + 1][1]} (${riskText(RISK_LEVELS[ri + 1][0])})`, PREFERENCES.risk]);
       add("religion", Object.entries(RELIGIONS).map(([k, v]) => [k, v[0]]), p.religion);
       add("place", TOWNS.map((t) => [t, t]), p.place);
       add("mob", MOBS.filter((m) => m[1] <= h.level).map((m) => [m[0], m[0]]), p.mob);
@@ -2205,13 +2231,14 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       giveCompanion(h, t, Math.min(4, c.rarity), Math.min(4, c.rarity)); say("новый спутник."); break;
     }
     case "ChangeHabit": {
+      // a worldview card moves the trait by exactly the amount printed on it (artifact and ability multipliers do not apply)
       const k = vKey === "honor" || vKey === "peace" ? vKey : rnd() < 0.5 ? "honor" : "peace";
       const dir = vVal === "-1" ? -1 : vVal === "1" ? 1 : rnd() < 0.5 ? -1 : 1;
-      const d = dir * cardMod(c.args, 10);
+      const d = dir * habitCardAmount(c.args);
       const before = h.habits[k];
-      changeHabit(h, k, d);
-      if (before === h.habits[k]) return "Применение карты никак не изменит черты героя";
-      say(`${k === "honor" ? "честь" : "миролюбие"} ${d > 0 ? "+" : ""}${Math.round(d)}.`); break;
+      h.habits[k] = clamp(before + d, -BALANCE.HABITS_BORDER, BALANCE.HABITS_BORDER);
+      if (before === h.habits[k]) return "Эта черта уже на пределе: карта ничего не изменит";
+      say(`${HABIT_NAMES[k]} ${h.habits[k] > before ? "+" : "−"}${Math.round(Math.abs(h.habits[k] - before))}.`); break;
     }
     case "AddCompanionExpirence": {
       const cp = h.companion;
@@ -2327,13 +2354,13 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
     case "KeepersGoods": {
       const pl = placeFromValue(h, vVal), town = pl.name;
       worldAct(h, { kind: "production", town, placeId: pl.id, delta: cardMod(c.args, 1) });
-      say(`производство в городе ${town} временно выросло на ${cardMod(c.args, 1)}.`); break;
+      say(`на склад города ${town} добавлено ${cardMod(c.args, 1)} ед. товаров.`); break;
     }
     case "GiveStability": {
       const pl = placeFromValue(h, vVal), town = pl.name;
       const d = cardMod(c.args, 0.01);
       worldAct(h, { kind: "stability", town, placeId: pl.id, delta: d });
-      say(`стабильность в городе ${town} выросла на ${(d * 100).toFixed(1)}%.`); break;
+      say(`стабильность в городе ${town} выросла на ${+(d * 100).toFixed(1)}% на 15 дней.`); break;
     }
     case "AddPoliticPower": {
       if (!h.quest) return "У героя нет задания";

@@ -5,7 +5,7 @@ import { gameCall, signUp, supabase } from "./supabase";
 import { pollRetryDelay, usePageVisible } from "./polling";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, habitCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -399,8 +399,9 @@ function HandCard({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta
   pick?: { on: boolean; toggle: () => void }; onUse: (value?: string) => void }) {
   const c = CARDS[id];
   const [val, setVal] = useState("");
-  const { text, when } = cardText(id);
-  const change = !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass", "ChangePreference"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
+  const { text, when } = cardText(id, h.level);
+  const change = !pick && c.effect === "ChangeHabit" ? { options: habitCardOptions(h, id) as [string, string, string?][], blocked: habitCardOptions(h, id).length ? undefined : "Обе черты на пределе: карта ничего не изменит" }
+    : !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass", "ChangePreference"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
   return (
     <GameCard title={c.title} subtitle={meta?.name} rarity={c.rarity} effect={c.effect} when={pick ? undefined : when} text={text}
