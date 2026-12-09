@@ -2,6 +2,7 @@
 // PvP arena (The Tale game/pvp). The battle has no background worker: every request catches the shared
 // arena up turn by turn (api/_lib/arena.ts syncArena) and saves it with optimistic locking.
 // The hero row is only read here (a snapshot of its battle stats); results reach the hero through game.ts.
+import { withMonitoring } from "./_lib/monitoring.js";
 import { createHash } from "node:crypto";
 import { authDb, GAME_SECRET as SECRET, requireServerEnv, serviceDb } from "./_lib/env.js";
 import { arenaRequest, arenaView, syncArena } from "./_lib/arena.js";
@@ -12,7 +13,7 @@ import { loadWorld } from "./_lib/worlddb.js";
 const OPS = new Set(["info", "call", "leave", "accept", "bot", "ability", "say"]);
 const MAX_BODY = 2048;
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!requireServerEnv(res)) return;
   if (Number(req.headers["content-length"] || 0) > MAX_BODY) return res.status(413).json({ error: "Слишком большой запрос" });
@@ -54,3 +55,5 @@ export default async function handler(req: any, res: any) {
   }
   return res.status(409).json({ error: "Арена занята, попробуй ещё раз" });
 }
+
+export default withMonitoring("arena", handler);

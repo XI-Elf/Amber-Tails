@@ -1,6 +1,7 @@
 // Vercel Function: GET /api/security — security status for the admin page (Модерация → Безопасность).
 // Admins only. Answers with checks (ok / warn / fail / unknown) and never with secret values:
 // for variables it only says whether they are set.
+import { withMonitoring } from "./_lib/monitoring.js";
 import {
   authDb, GAME_SECRET, missingServerEnv, SERVICE_ROLE_KEY, serviceDb, SUPABASE_ANON_KEY, SUPABASE_URL, userDb,
 } from "./_lib/env.js";
@@ -81,7 +82,7 @@ async function fetchSignup(): Promise<SignupStatus | null> {
   } catch { return null; }
 }
 
-export default async function handler(req: any, res: any) {
+async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "private, no-store");
   if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
   // without the URL and the anon key nobody can be recognised as admin
@@ -108,3 +109,5 @@ export default async function handler(req: any, res: any) {
   });
   return res.json({ checkedAt: new Date().toISOString(), checks });
 }
+
+export default withMonitoring("security", handler);
