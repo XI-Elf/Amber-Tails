@@ -421,6 +421,8 @@ for (let n = 0; n < 40; n++) {
     check(`card «${c.title}» has a description of its own`, !!t && !/пока не работает|общего мира|политикой/.test(t), t);
     if (c.effect === "ChangeHabit") check(`card «${c.title}» shows its amount`, t.includes(String(habitCardAmount(c.args))), t);
   });
+  // the companion card text names the rarity the engine really gives (UNCOMMON once matched "COMMON" and read "обычного")
+  CARDS.forEach((c, i) => { if (c.effect === "GetCompanion") check(`card «${c.title}» names its rarity`, cardText(i).text.startsWith(`Герой получает ${["обычного", "необычного", "редкого", "эпического", "легендарного"][c.rarity]} спутника`), cardText(i).text); });
   check("risk card text says one step", cardText(CARDS.findIndex((c) => c.effect === "ChangePreference")).text.includes("ровно на одну ступень"));
 }
 // 56 cards in hand, the overflow waits in the stash (30) and walks back into the hand
