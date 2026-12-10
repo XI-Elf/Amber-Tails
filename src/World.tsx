@@ -1,5 +1,6 @@
 import { EntityLink } from "./EntityLink";
 import { RACE_INFO } from "../api/_lib/setting";
+import { FACTIONS, placeFactions } from "../api/_lib/factions";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND, type HeroMarker } from "./WorldMap";
@@ -96,6 +97,8 @@ export default function World() {
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
           <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> <EntityLink kind="races" id={p.race}>{RACE_NAMES[p.race] ?? p.race}</EntityLink>{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
+          {placeFactions(p.id).length > 0 && <p className="small"><b>Фракции:</b> {placeFactions(p.id).map((f, i) =>
+            <span key={f}>{i > 0 && ", "}<EntityLink kind="factions" id={f}>{FACTIONS[f].many}</EntityLink></span>)}</p>}
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>

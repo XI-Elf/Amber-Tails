@@ -10,7 +10,7 @@ import {
   EXPEDITION_MAX_CELLS, EXPEDITION_REACH, hexLine, hexTitle, nearestKnown, TERRAIN_DESC,
 } from "./landscape.js";
 import {
-  applyCityOverrides, buildingAt, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, cityRaceTension, renamedPlace, socialImpacts, stepRaces, taxBorder,
+  applyCityOverrides, buildingAt, dropRetiredPeoples, cityEffects, exchangesFor, optimalRaces, tiesOf, conversionName, CONVERSIONS, RESOURCES, personPowerBonus, raceDiscrimination, cityRaceTension, renamedPlace, socialImpacts, stepRaces, taxBorder,
   MAX_PRODUCTION_FROM_TAX, type CityState, type SupplySource,
 } from "./cities.js";
 import { applyPolitics, emissaryShare, politicsHour, type PoliticsAction, type PoliticsState } from "./politics.js";
@@ -751,6 +751,7 @@ function developers(w: WorldState): Developer[] {
 /** Fill the landscape fields of a world saved before they existed: land starts settled around today's cities. */
 export function upgradeWorld(w: WorldState) {
   if ((w.cities ?? 1) < CITY_LAYOUT) migrateCities(w);
+  dropRetiredPeoples(w);
   w.known ??= [];
   w.explore ??= {};
   w.events ??= [];

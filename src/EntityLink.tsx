@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export const LORE_LABELS = {
-  mobs: "Бестиарий", artifacts: "Артефакты", races: "Народы", titles: "Титулы и классы",
+  mobs: "Бестиарий", artifacts: "Артефакты", races: "Народы", factions: "Фракции", titles: "Титулы и классы",
   companions: "Спутники", abilities: "Способности", cards: "Карты Хранителя", collection: "Коллекция",
   community: "Записи игроков",
 } as const;

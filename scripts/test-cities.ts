@@ -4,7 +4,10 @@ import { politicsRequest, type PoliticsAction } from "../api/_lib/politics.js";
 import {
   applyWorldAction, hexInfo, initialWorld, placeByName, placeInfo, PERSONS, PLACES, setWorld, syncWorld, worldSummary, type WorldState,
 } from "../api/_lib/world.js";
-import { buildingPositions, RESOURCES, raceDiscrimination, PLACE_RACE_CHANGE_DELTA_IN_HOUR } from "../api/_lib/cities.js";
+import { buildingPositions, dropRetiredPeoples, RESOURCES, raceDiscrimination, PLACE_RACE_CHANGE_DELTA_IN_HOUR } from "../api/_lib/cities.js";
+import { FACTIONS, factionPlaces, mobFaction, placeFactions } from "../api/_lib/factions.js";
+import { MOBS } from "../api/_lib/tale.js";
+import { RACE_INFO } from "../api/_lib/setting.js";
 
 let failed = 0, passed = 0;
 function check(name: string, ok: boolean, info = "") {
@@ -129,6 +132,26 @@ check("person chronicle", r.state === "accepted" && w.events!.some((e) => e.text
 const road = w.roads![0];
 const rc = politicsRequest(w, { name: "Д", level: 10, race: "HUMAN" }, "k-road", { op: "bill_create", type: "ROAD_CHANGE", placeId: road.a, value: road.b }, now);
 check("road change on a shortest road is refused or accepted, never crashes", typeof (rc.error ?? "") === "string");
+
+// ---- factions: the three short-lived races of 3 Dec 2026 live only where their description allows ----
+{
+  const old: WorldState = initialWorld(now);
+  old.races = { 3: { DWARF: 0.5, ORC: 0.25, HUMAN: 0.15, MYCO: 0.1 }, 5: { GOBLIN: 0.4, ORC: 0.25, MYCO: 0.2, WRITTEN_OFF: 0.15 } };
+  old.placeRace = { 5: "MYCO" };
+  setWorld(old);
+  check("retired races leave the city shares", !PLACES[3].races.MYCO && !PLACES[5].races.MYCO && !PLACES[5].races.WRITTEN_OFF, JSON.stringify(PLACES[5].races));
+  check("remaining shares add up to 100%", Math.abs(Object.values(PLACES[5].races).reduce((s, v) => s + v, 0) - 1) < 1e-3);
+  check("official people is a real people again", !!RACE_INFO[PLACES[5].race], PLACES[5].race);
+  check("cleanup is idempotent", !dropRetiredPeoples(old));
+  for (const p of PLACES) check(`only peoples hold shares in ${p.name}`, Object.keys(p.races).every((r) => RACE_INFO[r]));
+  setWorld(w);
+}
+check("attic folk live in every city", factionPlaces("ATTIC").length === PLACES.length);
+const drop = factionPlaces("MYCO").map((id) => PLACES[id].name);
+check("mushroom folk live only at the Great Drop", drop.length > 0 && drop.length < PLACES.length && drop.includes("Дымная Верфь") && !drop.includes("Ржавое Гнездо"), drop.join(", "));
+check("the written-off live in no city", factionPlaces("WRITTEN_OFF").length === 0 && PLACES.every((p) => !placeFactions(p.id).includes("WRITTEN_OFF")));
+check("written-off crews are real bestiary mobs", (FACTIONS.WRITTEN_OFF.mobs ?? []).every((m) => MOBS.some((x) => x[0] === m) && mobFaction(m) === "WRITTEN_OFF"));
+check("factions are not playable peoples", Object.keys(FACTIONS).every((id) => !RACE_INFO[id]));
 
 console.log(`cities: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
