@@ -1,7 +1,7 @@
 // Keeper cards drawn as playing cards: title on top, picture in the middle, what it does at the bottom,
 // and the hand as a swipeable fan («калейдоскоп») where the centred card stands upright and the rest lean away.
-// Pictures come from public/art/cards/<slug>.webp once listed in public/art/manifest.json (art guide, issue #11);
-// until then every card gets an original SVG emblem by its kind of effect, tinted by rarity.
+// Painted card faces live in public/art/cards/<slug>.webp and are listed in public/art/manifest.json (art guide, issue #11);
+// a card with no picture falls back to an SVG emblem by its kind of effect, tinted by rarity.
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ICONS } from "./Ornament";
 
@@ -85,8 +85,23 @@ export function GameCard({ title, subtitle, rarity, effect, when, text, picked, 
   title: string; subtitle?: string; rarity: number; effect: string; when?: string; text: string;
   picked?: boolean; dim?: boolean; note?: ReactNode; children?: ReactNode;
 }) {
+  const art = useCardArt(title);
+  const cls = `gcard r${rarity}${picked ? " picked" : ""}${dim ? " dim" : ""}`;
+  // painted card: the picture is the whole face (title, rarity, short effect and kind are drawn on it);
+  // the exact rules line, the condition and the controls sit under it
+  if (art) return (
+    <article className={`${cls} gcard-art`} aria-label={`${title}, ${RARITY[rarity]} карта`}>
+      <img className="gc-face" src={`/art/${art.file}`} alt={`${title}. ${text}`} loading="lazy" draggable={false} />
+      {subtitle && <p className="gc-sub">{subtitle}</p>}
+      {when && <p className="gc-when-line">{when}</p>}
+      <details className="gc-more"><summary>Подробнее</summary><p>{text}</p></details>
+      {note}
+      {children && <div className="gc-foot">{children}</div>}
+      {picked && <span className="gc-check" aria-hidden>✓</span>}
+    </article>
+  );
   return (
-    <article className={`gcard r${rarity}${picked ? " picked" : ""}${dim ? " dim" : ""}`} aria-label={`${title}, ${RARITY[rarity]} карта`}>
+    <article className={cls} aria-label={`${title}, ${RARITY[rarity]} карта`}>
       <header className="gc-head">
         <h4 className="gc-title">{title}</h4>
         {subtitle && <p className="gc-sub">{subtitle}</p>}

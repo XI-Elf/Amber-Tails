@@ -1,0 +1,241 @@
+{
+ "cards": {
+  "belaya-polosa": {
+   "file": "cards/belaya-polosa.webp"
+  },
+  "chetyre-vetra": {
+   "file": "cards/chetyre-vetra.webp"
+  },
+  "dar-yantarnogo-duha": {
+   "file": "cards/dar-yantarnogo-duha.webp"
+  },
+  "drugoj-rasklad": {
+   "file": "cards/drugoj-rasklad.webp"
+  },
+  "edinstvo": {
+   "file": "cards/edinstvo.webp"
+  },
+  "epicheskaya-vstrecha": {
+   "file": "cards/epicheskaya-vstrecha.webp"
+  },
+  "fart": {
+   "file": "cards/fart.webp"
+  },
+  "generalnyj-remont": {
+   "file": "cards/generalnyj-remont.webp"
+  },
+  "gorshok-kotoryj-varit-sam": {
+   "file": "cards/gorshok-kotoryj-varit-sam.webp"
+  },
+  "gorst-zvonkih": {
+   "file": "cards/gorst-zvonkih.webp"
+  },
+  "inaya-stezya": {
+   "file": "cards/inaya-stezya.webp"
+  },
+  "klad-pod-svaej": {
+   "file": "cards/klad-pod-svaej.webp"
+  },
+  "koleso-fortuny-so-skripom": {
+   "file": "cards/koleso-fortuny-so-skripom.webp"
+  },
+  "korotkij-sryv": {
+   "file": "cards/korotkij-sryv.webp"
+  },
+  "koshel-s-odyshkoj": {
+   "file": "cards/koshel-s-odyshkoj.webp"
+  },
+  "krizis-lichnosti": {
+   "file": "cards/krizis-lichnosti.webp"
+  },
+  "latalshchica-na-polstavki": {
+   "file": "cards/latalshchica-na-polstavki.webp"
+  },
+  "legenda-v-poiskah-geroya": {
+   "file": "cards/legenda-v-poiskah-geroya.webp"
+  },
+  "lichnaya-prosba": {
+   "file": "cards/lichnaya-prosba.webp"
+  },
+  "med-iz-svetlyachej-polyany": {
+   "file": "cards/med-iz-svetlyachej-polyany.webp"
+  },
+  "nachat-s-chistogo-lista": {
+   "file": "cards/nachat-s-chistogo-lista.webp"
+  },
+  "nahodka-u-obochiny": {
+   "file": "cards/nahodka-u-obochiny.webp"
+  },
+  "nastavlenie": {
+   "file": "cards/nastavlenie.webp"
+  },
+  "neozhidannye-oslozhneniya": {
+   "file": "cards/neozhidannye-oslozhneniya.webp"
+  },
+  "nerazmennyj-medyak": {
+   "file": "cards/nerazmennyj-medyak.webp"
+  },
+  "nesmetnye-sokrovishcha-verfi": {
+   "file": "cards/nesmetnye-sokrovishcha-verfi.webp"
+  },
+  "novaya-statya-rashodov": {
+   "file": "cards/novaya-statya-rashodov.webp"
+  },
+  "novoe-obliche": {
+   "file": "cards/novoe-obliche.webp"
+  },
+  "novye-obstoyatelstva": {
+   "file": "cards/novye-obstoyatelstva.webp"
+  },
+  "obshchestvennoe-poruchenie": {
+   "file": "cards/obshchestvennoe-poruchenie.webp"
+  },
+  "obyavlenie-ishchu-hozyaina": {
+   "file": "cards/obyavlenie-ishchu-hozyaina.webp"
+  },
+  "otgul": {
+   "file": "cards/otgul.webp"
+  },
+  "otkrovenie-gromovshchikov": {
+   "file": "cards/otkrovenie-gromovshchikov.webp"
+  },
+  "otkrovenie-na-dne-kruzhki": {
+   "file": "cards/otkrovenie-na-dne-kruzhki.webp"
+  },
+  "pechat-tumannoj-kancelyarii": {
+   "file": "cards/pechat-tumannoj-kancelyarii.webp"
+  },
+  "peredyshka": {
+   "file": "cards/peredyshka.webp"
+  },
+  "pereuchka": {
+   "file": "cards/pereuchka.webp"
+  },
+  "pervyj-hod": {
+   "file": "cards/pervyj-hod.webp"
+  },
+  "pochtovaya-truba": {
+   "file": "cards/pochtovaya-truba.webp"
+  },
+  "podarok-s-namekom": {
+   "file": "cards/podarok-s-namekom.webp"
+  },
+  "polnaya-sygrannost": {
+   "file": "cards/polnaya-sygrannost.webp"
+  },
+  "poruchenie-dlya-emissara": {
+   "file": "cards/poruchenie-dlya-emissara.webp"
+  },
+  "poslednij-hod": {
+   "file": "cards/poslednij-hod.webp"
+  },
+  "propoved-o-stabilnosti": {
+   "file": "cards/propoved-o-stabilnosti.webp"
+  },
+  "protekciya-pochetnogo-obshchestva": {
+   "file": "cards/protekciya-pochetnogo-obshchestva.webp"
+  },
+  "prozrenie": {
+   "file": "cards/prozrenie.webp"
+  },
+  "razdvoenie-mnenij": {
+   "file": "cards/razdvoenie-mnenij.webp"
+  },
+  "redkij-poputchik": {
+   "file": "cards/redkij-poputchik.webp"
+  },
+  "redkij-ulov": {
+   "file": "cards/redkij-ulov.webp"
+  },
+  "rog-iz-kotorogo-sypletsya-vse": {
+   "file": "cards/rog-iz-kotorogo-sypletsya-vse.webp"
+  },
+  "seredina-partii": {
+   "file": "cards/seredina-partii.webp"
+  },
+  "shepot-iz-puchiny": {
+   "file": "cards/shepot-iz-puchiny.webp"
+  },
+  "skatert-kotoraya-kormit-i-platit": {
+   "file": "cards/skatert-kotoraya-kormit-i-platit.webp"
+  },
+  "skrytyj-potencial": {
+   "file": "cards/skrytyj-potencial.webp"
+  },
+  "slovo-pochetnogo-obshchestva": {
+   "file": "cards/slovo-pochetnogo-obshchestva.webp"
+  },
+  "snova-v-put": {
+   "file": "cards/snova-v-put.webp"
+  },
+  "somneniya": {
+   "file": "cards/somneniya.webp"
+  },
+  "sovmestnaya-trenirovka": {
+   "file": "cards/sovmestnaya-trenirovka.webp"
+  },
+  "spokojstvie": {
+   "file": "cards/spokojstvie.webp"
+  },
+  "sputnik-po-rekomendacii": {
+   "file": "cards/sputnik-po-rekomendacii.webp"
+  },
+  "srochnye-dela-v-drugom-meste": {
+   "file": "cards/srochnye-dela-v-drugom-meste.webp"
+  },
+  "sudovaya-artel": {
+   "file": "cards/sudovaya-artel.webp"
+  },
+  "sunduchok-najdennyj-pod-oblakom": {
+   "file": "cards/sunduchok-najdennyj-pod-oblakom.webp"
+  },
+  "sut-veshchej": {
+   "file": "cards/sut-veshchej.webp"
+  },
+  "svetlaya-mysl": {
+   "file": "cards/svetlaya-mysl.webp"
+  },
+  "svezhij-vzglyad": {
+   "file": "cards/svezhij-vzglyad.webp"
+  },
+  "tihaya-operaciya": {
+   "file": "cards/tihaya-operaciya.webp"
+  },
+  "tishina": {
+   "file": "cards/tishina.webp"
+  },
+  "tochilnyj-kamen-s-harakterom": {
+   "file": "cards/tochilnyj-kamen-s-harakterom.webp"
+  },
+  "tovarishchestvo": {
+   "file": "cards/tovarishchestvo.webp"
+  },
+  "tuz-v-manzhete": {
+   "file": "cards/tuz-v-manzhete.webp"
+  },
+  "udachnyj-povorot": {
+   "file": "cards/udachnyj-povorot.webp"
+  },
+  "ukaz-o-nemedlennoj-smerti": {
+   "file": "cards/ukaz-o-nemedlennoj-smerti.webp"
+  },
+  "uzelok-na-nitochke-vremeni": {
+   "file": "cards/uzelok-na-nitochke-vremeni.webp"
+  },
+  "vtoroe-dyhanie": {
+   "file": "cards/vtoroe-dyhanie.webp"
+  },
+  "vzmah-motylka": {
+   "file": "cards/vzmah-motylka.webp"
+  },
+  "yabloko-s-omolazhivayushchej-chervotochinoj": {
+   "file": "cards/yabloko-s-omolazhivayushchej-chervotochinoj.webp"
+  },
+  "yasnaya-golova": {
+   "file": "cards/yasnaya-golova.webp"
+  },
+  "zhivaya-zaplatka": {
+   "file": "cards/zhivaya-zaplatka.webp"
+  }
+ }
+}
