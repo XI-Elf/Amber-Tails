@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { RACE_INFO, raceTitle } from "../api/_lib/setting";
 import { HERO_ARCHETYPES, HERO_CLASSES } from "../api/_lib/classes";
 import { PERSONS, PLACES, professionName } from "../api/_lib/world";
+import { FACTIONS, factionPlaces } from "../api/_lib/factions";
 import { EntityLink, LORE_LABELS, type EntityRoute, type LoreKind } from "./EntityLink";
 import EncyclopediaLayout from "./EncyclopediaLayout";
 import { RegionArticle } from "./RegionEncyclopedia";
@@ -17,7 +18,9 @@ type Note = { id: string; kind: string; subject: string; title: string; body: st
 export function EntityPage({ route, signedIn }: {
   route: EntityRoute; signedIn: boolean;
 }) {
-  const { kind, id } = route;
+  // the factions were playable races for a few hours on 3 Dec 2026: old links #/entry/races/ATTIC lead to the faction
+  const kind = route.kind === "races" && !RACE_INFO[route.id] && FACTIONS[route.id] ? "factions" : route.kind;
+  const { id } = route;
   if (kind === "hero" || kind === "profile") return <HeroProfile route={route} signedIn={signedIn} />;
   if (kind === "regions") return <EncyclopediaLayout section="regions">
     <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › <a href="#/tab/knowledge/regions">Края и земли</a></p>
@@ -39,7 +42,8 @@ export function EntityPage({ route, signedIn }: {
     <p className="wiki-breadcrumb"><a href="#/tab/knowledge">Энциклопедия</a> › <a href={`#/tab/knowledge/${kind}`}>{LORE_LABELS[kind]}</a></p>
     {kind === "community" ? <CommunityArticle id={id} /> : <>
       <OfficialArticle kind={kind} id={id} />
-      <CommunityNotes kind={kind} subject={id} signedIn={signedIn} />
+      {/* notes on a faction are stored as notes on a people with the same id: the notes table allows only the old kinds */}
+      <CommunityNotes kind={kind === "factions" ? "races" : kind} subject={id} signedIn={signedIn} />
     </>}
   </EncyclopediaLayout>;
 }
@@ -48,7 +52,7 @@ function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
   const [entry, setEntry] = useState<Awaited<ReturnType<typeof loadLore>>[number] | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (kind === "races" || kind === "titles" || kind === "community") return;
+    if (kind === "races" || kind === "factions" || kind === "titles" || kind === "community") return;
     let active = true;
     loadLore(kind).then(rows => {
       if (active) setEntry(rows.find(row => row.name === id) ?? null);
@@ -70,6 +74,24 @@ function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
         <figure><img src={`/art/profile/${id.toLowerCase()}-m.webp`} alt={`${race.one[0]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[0]}</figcaption></figure>
         <figure><img src={`/art/profile/${id.toLowerCase()}-f.webp`} alt={`${race.one[1]} — иллюстрация`} loading="lazy" /><figcaption>{race.one[1]}</figcaption></figure>
       </div></> : <p>Народ не найден.</p>;
+  }
+  if (kind === "factions") {
+    const f = Object.prototype.hasOwnProperty.call(FACTIONS, id) ? FACTIONS[id] : undefined;
+    if (!f) return <p>Фракция не найдена.</p>;
+    const places = factionPlaces(id);
+    return <><h2>{f.name}</h2><p className="wiki-subtitle">Фракция Янтарного Уступа · {f.many}</p>
+      <aside className="wiki-infobox"><strong>{f.name}</strong><dl>
+        <dt>Кто</dt><dd>{f.one.join(" · ")}</dd>
+        <dt>Девиз</dt><dd>{f.tagline}</dd>
+        <dt>Города</dt><dd>{places.length ? places.map(p => PLACES[p].name).join(", ") : "ни одного"}</dd>
+      </dl></aside>
+      <p>{f.desc}</p><h3>Внешность</h3><p>{f.look}</p>
+      <h3>Уклад</h3><p>{f.culture}</p>
+      <h3>Где живут</h3><p>{f.home}</p>
+      {f.mobs && <><h3>Кого встретит герой</h3><ul className="wiki-link-list">{f.mobs.map(m =>
+        <li key={m}><EntityLink kind="mobs" id={m}>{m}</EntityLink></li>)}</ul></>}
+      <h3>Особенность</h3><p>{f.quirk}</p>
+      <p className="muted small">Фракция — не народ: героем из неё не сыграть, Мастеров и доли среди жителей города у неё нет.</p></>;
   }
   if (kind === "titles") {
     const title = titles.find(row => row.id === id);

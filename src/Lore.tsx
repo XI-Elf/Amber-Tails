@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { cardTextByTitle } from "./cardText";
 import { EntityLink } from "./EntityLink";
+import { FACTIONS, mobFaction } from "../api/_lib/factions";
 import { Badge, Chapter } from "./ui/Ornament";
 
 export type Entry = Record<string, string> & { name: string; text: string; author: string; url: string };
@@ -103,9 +104,10 @@ function badges(kind: string, e: Entry) {
   return out;
 }
 function extra(kind: string, e: Entry) {
-  if (kind === "mobs") return (
-    <p className="small"><b>Добыча:</b> {e.loot ? e.loot.split(",").map((x) => <span key={x} className="chip">{x}</span>) : "—"}</p>
-  );
+  if (kind === "mobs") { const f = mobFaction(e.name); return (
+    <p className="small"><b>Добыча:</b> {e.loot ? e.loot.split(",").map((x) => <span key={x} className="chip">{x}</span>) : "—"}
+      {f && <> · <b>Фракция:</b> <EntityLink kind="factions" id={f}>{FACTIONS[f].name}</EntityLink></>}</p>
+  ); }
   if (kind === "artifacts") return <p className="small"><b>Сила:</b> {e.power} · <b>Выпадает с:</b> {e.mobs ? e.mobs.split(",").map((name, i) => <span key={name}>{i > 0 && ", "}<EntityLink kind="mobs" id={name.trim()} /></span>) : "—"}</p>;
   if (kind === "cards") { const c = cardTextByTitle(e.name); return c && <p className="small">{c.text}{c.when && <span className="muted"> ({c.when})</span>}</p>; }
   if (kind !== "companions") return null;

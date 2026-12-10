@@ -10,6 +10,7 @@
 import { PERSONS, PLACES, WORLD_BALANCE as C, type PersonDef, type PlaceDef } from "./world_data.js";
 import { registerPlaceName } from "./speech.js";
 import { raceTension } from "./race_relations.js";
+import { RACE_INFO } from "./setting.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -109,6 +110,22 @@ export function applyCityOverrides(w: CityState) {
   }
   for (const q of PERSONS) PLACES[q.place]?.persons.push(q.id);
   oldNames = { ...(w.oldNames ?? {}) };
+}
+/** Only the six peoples of the Ledge hold a share of a city. Worlds saved while the five short-lived races of 3 Dec 2026
+ *  were in the cities (WINGED, MYCO, ATTIC, ABYSS, WRITTEN_OFF) still carry their shares: drop them and spread the rest
+ *  back to 100%. The attic folk and the mushroom folk are factions now (factions.ts) and live beside the peoples. */
+export function dropRetiredPeoples(w: CityState): boolean {
+  let changed = false;
+  for (const [id, races] of Object.entries(w.races ?? {})) {
+    const keep = Object.entries(races).filter(([r, v]) => RACE_INFO[r] && v > 0);
+    if (keep.length === Object.keys(races).length) continue;
+    changed = true;
+    const sum = keep.reduce((s, [, v]) => s + v, 0);
+    if (sum <= 0) { delete w.races![Number(id)]; continue; }
+    w.races![Number(id)] = Object.fromEntries(keep.map(([r, v]) => [r, Math.round(v / sum * 1e5) / 1e5]));
+  }
+  for (const [id, r] of Object.entries(w.placeRace ?? {})) if (!RACE_INFO[r]) { delete w.placeRace![Number(id)]; changed = true; }
+  return changed;
 }
 /** id of a city by a name it had before a renaming law */
 export const renamedPlace = (name: string): number | undefined => oldNames[name];
