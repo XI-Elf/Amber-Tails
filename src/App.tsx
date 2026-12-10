@@ -56,13 +56,14 @@ export default function App() {
     if (!session) { setSiteRole("player"); return; }
     supabase.rpc("site_role").then(({ data }) => setSiteRole(data ?? "player"));
   }, [session?.user.id]);
+  const [navOpen, setNavOpen] = useState(false);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+  useEffect(() => { window.scrollTo(0, 0); setNavOpen(false); }, [hash]);
   const entry = recovery ? null : readEntityRoute();
   const tab = recovery ? "hero" : entry ? "entry" : currentTab();
 
@@ -71,7 +72,9 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${tab === "hero" ? "app-game" : "app-book"}`}>
+      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>К содержанию</a>
+      {tab === "hero" && <div className="painted-sky" aria-hidden="true" />}
       <header className="top">
         <div className="brand">
           <span className="gem" aria-hidden />
@@ -80,8 +83,8 @@ export default function App() {
             <p>игра, в которой герой живёт сам</p>
           </div>
         </div>
-        <div className="brand-rule" aria-hidden><span /></div>
-        <nav className="tabs" aria-label="Разделы игры">
+        <button className="nav-toggle" type="button" aria-expanded={navOpen} aria-controls="site-navigation" onClick={() => setNavOpen(!navOpen)}>{navOpen ? "Закрыть" : `${TABS.find(([id]) => id === tab)?.[1] ?? "Статья"} · Меню`}</button>
+        <nav id="site-navigation" className={`tabs${navOpen ? " is-open" : ""}`} aria-label="Разделы игры" onKeyDown={event => { if (event.key === "Escape") { setNavOpen(false); document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus(); } }}>
           <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
           {TABS.filter(([k]) => (k !== "account" || session) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k, l]) => (
             <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
@@ -91,7 +94,7 @@ export default function App() {
           {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
         </nav>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
         {tab === "world" && (
@@ -129,7 +132,7 @@ function DiaryPage() {
   useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);
   if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;
   if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
-  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
+  return <section className="card diary-page"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
 }
 
 function Auth() {
@@ -189,6 +192,7 @@ function Auth() {
 }
 
 function Game() {
+  const [sheet, setSheet] = useState("chronicle");
   const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
   const [lastTick, setLastTick] = useState(0);
   const [tickSec, setTickSec] = useState(15);
@@ -240,9 +244,10 @@ function Game() {
 
   const h = hero;
   return (
-    <div className="grid">
+    <>
       <AwayPanel h={h} />
-      <section className="card hero">
+      <div className="grid game-grid">
+      <section className="card portrait-sheet">
         <div className="hero-head">
           <div className="avatar" aria-hidden><img src={`/art/profile/${h.race.toLowerCase()}-${h.gender === "f" ? "f" : "m"}.webp`} alt="" /></div>
           <h2><EntityLink kind="hero" id={h.name} /></h2>
@@ -258,6 +263,10 @@ function Game() {
             Риск: {RISK_LEVELS.find((r) => r[0] === h.prefs.risk)?.[1] ?? "обычный"} — {riskText(h.prefs.risk)}
           </p>
         </div>
+        <div className="portrait-seal" aria-hidden="true">◇ ◇ ◇</div>
+      </section>
+      <section className="card hero">
+        <h2 className="hero-ribbon">{h.name}</h2>
         <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" big />
         <Bar label="Опыт" value={h.exp} max={expToNext(h.level)} kind="exp" />
         <Bar label="Янтарная сила" value={Math.floor(h.energy)} max={MAX_ENERGY} kind="energy" />
@@ -279,14 +288,17 @@ function Game() {
         {err && <p className="err">{err}</p>}
       </section>
 
-      <section className="card now">
+      <nav className="sheet-tabs" aria-label="Страницы героя">
+        {[["chronicle", "Хроника"], ["gear", "Снаряжение"], ["skills", "Спутник и навыки"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sheet === id} aria-controls={`hero-${id}`} onClick={() => setSheet(id)}><Icon name={id === "gear" ? "collection" : id === "skills" ? "hero" : "knowledge"} />{label}</button>)}
+      </nav>
+      <section id="hero-chronicle" hidden={sheet !== "chronicle"} className="card now">
         <h3>Сейчас</h3>
         <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
         <Diary h={h} />
       </section>
 
-      <section className="card gear">
+      <section id="hero-gear" hidden={sheet !== "gear"} className="card gear">
         <h3>Снаряжение</h3>
         <ul className="slots">
           {SLOTS.map((s, i) => (
@@ -303,7 +315,7 @@ function Game() {
         )}
       </section>
 
-      <section className="card">
+      <section id="hero-skills" hidden={sheet !== "skills"} className="card companion-sheet">
         <h3>Спутник</h3>
         {h.companion ? (
           <div>
@@ -339,7 +351,7 @@ function Game() {
           <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
         )}
       </section>
-    </div>
+    </div></>
   );
 }
 

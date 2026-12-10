@@ -1,0 +1,70 @@
+/* Painted manuscript shell. Artwork is decorative; all controls and text remain live. */
+.app { --surface:#f1e5c8; --surface-2:#e6d6b6; --ink:#2a2119; --muted:#685640; --line:#a58b61; --frame:#806b4c; --frame-soft:#a58b61; --teal:#1f4a45; --amber-ink:#8a5212; color-scheme:light; color:var(--ink); max-width:1560px; padding:10px 18px 28px; }
+.app-game { background:#243c3e; border:8px double #a58150; }
+.painted-sky { aspect-ratio:7.1; background:url('/art/interface/painted-reference.png') left top/112% auto no-repeat; margin:-4px -12px 0; border-bottom:2px solid #a58150; }
+.app-game .top { display:block; padding:0; margin:0 0 14px; border:0; background:none; }
+.app-game .brand { display:none; }
+.app-game .tabs { display:flex; border:0; gap:3px; overflow-x:auto; padding:0 0 3px; }
+.app-game .tabs button { flex:1 0 104px; min-height:79px; display:flex; flex-direction:column; justify-content:center; gap:5px; background:#203d3e; border:2px solid #aa8051; border-radius:14px 5px 12px 3px; color:#ead4a9; box-shadow:inset 0 0 0 3px #263a39,inset 0 0 0 4px #89704a; font-size:.86rem; }
+.app-game .tabs button .icon { width:30px; height:30px; color:#dfbd83; }
+.app-game .tabs button.on { background:#405750; border-color:#e5c48b; }
+.game-grid { grid-template-columns:minmax(260px,.8fr) minmax(0,1.55fr); gap:14px; align-items:stretch; }
+.game-grid>.card { background-color:#eadbbd; background-image:var(--paper-grain),radial-gradient(ellipse at center,#f4e7c9aa 20%,#b28a5544); color:#2a2119; border:2px solid #927b59; border-radius:13px 4px 17px 6px; box-shadow:2px 5px 0 #101d1c66,inset 0 0 25px #83664030; }
+.game-grid .portrait-sheet { grid-column:1; grid-row:1 / span 3; align-self:start; padding:14px 14px 10px; background:#233f40; color:#efdfbc; border-color:#bc9b66; }
+.portrait-sheet .hero-head { gap:8px; margin:0; }
+.portrait-sheet .hero-head .avatar { width:100%; height:clamp(370px,36vw,590px); border:5px double #c3ab7d; border-radius:46% 46% 3px 3px / 20% 20% 3px 3px; box-shadow:0 0 0 5px #1e3536,0 0 0 7px #ac946c; background:#c6c7b5; margin:8px 0 12px; }
+.portrait-sheet .hero-head .avatar img { width:100%; height:100%; object-fit:cover; object-position:center 15%; }
+.portrait-sheet .hero-head h2 { font:2.3rem var(--f-display); }
+.portrait-sheet a,.portrait-sheet .muted { color:#ead7b2; }
+.portrait-seal { font:2.5rem var(--f-display); letter-spacing:16px; text-align:center; color:#d8b783; border-top:1px solid #9d855d; margin-top:15px; }
+.game-grid>.hero { grid-column:2; grid-row:1; text-align:left; padding:28px 30px 22px; }
+.hero-ribbon { width:fit-content; min-width:60%; padding:12px 32px; margin:0 auto 24px; text-align:center; font-size:2rem; background:#794735; color:#f4e1ba; border:3px double #a77c50; box-shadow:0 4px 0 #54402b55; clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,0 100%,3% 50%); }
+.game-grid>.now,.game-grid>.gear,.game-grid>.companion-sheet { grid-column:2; grid-row:3; order:initial; }
+
+.game-grid>.card:not(.hero):not(.portrait-sheet)>h3:first-child { width:fit-content; min-width:180px; margin:-22px 0 20px; padding:10px 24px; border:3px double #ae8e58; background:#243f40; color:#ead9b7; border-radius:14px 5px 0 0; font-size:1.3rem; }
+.game-grid .slots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.game-grid .slots li { display:flex; flex-direction:column; justify-content:center; min-height:100px; padding:16px; border:3px double #a58b61; border-radius:14px 4px; background:#f5e8cb55; }
+.app-book { background-color:var(--surface); background-image:var(--paper-grain),radial-gradient(ellipse at center,transparent 40%,#ac7d3830); }
+.app-book .top { margin:-10px -18px 0; border-bottom:3px double #b39260; }
+.app-book .brand { background:var(--surface); color:var(--ink); padding:10px 18px; margin:-14px 0 -14px -18px; }
+.knowledge-page .knowledge-shell { border:0; background:none; }
+.wiki-masthead { display:none; }
+.wiki-layout { grid-template-columns:220px minmax(0,1fr); gap:30px; padding:28px 12px 50px; }
+.wiki-sidebar { padding-right:20px; border-right:1px solid #a58b6180; }
+.wiki-sidebar>strong { font:2rem var(--f-display); border:0; margin:14px 0 18px; }
+.wiki-sidebar a { display:flex; gap:13px; align-items:center; font-size:1.13rem; border-bottom:1px solid #a58b6133; }
+.wiki-sidebar a .icon { flex:none; color:currentColor; }
+.wiki-sidebar a[aria-current=page] { border-radius:16px 3px 20px 4px; outline:1px solid #b99a66; outline-offset:-3px; }
+.wiki-sidebar::after { content:''; display:block; height:190px; margin-top:30px; background:url('/art/menu/world.webp') center/cover; opacity:.45; mix-blend-mode:multiply; mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent); }
+.wiki-content h2 { position:relative; padding:0 0 18px; margin-bottom:14px; border-bottom:3px double #b99961; font-size:clamp(2.7rem,5vw,5rem); }
+.wiki-content h2::after { content:'❧'; position:absolute; right:10px; bottom:-18px; font-size:2rem; color:#a77636; background:var(--surface); padding:0 14px; }
+.wiki-content h3 { border-bottom:3px double #b9996170; padding-bottom:8px; }
+.wiki-content .wiki-infobox { width:29%; max-width:320px; padding:12px; border:4px double #a58b61; border-radius:18px 3px; margin:18px 0 20px 26px; background:transparent; }
+.wiki-infobox>strong { margin:-26px 4px 12px; border:3px double #aa8e5d; border-radius:16px 3px; background:#244445; color:#f3e4bf; font:1.4rem var(--f-display); }
+.wiki-infobox dl { grid-template-columns:80px minmax(0,1fr); padding:5px; gap:12px 10px; }
+.wiki-infobox dd { padding-bottom:10px; border-bottom:1px solid #b9996155; }
+.wiki-lead { display:flow-root; font-size:1.18rem; line-height:1.48; }
+.wiki-lead-art { float:left; width:48%; aspect-ratio:1; object-fit:cover; object-position:50% 15%; margin:8px 22px 14px 0; mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent); mask-composite:intersect; }
+.wiki-lead>p:first-of-type::first-letter { float:left; font:4rem/.9 var(--f-display); padding:6px 7px 0 0; color:#8a5725; }
+.wiki-toc { background:transparent; border:3px double #ae905e; }
+@media(max-width:1040px) { .game-grid { grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr); }.wiki-layout{grid-template-columns:180px minmax(0,1fr);gap:20px}.wiki-lead-art{width:100%;float:none}.wiki-content .wiki-infobox{width:34%} }
+@media(max-width:760px) {
+ .app{padding:8px 12px 20px}.app-game{border-width:4px}.painted-sky{aspect-ratio:5.5;background-size:135%;margin:-4px -8px 8px}.app-game .top{display:flex;padding:6px;justify-content:space-between}.app-game .brand{display:flex}.app-game .brand p{display:none}.app-game .brand h1{font-size:1.1rem}.app-game .tabs{display:none}.app-game .tabs.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.app-game .tabs button{min-height:60px;flex-direction:row;font-size:.85rem}.app-game .tabs button .icon{width:22px;height:22px}
+ .game-grid{grid-template-columns:1fr;gap:22px}.game-grid>.portrait-sheet,.game-grid>.hero,.game-grid>.now,.game-grid>.gear{grid-column:auto;grid-row:auto}.game-grid>.hero{padding:22px 18px}.portrait-sheet .hero-head .avatar{height:400px;max-width:380px}.game-grid .slots{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-ribbon{font-size:1.7rem;min-width:80%}
+ .app-book .top{margin:-8px -12px 0}.app-book .brand{margin:0;padding:6px;background:transparent;color:var(--on-dark)}.wiki-layout{grid-template-columns:1fr;padding:18px 0;gap:18px}.wiki-content .wiki-infobox{float:none;width:auto;max-width:none;margin:28px 0 20px}.wiki-lead-art{width:100%;max-height:440px}.wiki-lead{font-size:1.1rem}.wiki-content h2{font-size:2.8rem}
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .app-book .wiki-lead-art{mix-blend-mode:normal}}
+
+[hidden] { display:none !important; }
+.sheet-tabs { grid-column:2; grid-row:2; display:flex; gap:6px; align-self:end; margin:0 0 -14px; z-index:1; }
+.sheet-tabs button { display:flex; align-items:center; gap:8px; flex:1; background:#263f40; color:#ebd9b6; border:3px double #b59966; border-radius:14px 5px 0 0; padding:10px; font:1rem var(--f-label); }
+.sheet-tabs button[aria-pressed=true] { background:#eaddbd; color:#293c37; border-bottom-color:#eaddbd; }
+.game-grid .now .diary { max-height:250px; overflow-y:auto; }
+.game-grid>.card:not(.hero):not(.portrait-sheet)>h3:first-child { margin:0 0 14px; padding:0 0 8px; background:transparent; border:0; border-bottom:1px solid #a58b61; color:#5f4933; }
+.game-grid>.hero { --muted:#685640; --ink:#2a2119; --surface:#f1e5c8; --line:#a58b61; }
+.game-grid .portrait-sheet { background-image:var(--paper-grain); }
+.wiki-content .wiki-infobox:has(.wiki-opening-art)>strong { margin:0 0 12px; }
+@media(max-width:760px){.sheet-tabs{grid-column:1;grid-row:auto;margin-bottom:-22px;gap:3px}.sheet-tabs button{font-size:.85rem;padding:8px 4px;flex-direction:column}.game-grid>.now,.game-grid>.gear,.game-grid>.companion-sheet{grid-column:auto;grid-row:auto}.game-grid .slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.app-game main>.away-panel { margin-bottom:18px; }
+@media(min-width:761px){.game-grid>.hero{padding:20px 26px}.game-grid .hero-ribbon{font-size:1.7rem;padding:8px 24px;margin-bottom:14px}.game-grid .stats{margin:10px 0;gap:6px}.game-grid .badge,.game-grid .badge.hex{min-height:48px}.game-grid .hero .bless{width:auto;min-width:230px}.game-grid .hero>.small{margin:8px 0}}

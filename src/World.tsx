@@ -92,6 +92,8 @@ export default function World() {
           {Object.entries(RACE_COLORS).map(([r, c]) => <li key={r}><i className="hero-chip" style={{ background: c }} />{RACE_INFO[r]?.many ?? r}</li>)}
         </ul>
       )}
+      <section className={`map-selection${cell || p ? " is-open" : ""}`} aria-label="Выбранное место" onKeyDown={event => { if (event.key === "Escape") { setSel(null); setCell(null); } }}>
+      {(cell || p) && <button type="button" className="map-selection-close" onClick={() => { setSel(null); setCell(null); }}>Закрыть сведения</button>}
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
@@ -127,6 +129,7 @@ export default function World() {
           </details>
         </div>
       ) : <p className="muted small">Ни город, ни земля не выбраны.</p>}
+      </section>
       {events.length > 0 && (
         <details open>
           <summary className="small">Летопись мира</summary>
