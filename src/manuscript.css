@@ -132,3 +132,30 @@
  .sheet-tabs { grid-column:1 / -1; grid-row:2; margin-bottom:-10px; }
  .game-grid>.now,.game-grid>.gear,.game-grid>.companion-sheet { grid-column:1 / -1; grid-row:3; }
 }
+
+/* Desktop is the primary layout; narrower screens retain the compact fallback. */
+@media(min-width:1100px) {
+ .app { width:100%; max-width:1840px; padding:10px 24px 28px; }
+ .app .painted-sky { height:clamp(124px,11vw,204px); margin-inline:-18px; }
+ .app .top { margin-bottom:16px; }
+ .app .tabs button { min-height:64px; flex-direction:row; gap:10px; padding:8px 6px; font-size:1rem; }
+ .app .nav-label { position:static; width:auto; height:auto; clip-path:none; overflow:visible; white-space:nowrap; }
+ .app .nav-art { width:34px; height:34px; }
+ .game-grid { grid-template-columns:minmax(280px,.32fr) minmax(0,.68fr); gap:16px; }
+ .portrait-sheet .hero-head .avatar { height:clamp(380px,30vw,540px); }
+ .game-grid>.hero { padding:20px 28px; }
+ .sheet-tabs { margin-bottom:-16px; }
+ .wiki-layout { grid-template-columns:220px minmax(0,1fr); gap:30px; }
+ .wiki-sidebar { align-self:start; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; }
+ .page-world { display:grid; grid-template-columns:minmax(0,3fr) minmax(280px,1fr); gap:16px; align-items:start; }
+ .page-world>.poster-band { display:none; }
+ .page-world>.card:not(.influence) { grid-column:1; grid-row:1 / span 2; }
+ .page-world>.influence { grid-column:2; grid-row:1; margin:0; }
+ .page-world>.world-section-links { grid-column:2; grid-row:2; margin:0; }
+ .page-world>.card { min-width:0; }
+ .page-world .impacts { font-size:.8rem; }
+ .page-world .influence label { max-width:100%; }
+ .page-world .influence select { max-width:100%; }
+ .app:not([data-section=hero]) .painted-sky { background-size:100% 600%; }
+ .app[data-section=hero] .painted-sky { background-size:100% auto; }
+}
