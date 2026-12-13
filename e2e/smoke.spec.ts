@@ -29,8 +29,15 @@ test("a server error is shown instead of a blank page", async ({ page }) => {
 
 test("world map opens a city", async ({ page, isMobile }) => {
   await page.goto("/#/tab/world");
-  const pin = page.locator(".world-map .city-pin").first();
-  await expect(pin).toBeVisible();
+  await expect(page.locator(".world-map .city-pin").first()).toBeVisible();
+  // a hero standing in a city covers its pin (hero dots are links), so tap a city no hero is standing on
+  await page.locator(".world-map .hero-dot").first().waitFor({ timeout: 5000 }).catch(() => {});
+  const free = await page.locator(".world-map .city-pin").evaluateAll((pins) => pins.findIndex((p) => {
+    const r = p.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !!top && p.contains(top);
+  }));
+  const pin = page.locator(".world-map .city-pin").nth(Math.max(0, free));
   if (isMobile) await pin.tap(); else await pin.click();
   await expect(page.locator(".city h3").first()).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -65,4 +72,23 @@ test("no error reports leave the browser when monitoring is off", async ({ page,
   await page.goto("/#/tab/hero");
   await expect(page.locator(".hero-head h2")).toHaveText(HERO_NAME);
   expect(external.filter((u) => /sentry/.test(u))).toEqual([]);
+});
+
+test("approved seven-tab navigation keeps each section live in dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#/tab/hero");
+  const nav = page.getByRole("navigation", { name: "Разделы игры", exact: true });
+  await expect(nav.getByRole("button")).toHaveCount(7);
+  for (const [name, route] of [["Персонажи", "characters"], ["Мир", "world"], ["Энциклопедия", "knowledge"], ["Книга Судеб", "fates"], ["Газета", "newspaper"], ["Гильдии", "guilds"], ["К игре", "hero"]]) {
+    await nav.getByRole("button", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#/tab/${route}$`));
+    await expect(page.locator(".painted-sky")).toBeVisible();
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator(".app")).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expectNoHorizontalScroll(page);
+  }
+  await expect(page.locator('[data-tab="guilds"] .nav-art')).toHaveCSS("background-image", /mockingbird-rest/);
+  await page.getByRole("button", { name: "Ещё", exact: true }).click();
+  await page.getByRole("navigation", { name: "Дополнительные разделы" }).getByRole("button", { name: "Коллекция", exact: true }).click();
+  await expect(page).toHaveURL(/#\/tab\/collection$/);
 });

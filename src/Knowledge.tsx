@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { EntityLink, type LoreKind } from "./EntityLink";
 import { CommunityNotes, titles } from "./Encyclopedia";
 import { RACE_INFO } from "../api/_lib/setting";
+import { FACTIONS } from "../api/_lib/factions";
 import Lore, { loadLore } from "./Lore";
 import { ABILITIES } from "../api/_lib/tale";
 import { CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, perkLabel } from "../api/_lib/classes";
@@ -18,6 +19,7 @@ const SECTIONS: { id: Kind; label: string; hint: string }[] = [
   { id: "abilities", label: "Способности", hint: "Умения и их действие" },
   { id: "cards", label: "Карты Хранителя", hint: "Карты, которыми Хранитель вмешивается в путь" },
   { id: "races", label: "Народы", hint: "Кто населяет Янтарный Уступ" },
+  { id: "factions", label: "Фракции", hint: "Кто живёт рядом с народами, но не числится среди них" },
   { id: "titles", label: "Титулы и классы", hint: "Архетипы и классы героев" },
   { id: "community", label: "Записи игроков", hint: "Новые статьи Хранителей" },
 ];
@@ -44,6 +46,9 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
         .map(row => ({ kind: kinds[index] as Kind, id: row.name, label: row.name })));
       for (const [id, race] of Object.entries(RACE_INFO)) {
         if (race.many.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "races", id, label: race.many });
+      }
+      for (const [id, f] of Object.entries(FACTIONS)) {
+        if (`${f.name} ${f.many}`.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "factions", id, label: f.name });
       }
       for (const title of titles) {
         if (title.name.toLocaleLowerCase("ru").includes(needle)) found.push({ kind: "titles", id: title.id, label: title.name });
@@ -88,6 +93,8 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
               {section === "regions" ? <RegionIndex />
               : section === "races" ? <ul className="wiki-link-list">{Object.entries(RACE_INFO).map(([id, race]) =>
                 <li key={id}><EntityLink kind="races" id={id}>{race.many}</EntityLink></li>)}</ul>
+              : section === "factions" ? <ul className="wiki-link-list">{Object.entries(FACTIONS).map(([id, f]) =>
+                <li key={id}><EntityLink kind="factions" id={id}>{f.name}</EntityLink> <span className="muted small">· {f.many}</span></li>)}</ul>
               : section === "titles" ? <ul className="wiki-link-list">{titles.map(title =>
                 <li key={title.id}><EntityLink kind="titles" id={title.id}>{title.name}</EntityLink></li>)}</ul>
               : section === "community" ? <CommunityNotes kind="community" subject="" signedIn={signedIn} />

@@ -31,7 +31,8 @@ const INFL = { available: true, limit: 500, impacts: Array.from({ length: 14 }, 
   target: i % 4 === 3 ? 0 : [0, 1, 2][i % 3], amount: i % 5 === 2 ? -(180 + i * 7) : 240 + i * 31, requested: i === 4 ? 1200 : i % 5 === 2 ? -(180 + i * 7) : 240 + i * 31,
   source: i === 6 ? "partner" : "quest", ...(i % 5 === 0 ? { me: true } : {}) })).map((r) => (r.requested === 1200 ? { ...r, amount: 300 } : r)) };
 const INFL_CIRCLES = { available: true, size: 3, circles: { 0: { circle: [{ name: "Мирра", amount: 2410, me: true }, { name: "Бран", amount: -930 }, { name: "Хлюп", amount: 512 }], positive: 4, negative: 2 }, 1: { circle: [{ name: "Окулина", amount: 777 }], positive: 1, negative: 0 } } };
-const browser = await chromium.launch();
+// in cloud containers PW_CHROMIUM_PATH=/opt/pw-browsers/chromium (same as the e2e config)
+const browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});
 async function shot(name, { path = "/", tab = "Герой", knowledge, signedIn = true, mobile = false, dark = false, act, full = true } = {}) {
   if (only.length && !only.includes(name)) return;
   const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 1 });
@@ -70,6 +71,10 @@ await shot("menu", { tab: null, signedIn: false });
 await shot("menu-mobile", { tab: null, signedIn: false, mobile: true });
 await shot("hero");
 await shot("hero-mobile", { mobile: true });
+// the hand of painted Keeper cards (public/art/cards), desktop and phone
+const hand = (file) => async (p) => { const h = p.locator(".card.hand"); await h.scrollIntoViewIfNeeded(); await p.locator(".gc-face").first().waitFor(); await p.waitForTimeout(500); await h.screenshot({ path: `.tmp/shots/${file}.png` }); };
+await shot("hand", { full: false, act: hand("hand-card") });
+await shot("hand-mobile", { mobile: true, full: false, act: hand("hand-card-mobile") });
 await shot("auth", { signedIn: false });
 await shot("world", { tab: "Мир", act: (p) => p.locator(".world-map .city-pin").nth(0).click() });
 await shot("influence", { tab: "Мир", full: false, act: async (p) => { await p.locator(".world-map .city-pin").nth(0).click(); await p.waitForTimeout(300); await p.locator(".city .persons").screenshot({ path: ".tmp/shots/influence-circle.png" }); await p.locator(".influence").screenshot({ path: ".tmp/shots/influence-journal.png" }); } });

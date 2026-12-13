@@ -1,5 +1,6 @@
 import { EntityLink } from "./EntityLink";
 import { RACE_INFO } from "../api/_lib/setting";
+import { FACTIONS, placeFactions } from "../api/_lib/factions";
 import { useEffect, useMemo, useState } from "react";
 import { ATTRIBUTE_NAMES, getWorld, MODIFIERS, PERSONS, PLACES, SPECIALIZATIONS, setWorld, worldSummary, type WorldState } from "../api/_lib/world";
 import WorldMap, { cityRank, MAP_LEGEND, type HeroMarker } from "./WorldMap";
@@ -42,7 +43,7 @@ function useMyHero(signedIn: boolean) {
   return hero;
 }
 
-export default function World() {
+export default function World({ section = "world" }: { section?: "world" | "fates" | "guilds" }) {
   const [ver, setVer] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [cell, setCell] = useState<[number, number] | null>(null);
@@ -66,6 +67,8 @@ export default function World() {
   const markers = useMemo<HeroMarker[]>(() => (hero && where ? [{
     name: hero.name, race: hero.race, raceName: RACE_ONE_TITLE(hero.race, hero.gender), mine: true, at: where.at, path: where.path, to: where.to, status: where.status, dead: hero.mode === "dead",
   }] : []), [hero, where]);
+
+  if (section !== "world") return <Politics section={section} world={w} onWorld={() => setVer((x) => x + 1)} />;
 
   return (
     <>
@@ -98,6 +101,8 @@ export default function World() {
         <div className="city">
           <h3>{p.name} <span className="muted small">{cityRank(p.size)}, размер {p.size} · {p.modifierName}</span></h3>
           <p className="small"><b>Жители:</b> {peoples(p.races)}. <b>Официальный народ:</b> <EntityLink kind="races" id={p.race}>{RACE_NAMES[p.race] ?? p.race}</EntityLink>{p.taxBorder > 1 ? `. Пошлиной поддерживается размер ${p.taxBorder}` : ""}</p>
+          {placeFactions(p.id).length > 0 && <p className="small"><b>Фракции:</b> {placeFactions(p.id).map((f, i) =>
+            <span key={f}>{i > 0 && ", "}<EntityLink kind="factions" id={f}>{FACTIONS[f].many}</EntityLink></span>)}</p>}
           {PLACES[p.id].desc && <p className="small">{PLACES[p.id].desc}</p>}
           {p.modifier !== "NONE" && <p className="small">{MODIFIERS[p.modifier].desc}</p>}
           <table className="attrs"><tbody>
@@ -137,7 +142,7 @@ export default function World() {
       )}
     </section>
     <Influence world={w} signedIn={signedIn} focusPlace={focus} ver={ver} />
-    <Politics world={w} onWorld={() => setVer((x) => x + 1)} />
+    <p className="world-section-links"><a href="#/tab/fates">Книга Судеб</a> · <a href="#/tab/guilds">Гильдии</a></p>
     </>
   );
 }

@@ -90,6 +90,7 @@ async function handler(req: any, res: any) {
     // stage 3: guild membership is keyed by a salted hash of the account, so the public world never shows account ids
     const memberKey = createHash("sha256").update(SECRET + ":" + user.id).digest("hex").slice(0, 16);
     syncHeroClan(world, state, memberKey);
+    state.memberKey = memberKey; // restrictions from city events are tied to the player's public guild key
     const lastTick = advance(state, new Date(row.last_tick).getTime(), now);
     // arena: results of finished duels (cached copy is fine — delivery is idempotent by result id)
     { const arena = await loadArena(db, SECRET, now); if (arena.version >= 0) deliverArenaResults(state, arena.w, memberKey); }

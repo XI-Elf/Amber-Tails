@@ -8,6 +8,9 @@
 // Everything lives in the shared world row (WorldState.clans / emissaries / bills / ...), so no new table is needed.
 // Simplifications are marked "adaptation" and listed in docs/THE_TALE_PORT.md.
 import { RACE_INFO } from "./setting.js";
+import type { GuildRep } from "./reputation.js";
+import { voteCase } from "./city_policy.js";
+import type { CaseOutcome } from "./race_config.js";
 import {
   baseQuestPower, buildRoad, expeditionError, isKnown, MODIFIERS, placeInfo, PLACES, planRoad, refreshCities, removeRoad, sendExpedition,
   setHexLegend, SPECIALIZATIONS, terrainAt, worldEvent, currentRoads, type WorldState,
@@ -298,6 +301,10 @@ export interface Clan {
   freeQuests?: number;
   /** when each member last got a gift from an event (member key -> time) */
   giftAt?: Record<string, number>;
+  /** guild reputation by Masters, peoples and cities (reputation.ts) */
+  rep?: GuildRep;
+  /** people of each member (member key -> race); the leader's one shapes new guild quests */
+  memberRace?: Record<string, string>;
 }
 export interface EmissaryEvent {
   type: string; start: number; until: number; raw: number;
@@ -806,13 +813,18 @@ export function applyPolitics(w: W, a: PoliticsAction, now: number) {
       const name = cleanText(a.name, 40), abbr = cleanText(a.abbr, 5);
       if (name.length < 3 || abbr.length < 2) return;
       clans[id] = normClan({ id, name, abbr, createdAt: now, leader: String(a.leader), members: { [String(a.leader)]: cleanText(a.hero, 24) || "?" }, points: INITIAL_POINTS });
+      if (RACE_INFO[a.race]) clans[id].memberRace = { [String(a.leader)]: a.race };
       worldEvent(w, now, `Основана гильдия ${clanLabel(clans[id])}.`);
     } else if (a.op === "points") {
       const c = clans[String(a.clanId)];
       if (c) c.points = Math.min(MAXIMUM_POINTS, c.points + Math.max(0, Math.min(10 * TOP_CARD_POINTS_BONUS, Number(a.amount) || 0)));
     } else if (a.op === "join") {
       const c = clans[String(a.clanId)];
-      if (c && Object.keys(c.members).length < fightersMaximum(c)) c.members[String(a.member)] = cleanText(a.hero, 24) || "?";
+      if (c && Object.keys(c.members).length < fightersMaximum(c)) {
+        c.members[String(a.member)] = cleanText(a.hero, 24) || "?";
+        // joining changes no reputation: the new member weighs nothing until they contribute
+        if (RACE_INFO[a.race]) (c.memberRace ??= {})[String(a.member)] = a.race;
+      }
     } else if (a.op === "free_quest") {
       const c = clans[String(a.clanId)];
       if (c) c.freeQuests = Math.max(0, (c.freeQuests ?? 0) - 1);
@@ -1019,7 +1031,7 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
       if (name.length < 3 || abbr.length < 2) return { error: "Название гильдии: 3–40 символов, сокращение: 2–5" };
       const id = "c" + now.toString(36) + Math.random().toString(36).slice(2, 6);
       h.clanId = id;
-      return { actions: [{ kind: "clan", op: "create", id, name, abbr, leader: key, hero: h.name }] };
+      return { actions: [{ kind: "clan", op: "create", id, name, abbr, leader: key, hero: h.name, race: h.race }] };
     }
     case "clan_join": {
       if (h.clanId) return { error: "Вы уже состоите в гильдии" };
@@ -1027,7 +1039,7 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
       if (!c) return { error: "Гильдия не найдена" };
       if (Object.keys(c.members).length >= fightersMaximum(c)) return { error: `В гильдии уже ${fightersMaximum(c)} участников` };
       h.clanId = c.id;
-      return { actions: [{ kind: "clan", op: "join", clanId: c.id, member: key, hero: h.name }] };
+      return { actions: [{ kind: "clan", op: "join", clanId: c.id, member: key, hero: h.name, race: h.race }] };
     }
     case "clan_leave": {
       if (!h.clanId) return { error: "Вы не состоите в гильдии" };
@@ -1072,6 +1084,14 @@ export function politicsRequest(w: W, h: PoliticsHero, key: string, body: Record
         text: body.text, name: body.name, data: body.data, author: key, hero: h.name };
       const err = billError(w, a);
       return err ? { error: err } : { actions: [a] };
+    }
+    case "case_vote": {
+      // a say in an open city event (city_policy.ts); checked again when the world applies it
+      const choice = String(body.choice) as CaseOutcome;
+      const probe = { cases: (w as any).cases?.map((c: any) => ({ ...c, votes: { ...c.votes } })) };
+      const err = voteCase(probe, Number(body.caseId), key, choice, now);
+      if (err) return { error: err };
+      return { actions: [{ kind: "case", op: "vote", caseId: Number(body.caseId), choice, voter: key } as any] };
     }
     case "bill_vote": {
       const b = billsOf(w).find((x) => x.id === Number(body.billId));

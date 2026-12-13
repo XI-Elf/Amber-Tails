@@ -2,7 +2,7 @@ import { Icon } from "./ui/Ornament";
 import type { ReactNode } from "react";
 import { LORE_LABELS, type LoreKind } from "./EntityLink";
 
-export const ENCYCLOPEDIA_SECTIONS = ["regions", "mobs", "artifacts", "companions", "abilities", "cards", "races", "titles", "community"] as const;
+export const ENCYCLOPEDIA_SECTIONS = ["regions", "mobs", "artifacts", "companions", "abilities", "cards", "races", "factions", "titles", "community"] as const;
 const sectionLabel = (kind: LoreKind | "regions") => kind === "regions" ? "Края и земли" : LORE_LABELS[kind];
 
 export default function EncyclopediaLayout({ children, section }: { children: ReactNode; section?: LoreKind | "regions" }) {

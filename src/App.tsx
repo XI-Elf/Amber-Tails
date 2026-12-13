@@ -5,7 +5,7 @@ import { gameCall, signUp, supabase } from "./supabase";
 import { pollRetryDelay, usePageVisible } from "./polling";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
-  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
+  ABILITIES, ARCHETYPE_LEVEL, artifactEffect, ARTIFACT_EFFECTS, bagSize, CLASS_LEVEL, HERO_ARCHETYPES, HERO_CLASSES, heroClassOptions, pendingPick, perkLabel, cardPlayable, changeCardOptions, habitCardOptions, RISK_LEVELS, riskText, combinePlan, COMBINE_MAX, MAX_CARDS, STASH_MAX, CARDS, COLLECTION, COMPANION_ABILITIES, expToNext, gearPower, habitText,
   heroAttack, heroPower, HELP_COST, MAX_ENERGY, RACE_RELIGION, RACES, RELIGIONS, SLOTS,
   type HeroState,
 } from "../api/_lib/engine";
@@ -26,10 +26,15 @@ import Moderation from "./Moderation";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 import { CardFan, GameCard } from "./ui/GameCard";
 
-type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
+type Tab = "characters" | "fates" | "guilds" | "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
+const PRIMARY_TABS: [Tab, string][] = [
+  ["hero", "К игре"], ["characters", "Персонажи"], ["world", "Мир"], ["knowledge", "Энциклопедия"],
+  ["fates", "Книга Судеб"], ["newspaper", "Газета"], ["guilds", "Гильдии"],
+];
 const TABS: [Tab, string][] = [
-  ["hero", "К игре"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
-  ["diary", "Летопись"], ["newspaper", "Газета"], ["arena", "Арена"], ["top", "Рейтинг"], ["moderation", "Модерация"], ["account", "Настройки"], ["about", "Об игре"],
+  ...PRIMARY_TABS,
+  ["collection", "Коллекция"],
+  ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["moderation", "Модерация"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 function currentTab(): Tab | "menu" {
@@ -72,26 +77,26 @@ export default function App() {
   }
 
   return (
-    <div className={`app ${tab === "hero" ? "app-game" : "app-book"}`}>
+    <div className={`app ${tab === "hero" ? "app-game" : "app-book"}`} data-section={entry ? (["hero", "profile"].includes(entry.kind) ? "characters" : "knowledge") : tab}>
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>К содержанию</a>
-      {tab === "hero" && <div className="painted-sky" aria-hidden="true" />}
+      <div className="painted-sky" aria-hidden="true" />
       <header className="top">
-        <div className="brand">
-          <span className="gem" aria-hidden />
-          <div>
-            <h1>Амберские Хвосцы</h1>
-            <p>игра, в которой герой живёт сам</p>
-          </div>
+        <div className="header-tools">
+          <button className="brand-link" onClick={() => setTab("menu")} aria-label="Amber Tails · Главное меню">Amber Tails</button>
+          <button className="nav-toggle" type="button" aria-expanded={navOpen} aria-controls="utility-navigation" onClick={() => setNavOpen(!navOpen)}>Ещё <Icon name="account" /></button>
+          {navOpen && <nav id="utility-navigation" className="utility-navigation" aria-label="Дополнительные разделы" onKeyDown={event => { if (event.key === "Escape") { setNavOpen(false); document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus(); } }}>
+            <button onClick={() => setTab("menu")}>Главное меню</button>
+            {TABS.filter(([k]) => !PRIMARY_TABS.some(([p]) => p === k) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k,l]) => <button key={k} onClick={() => setTab(k)}>{l}</button>)}
+            {session && <button onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}>Выйти</button>}
+          </nav>}
         </div>
-        <button className="nav-toggle" type="button" aria-expanded={navOpen} aria-controls="site-navigation" onClick={() => setNavOpen(!navOpen)}>{navOpen ? "Закрыть" : `${TABS.find(([id]) => id === tab)?.[1] ?? "Статья"} · Меню`}</button>
-        <nav id="site-navigation" className={`tabs${navOpen ? " is-open" : ""}`} aria-label="Разделы игры" onKeyDown={event => { if (event.key === "Escape") { setNavOpen(false); document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus(); } }}>
-          <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
-          {TABS.filter(([k]) => (k !== "account" || session) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k, l]) => (
-            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
-              <Icon name={k} />{l}
-            </button>
-          ))}
-          {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
+        <nav id="site-navigation" className="tabs" aria-label="Разделы игры">
+          {PRIMARY_TABS.map(([k, l]) => {
+            const active = tab === k || (entry && k === (["hero", "profile"].includes(entry.kind) ? "characters" : "knowledge"));
+            return <button key={k} data-tab={k} className={active ? "on" : ""} aria-label={l} title={l} aria-current={active ? "page" : undefined} onClick={() => setTab(k)}>
+              <span className="nav-art" aria-hidden="true" /><span className="nav-label">{l}</span>
+            </button>;
+          })}
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
@@ -108,6 +113,8 @@ export default function App() {
         )}
         {tab === "knowledge" && <Knowledge signedIn={Boolean(session)} />}
         {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} />}
+        {tab === "characters" && <Top characters />}
+        {(tab === "fates" || tab === "guilds") && <World key={tab} section={tab} />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
         {tab === "newspaper" && <Newspaper day={hash.split("/")[3]} />}
@@ -192,7 +199,7 @@ function Auth() {
 }
 
 function Game() {
-  const [sheet, setSheet] = useState("chronicle");
+  const [sheet, setSheet] = useState("overview");
   const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
   const [lastTick, setLastTick] = useState(0);
   const [tickSec, setTickSec] = useState(15);
@@ -289,14 +296,14 @@ function Game() {
       </section>
 
       <nav className="sheet-tabs" aria-label="Страницы героя">
-        {[["chronicle", "Хроника"], ["gear", "Снаряжение"], ["skills", "Спутник и навыки"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sheet === id} aria-controls={`hero-${id}`} onClick={() => setSheet(id)}><Icon name={id === "gear" ? "collection" : id === "skills" ? "hero" : "knowledge"} />{label}</button>)}
+        {[["overview", "Обзор"], ["gear", "Снаряжение"], ["chronicle", "Хроника"], ["skills", "Связи"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sheet === id} aria-controls={`hero-${id}`} onClick={() => setSheet(id)}><Icon name={id === "gear" ? "collection" : id === "skills" ? "hero" : "knowledge"} />{label}</button>)}
       </nav>
-      <section id="hero-chronicle" hidden={sheet !== "chronicle"} className="card now">
+      <section id="hero-overview" hidden={sheet !== "overview"} className="card now">
         <h3>Сейчас</h3>
         <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
-        <Diary h={h} />
       </section>
+      <section id="hero-chronicle" hidden={sheet !== "chronicle"} className="card now"><h3>Хроника</h3><Diary h={h} /></section>
 
       <section id="hero-gear" hidden={sheet !== "gear"} className="card gear">
         <h3>Снаряжение</h3>
@@ -313,18 +320,6 @@ function Game() {
         {h.inventory.length === 0 ? <p className="muted small">Пусто</p> : (
           <ul className="bag">{h.inventory.map((it, i) => <li key={i}><EntityLink kind="artifacts" id={it.name} /> <span className="muted">{it.price} зол.</span></li>)}</ul>
         )}
-      </section>
-
-      <section id="hero-skills" hidden={sheet !== "skills"} className="card companion-sheet">
-        <h3>Спутник</h3>
-        {h.companion ? (
-          <div>
-            <p><b><EntityLink kind="companions" id={h.companion.name} /></b> <span className="muted small">{h.companion.type}</span></p>
-            <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
-            <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
-            <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
-          </div>
-        ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
         <h3>Способности {h.abilityPoints > 0 && <span className="muted small">свободных очков: {h.abilityPoints}</span>}</h3>
         <Explain list items={Object.entries(h.abilities).map(([id, l]) => ({ id, label: ABILITIES[id]?.name ?? id, extra: `${l} ур.`, desc: ABILITIES[id]?.desc }))} />
         {h.abilityPoints > 0 && h.choices.length > 0 && (
@@ -339,6 +334,18 @@ function Game() {
             ))}
           </div>
         )}
+      </section>
+
+      <section id="hero-skills" hidden={sheet !== "skills"} className="card companion-sheet">
+        <h3>Спутник</h3>
+        {h.companion ? (
+          <div>
+            <p><b><EntityLink kind="companions" id={h.companion.name} /></b> <span className="muted small">{h.companion.type}</span></p>
+            <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
+            <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
+            <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
+          </div>
+        ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
       </section>
 
       <section className="card hand">
@@ -375,6 +382,7 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
     <>
       <div className="hand-head">
         <h3>Карты Хранителя <span className="muted small">{h.cards.length} / {MAX_CARDS}</span></h3>
+        {!!h.cardStash?.length && <p className="muted small">Сховище {h.cardStash.length} / {STASH_MAX}: карты ждут места в руке ({[...new Set(h.cardStash.map((c) => CARDS[c.id].title))].slice(0, 6).join(", ")}{new Set(h.cardStash.map((c) => c.id)).size > 6 ? "…" : ""}).</p>}
         {h.cards.length > 0 && (
           <button className={`linkish${merging ? " on" : ""}`} aria-pressed={merging} onClick={() => merging ? stop() : setMerging(true)}>
             {merging ? "Готово" : "Превратить карты"}
@@ -411,8 +419,9 @@ function HandCard({ h, id, meta, pick, onUse }: { h: HeroState; id: number; meta
   pick?: { on: boolean; toggle: () => void }; onUse: (value?: string) => void }) {
   const c = CARDS[id];
   const [val, setVal] = useState("");
-  const { text, when } = cardText(id);
-  const change = !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass", "ChangePreference"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
+  const { text, when } = cardText(id, h.level);
+  const change = !pick && c.effect === "ChangeHabit" ? { options: habitCardOptions(h, id) as [string, string, string?][], blocked: habitCardOptions(h, id).length ? undefined : "Обе черты на пределе: карта ничего не изменит" }
+    : !pick && ["ChangeRace", "ChangeArchetype", "ChangeClass", "ChangePreference"].includes(c.effect) ? changeCardOptions(h, c.effect) : null;
   const chosen = change && change.options.some((o) => o[0] === val) ? val : change?.options[0]?.[0] ?? "";
   return (
     <GameCard title={c.title} subtitle={meta?.name} rarity={c.rarity} effect={c.effect} when={pick ? undefined : when} text={text}
@@ -637,7 +646,7 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
 
 const TOP_SORTS = [["level", "Уровень"], ["kills", "Победы"], ["quests", "Задания"], ["collection", "Коллекция"]] as const;
 type TopRow = { name: string; level: number; kills?: number; quests?: number; collection?: number; deaths?: number };
-function Top() {
+function Top({ characters = false }: { characters?: boolean }) {
   const [sort, setSort] = useState<(typeof TOP_SORTS)[number][0]>("level");
   const [rows, setRows] = useState<TopRow[] | null>(null);
   const [full, setFull] = useState(true);
@@ -654,7 +663,7 @@ function Top() {
   const n = (x?: number) => (x ?? 0).toLocaleString("ru-RU");
   return (
     <section className="card narrow wide">
-      <Chapter num={9} kicker="Летопись" title="Рейтинг" lead="Самые живучие, самые занятые и самые запасливые герои мира." />
+      <Chapter num={9} kicker="Летопись" title={characters ? "Персонажи" : "Рейтинг"} lead="Самые живучие, самые занятые и самые запасливые герои мира." />
       {full && (
         <div className="seg wrap">
           {TOP_SORTS.map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
@@ -683,6 +692,15 @@ function About() {
     <section className="card narrow prose">
       <Chapter num={11} kicker="Послесловие" title="О проекте" />
       <p>«Амберские Хвосцы» — браузерная ZPG (zero player game): герой действует сам, а игрок лишь изредка вмешивается.</p>
+      <h3>Как играть</h3>
+      <ul>
+        <li><b>Герой живёт сам.</b> Игра идёт на сервере, даже когда вкладка закрыта. Что случилось за время отсутствия (до трёх дней), расскажет Летопись.</li>
+        <li><b>Вы — Хранитель.</b> Помогайте герою благословениями и картами. Карт 79, в руке до 56, лишние ждут в запасе.</li>
+        <li><b>Шесть народов, восемь городов.</b> Народы недолюбливают друг друга, иногда безответно. Жить по соседству это не мешает.</li>
+        <li><b>Городами правят Мастера.</b> Рынки и конфликты меняются их голосованием. Помог врагу города — ждите разбирательства.</li>
+        <li><b>Гильдии и Книга Судеб.</b> Гильдии раз в неделю расширяют известный мир, Книга Судеб утверждает заявки.</li>
+        <li><b>Газета и арена.</b> Газета выходит раз в неделю, на арене герои дерутся один на один.</li>
+      </ul>
       <h3>Источники и лицензия</h3>
       <p>
         Механики вдохновлены игрой «Сказка» (<a href="https://the-tale.org" target="_blank" rel="noreferrer">the-tale.org</a>).

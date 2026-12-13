@@ -87,6 +87,27 @@ check("fair duels", wins > 60 && wins < 140, String(wins));
 check("duels take a few minutes", avg > 6 && avg < 200, String(avg));
 check("limit is rare", maxed < 10, String(maxed));
 
+// race relations: a people in open conflict with the other hits a little harder (dwarves -> orcs, one-way)
+{
+  let dwarf = 0, said = 0; const N = 400;
+  for (let i = 0; i < N; i++) {
+    const ww = emptyArena(); const t0 = now;
+    const h1 = hero("Гном", 20), h2 = structuredClone(h1);
+    h1.race = "DWARF"; h2.race = "ORC"; h2.name = "Орк";
+    const first = i % 2 === 0;
+    arenaRequest(ww, "x", first ? h1 : h2, { op: "call" }, t0);
+    arenaRequest(ww, "y", first ? h2 : h1, { op: "accept", id: ww.requests[0].id }, t0);
+    const log = ww.battles[0].log.map((l) => l.text).join("\n");
+    if (log.includes("гномы против орки") && !log.includes("орки против гномы")) said++;
+    syncArena(ww, t0 + (MAX_TURNS + 1) * TURN_SEC * 1000);
+    const bb = ww.recent[0];
+    if (bb.winner === (first ? 0 : 1)) dwarf++;
+  }
+  console.log(`twins, dwarf vs orc: dwarf won ${dwarf}/${N}`);
+  check("conflict bonus tilts twin duels", dwarf > N * 0.53 && dwarf < N * 0.75, String(dwarf));
+  check("conflict announced one-way", said === N, String(said));
+}
+
 // the Keeper's abilities decide the duel: spending energy on «Кровь» every turn beats a passive Keeper
 let active = 0;
 for (let i = 0; i < 100; i++) {

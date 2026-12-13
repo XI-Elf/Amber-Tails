@@ -68,11 +68,16 @@ export interface QWorld {
   heroPlace: number;
   /** places of the quest region */
   places: { id: number; holy: boolean }[];
-  persons: { id: number; place: number; prof: number }[];
+  /** weight: how readily the Master offers a quest to this hero (attitude of the Master's people, city_policy.ts) */
+  persons: { id: number; place: number; prof: number; weight?: number }[];
   emissaries?: { id: number; place: number }[];
   /** social connections between persons: [from, to, type] */
   social?: [number, number, number][];
   prefs: { mob?: number; place?: number; friend?: number; enemy?: number };
+  /** Masters the hero's people is in open conflict with (this quest): quests don't end well for them */
+  grudges?: number[];
+  /** Masters the hero's people regard warmly (this quest): quests don't end badly for them */
+  sympathies?: number[];
   /** persons the hero harmed recently: they don't give the first quest in the hero's city */
   notFirst?: number[];
   upgradeCost: number;
@@ -88,6 +93,8 @@ interface Gen extends KB {
   social: { from: string; to: string; type: number }[];
   prefs: { mob?: string; place?: string; friend?: string; enemy?: string };
   upgradeCost: number;
+  /** person uid -> weight of being picked (absent = 1); not saved with the quest */
+  weights?: Record<string, number>;
 }
 
 export const uid = {
@@ -102,6 +109,15 @@ export class RollBack extends Error {}
 type Rnd = () => number;
 const choice = <T>(rnd: Rnd, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 const uniform = (rnd: Rnd, a: number, b: number) => a + (b - a) * rnd();
+/** one random number, like choice(); equal weights pick exactly what choice() picks */
+function weightedChoice<T>(rnd: Rnd, a: readonly T[], weight: (x: T) => number): T {
+  const ws = a.map((x) => Math.max(0, weight(x)));
+  const total = ws.reduce((s, v) => s + v, 0);
+  if (!(total > 0) || ws.every((v) => v === ws[0])) return choice(rnd, a);
+  let r = rnd() * total;
+  for (let i = 0; i < a.length; i++) { r -= ws[i]; if (r < 0) return a[i]; }
+  return a[a.length - 1];
+}
 function sample<T>(rnd: Rnd, a: readonly T[], n: number): T[] {
   const rest = [...a], out: T[] = [];
   while (out.length < n && rest.length) out.push(rest.splice(Math.floor(rnd() * rest.length), 1)[0]);
@@ -160,7 +176,7 @@ export class Selector {
       if (socialApplied) return this.newPerson({ ...q, social: [] });
       throw new RollBack("new_person");
     }
-    const p = choice(this.rnd, persons);
+    const p = weightedChoice(this.rnd, persons, (o) => this.kb.weights?.[o] ?? 1);
     this.reserved.add(p);
     return p;
   }
@@ -680,9 +696,10 @@ function worldKB(w: QWorld, withRestrictions: boolean): Gen {
   for (const p of w.places) place(p.id, p.holy);
   place(w.heroPlace);
   kb.located[H] = uid.place(w.heroPlace);
-  const person = (p: { id: number; place: number; prof: number }) => {
+  const person = (p: { id: number; place: number; prof: number; weight?: number }) => {
     const u = uid.person(p.id);
     if (!kb.actors[u]) { place(p.place); kb.actors[u] = { uid: u, k: "person", id: p.id, prof: p.prof }; kb.located[u] = uid.place(p.place); }
+    if (p.weight !== undefined) (kb.weights ??= {})[u] = p.weight;
     return u;
   };
   const inRegion = new Set(w.places.map((p) => p.id).concat(w.heroPlace));
@@ -695,6 +712,14 @@ function worldKB(w: QWorld, withRestrictions: boolean): Gen {
   for (const [from, to, type] of w.social ?? []) {
     const a = uid.person(from), b = uid.person(to);
     if (kb.actors[a] && kb.actors[b]) kb.social.push({ from: b, to: a, type });
+  }
+  if (withRestrictions) {
+    // race relations (api/_lib/race_relations.ts): only for Masters of the quest region who aren't the hero's chosen friend / enemy
+    const chosen = new Set([kb.prefs.friend, kb.prefs.enemy]);
+    for (const [ids, k] of [[w.grudges, "exceptGood"], [w.sympathies, "exceptBad"]] as const) for (const id of ids ?? []) {
+      const u = uid.person(id);
+      if (kb.actors[u] && !chosen.has(u)) kb.restr.push({ k, o: u });
+    }
   }
   if (withRestrictions) for (const id of w.notFirst ?? []) if (byId(id)?.place === w.heroPlace) kb.notFirst.add(uid.person(id));
   return kb;
@@ -709,7 +734,8 @@ function applyAction(kb: Gen, action: "help" | "harm", ...objects: string[]) {
 
 /** _create_random_quest_for_hero: one try for one start quest type; throws RollBack when the world can't give it */
 export function createQuest(w: QWorld, type: string, rnd: Rnd, target?: QuestTargetSpec, withRestrictions = true): KB {
-  const kb = worldKB(w, withRestrictions);
+  // a quest the player asked for (card, emissary) ignores race grudges and sympathies: the player's intent wins
+  const kb = worldKB(target ? { ...w, grudges: undefined, sympathies: undefined } : w, withRestrictions);
   const sel = new Selector(kb, rnd, 0);
   const opts = { allowed: [type], excluded: [], tags: ["can_start"] };
   if (!target) { sel.reserve(uid.place(w.heroPlace)); sel.createFromPlace(0, uid.place(w.heroPlace), opts); }

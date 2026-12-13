@@ -18,7 +18,8 @@
 // a duel longer than MAX_TURNS ends by the share of health left; the duel does not touch the hero's real health.
 import { BALANCE } from "./tale.js";
 import { ABILITIES, addChronicle, arenaBot, duelStats, type DuelStats, type Effects, type HeroState } from "./engine.js";
-import { raceTitle } from "./setting.js";
+import { raceTitle, RACE_INFO } from "./setting.js";
+import { ARENA_CONFLICT_DAMAGE_BONUS, inConflict } from "./race_relations.js";
 
 const B = BALANCE;
 export const TURN_SEC = B.TURN_DELTA; // 10 s
@@ -108,6 +109,8 @@ export function startBattle(w: ArenaState, a: Fighter, b: Fighter, now: number):
   const battle: Battle = { id: ++w.seq, started: now, last: now, turn: 0, a, b, rated: ratedPair(a, b), state: "running", log: [] };
   say(battle, now, `Ворота арены распахиваются: ${a.name} (ур. ${a.level}) против ${b.name} (ур. ${b.level}).`
     + (battle.rated ? "" : " Этот бой не попадёт в рейтинг."));
+  for (const [x, y] of [[a, b], [b, a]] as const) if (inConflict(x.race, y.race))
+    say(battle, now, `${x.name} помнит старую вражду: ${RACE_INFO[x.race]?.many} против ${RACE_INFO[y.race]?.many}. Удары будут чуть злее, справка о вражде приложена к протоколу.`);
   w.battles.push(battle);
   return battle;
 }
@@ -117,6 +120,8 @@ type Side = { f: Fighter; i: 0 | 1 };
 function strike(b: Battle, t: number, att: Side, def: Side, mult: number): number {
   const A = att.f, D = def.f;
   let dmg = A.atk * mult;
+  // open conflict of the attacker's people with the defender's (directional, api/_lib/race_relations.ts)
+  if (inConflict(A.race, D.race)) dmg *= 1 + ARENA_CONFLICT_DAMAGE_BONUS;
   if (A.fx.rage.length) dmg *= A.fx.rage.shift()!;
   if (A.abilities.BERSERK) dmg *= 1 + lvlParam(ABILITIES.BERSERK.params.MAXIMUM_BONUS, A.abilities.BERSERK) * (1 - A.hp / A.maxHp);
   if (A.abilities.CRITICAL_HIT && rnd() < lvlParam(ABILITIES.CRITICAL_HIT.params.CRITICAL_CHANCE, A.abilities.CRITICAL_HIT)) {

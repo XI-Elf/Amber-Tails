@@ -12,8 +12,13 @@ import {
   participants, percents, PROFESSION as QG_PROFESSION, QUEST_RECORDS, shuffleByPriority, step as qgStep, uid as qgUid, unsatisfied,
   type Interpreter, type KB, type QActor, type QJump, type QState, type QuestTargetSpec, type QWorld,
 } from "./questgen.js";
+import { marketFactor, questOfferWeight, type PolicyEffect } from "./city_policy.js";
+import { hasSupplyOrder } from "./supply.js";
+import { addQuestResult, cityScore, emptyRep, guildCoef, leaderRace, repSnapshot, type PersonalRep } from "./reputation.js";
+import { TEXTS as RACE_TEXTS } from "./race_texts.js";
 import { fill as fillText, OPTION_TEXTS, QUEST_MESSAGES, QUEST_TITLES, REWARD_TEXTS, UPGRADE_TEXTS } from "./quest_texts.js";
-import { beingCode, LIVING_BEINGS, raceTitle } from "./setting.js";
+import { beingCode, LIVING_BEINGS, raceTitle, RACE_INFO } from "./setting.js";
+import { attitude, attitudeTags, DIRECT_CONFLICTS, inConflict, QUEST_GRUDGE_PROBABILITY, QUEST_SYMPATHY_PROBABILITY, raceTension } from "./race_relations.js";
 import { casesForm, heroForm, nameForm, phrase, titled, withSuffix, type Var } from "./speech.js";
 import { ARCHETYPE_LEVEL, archetypeById, abilityWeight, bestArchetype, CLASS_LEVEL, classById, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel, type PerkKind } from "./classes.js";
 export { ARCHETYPE_LEVEL, CLASS_LEVEL, classOptions, HERO_ARCHETYPES, HERO_CLASSES, perkLabel };
@@ -27,7 +32,13 @@ export const HELP_COST = 30;
 export const MAX_ENERGY = 100;
 export const ENERGY_PER_TICK = 1 / 6; // +10 energy per 15 min
 export const CARD_EVERY_TICKS = (2 * 3600) / TICK_SEC; // one card per 2 hours
-export const MAX_CARDS = 20;
+/** the hand holds MAX_CARDS; cards that do not fit wait in the stash (up to STASH_MAX) and move into the hand as places free up; beyond that they are lost */
+export const MAX_CARDS = 56;
+export const STASH_MAX = 30;
+/** «Worldview» scale: a trait can reach ±HABIT_LIMIT (the borders of the named intervals stay at ±HABITS_BORDER; beyond the last one the hero is just as extreme) */
+export const HABIT_LIMIT = 3000;
+/** how many common cards each GiveCommonCards rarity gives (one place for the numbers) */
+export const GIVE_COMMON_CARDS: Record<number, number> = { 1: 4, 2: 12, 3: 24, 4: 30 };
 const TICKS_PER_DAY = (24 * 3600) / TICK_SEC;
 
 // ---------- The Tale balance formulas (game/balance/formulas.py, power.py) ----------
@@ -135,7 +146,13 @@ export const SPENDINGS: [string, string, number, number][] = [
 ];
 /** spend_amount × buy_price (HUCKSTER makes every spending cheaper) */
 export const spendingPrice = (h: HeroState) => Math.max(1, Math.round(normalActionPrice(h.level) * (SPENDINGS.find((s) => s[0] === h.nextSpending)?.[3] ?? 1)
-  * Math.max(0.1, 1 + MOD.buy(h)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE"))));
+  * Math.max(0.1, 1 + MOD.buy(h)) * (1 + placeAttr(heroPlace(h).id, "BUY_PRICE")) * heroMarket(h, "buy").factor));
+/** market conditions for the hero's people in the city they are in (city_policy.ts): black market only by a Masters'
+ *  decision or a restriction from a city event; general city fees (BUY_PRICE / SELL_PRICE) stay as they are */
+export function heroMarket(h: HeroState, side: "buy" | "sell") {
+  const place = heroPlace(h).id, w = getWorld();
+  return marketFactor(w, place, h.race, side, cityScore(h.rep, h.race, place), h.memberKey, w.updatedAt || Date.now());
+}
 
 export type Gender = "m" | "f";
 export type Mode = "town" | "travel" | "fight" | "return" | "dead";
@@ -163,7 +180,13 @@ export type QuestTask =
   | { k: "wait"; type: string; left: number; prob: number };
 /** where the hero is for the quest: in a city, wandering near one, or a share of the road between two cities */
 export interface QuestPos { at?: number; near?: number; road?: [number, number, number] }
-export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string }
+export interface QuestTarget { town?: string; placeId?: number; personId?: number; action?: "help" | "harm"; emissaryId?: number; emissaryName?: string;
+  /** an explicit political effect of the quest's result: applied once if the quest's target succeeds (city_policy.ts) */
+  policy?: PolicyEffect;
+  /** the quest is directly tied to a conflict: helping `side` in city `place` (may be a violation, city_policy.ts) */
+  conflict?: { place: number; side: string };
+  /** a guild quest: the guild and the leader's people when it was issued (a later change of leader changes nothing) */
+  guild?: { clanId: string; leaderRace?: string } }
 export interface Quest {
   type: string; title: string; length: number; progress: number; reward: number;
   choice?: QuestChoice;
@@ -180,6 +203,8 @@ export interface Quest {
   placeId?: number; speed?: number; danger?: number; personId?: number;
   /** level of the quest's content (contentLevel): reward and prey follow it, not the hero's level */
   level?: number;
+  /** id of the quest for this hero: its results are applied once per id + side + kind of effect */
+  id?: string;
 }
 /** Hero preferences (The Tale PREFERENCE_TYPE): risk level, preferred/favourite slot, hunted mob, home town, religion */
 export interface Prefs { risk: string; slot: number | null; favorite: number | null; mob: string | null; place: string | null; religion: string;
@@ -229,6 +254,8 @@ export interface HeroState {
   cards: number[]; cardTicks: number;
   /** per-card data aligned with cards (e.g. a frozen companion), null when the card has none */
   cardMeta?: (Record<string, any> | null)[];
+  /** cards that did not fit in the hand: waiting, they move into the hand when it has room */
+  cardStash?: { id: number; meta: Record<string, any> | null }[];
   collection: number[];
   prefs: Prefs;
   /** The Tale ITEMS_OF_EXPENDITURE: what the hero is saving money for */
@@ -240,6 +267,10 @@ export interface HeroState {
   /** The Tale beings history (upbringing / death age / first death) — flavour, changed by a card */
   history: { upbringing: number; deathAge: number; firstDeath: number };
   clanId?: string | null;
+  /** personal reputation by Masters and peoples (reputation.ts); the racial modifier is computed, never stored */
+  rep?: PersonalRep;
+  /** the player's public guild key (set by the server); restrictions from city events are tied to it */
+  memberKey?: string;
   /** arena: id of the last duel result taken from the arena inbox (arena.ts deliverArenaResults) */
   pvpLast?: number;
   /** id of the last guild gift (politics.ts ClanGift) the hero has taken */
@@ -306,15 +337,19 @@ export function setClanHooks(x: ClanHooks | null) { clanHooks = x; }
 export function worldAct(h: HeroState, a: WorldAction) { (h.worldOutbox ??= []).push(a); }
 
 // ---------- hand of cards ----------
-function addCard(h: HeroState, id: number, meta: Record<string, any> | null = null): boolean {
+/** a new card goes to the hand, or to the stash when the hand is full; "lost" when both are full */
+function putCard(h: HeroState, id: number, meta: Record<string, any> | null = null): "hand" | "stash" | "lost" {
   h.cardMeta ??= h.cards.map(() => null);
-  if (h.cards.length >= MAX_CARDS) return false;
-  h.cards.push(id); h.cardMeta.push(meta);
-  return true;
+  if (h.cards.length < MAX_CARDS) { h.cards.push(id); h.cardMeta.push(meta); return "hand"; }
+  h.cardStash ??= [];
+  if (h.cardStash.length < STASH_MAX) { h.cardStash.push({ id, meta }); return "stash"; }
+  return "lost";
 }
+const addCard = (h: HeroState, id: number, meta: Record<string, any> | null = null) => putCard(h, id, meta) !== "lost";
 function removeCard(h: HeroState, i: number) {
   h.cards.splice(i, 1);
   h.cardMeta?.splice(i, 1);
+  while (h.cardStash?.length && h.cards.length < MAX_CARDS) { const c = h.cardStash.shift()!; h.cards.push(c.id); h.cardMeta ??= []; h.cardMeta.push(c.meta); }
 }
 
 export const expToNext = (level: number) => Math.round(80 * level * level);
@@ -333,7 +368,7 @@ function log(h: HeroState, t: number, kind: DiaryKind, text: string, important =
 
 // ---------- habits (честь / миролюбие) ----------
 const BORDERS: number[] = BALANCE.HABITS_RIGHT_BORDERS; // [-700,-300,-100,100,300,700,1001]
-export function habitIndex(value: number) { return BORDERS.findIndex((b) => value < b); }
+export function habitIndex(value: number) { const i = BORDERS.findIndex((b) => value < b); return i < 0 ? BORDERS.length - 1 : i; }
 export function habitText(h: HeroState, kind: "honor" | "peace") {
   const list = HABITS[kind === "honor" ? "HABIT_HONOR_INTERVAL" : "HABIT_PEACEFULNESS_INTERVAL"];
   const i = clamp(habitIndex(h.habits[kind]), 0, list.length - 1);
@@ -345,8 +380,7 @@ function changeHabit(h: HeroState, kind: "honor" | "peace", delta: number) {
   const raw = h.habits[kind];
   if ((raw > 0 && delta > 0) || (raw < 0 && delta < 0)) delta *= MOD.habitsIncrease(h);
   else if ((raw < 0 && delta > 0) || (raw > 0 && delta < 0)) delta *= MOD.habitsDecrease(h);
-  const border = BALANCE.HABITS_BORDER;
-  h.habits[kind] = clamp(raw + delta, -border, border);
+  h.habits[kind] = clamp(raw + delta, -HABIT_LIMIT, HABIT_LIMIT);
 }
 /** interval index 0..6 (LEFT_3 … NEUTRAL … RIGHT_3); a clouded mind (artifact effect) picks a random one each time (heroes/habits.py) */
 function habitInterval(h: HeroState, kind: "honor" | "peace") {
@@ -1360,7 +1394,7 @@ function preferredMarkers(h: HeroState): number[] {
   const border = B.HABITS_BORDER;
   const add = (v: number, left: number, right: number) => {
     const s = habitSign(v);
-    if (s !== 0 && rnd() < Math.abs(v) / border) out.push(s < 0 ? left : right);
+    if (s !== 0 && rnd() < Math.min(1, Math.abs(v) / border)) out.push(s < 0 ? left : right);
   };
   add(h.habits.honor, MARKERS.DISHONORABLE, MARKERS.HONORABLE);
   add(h.habits.peace, MARKERS.AGGRESSIVE, MARKERS.UNAGGRESSIVE);
@@ -1371,13 +1405,15 @@ function markerRewardBonus(h: HeroState, marker: number) {
   const [kind, good] = marker === MARKERS.HONORABLE ? ["honor", 1] : marker === MARKERS.DISHONORABLE ? ["honor", -1]
     : marker === MARKERS.UNAGGRESSIVE ? ["peace", 1] : ["peace", -1];
   const v = h.habits[kind as "honor" | "peace"];
-  return habitSign(v) === good ? (Math.abs(v) / B.HABITS_BORDER) * B.HABIT_QUEST_REWARD_MAX_BONUS : 0;
+  return habitSign(v) === good ? Math.min(1, Math.abs(v) / B.HABITS_BORDER) * B.HABIT_QUEST_REWARD_MAX_BONUS : 0;
 }
 const upgradeEquipmentCost = (h: HeroState) => Math.round(normalActionPrice(h.level) * SPENDINGS.find((s) => s[0] === "BUYING_ARTIFACT")![3] * 0.75);
 /** game/quests/logic.py get_knowledge_base: the hero, the nearest cities, their Masters and the hero's preferences */
-function questWorld(h: HeroState): QWorld {
+function questWorld(h: HeroState, asked = false): QWorld {
   const here = heroPlace(h);
-  const size = h.stats.quests === 0 ? 2 : QUEST_REGION_SIZE;
+  // the first quest of a new hero stays close to home; a quest the player asks for (card, emissary) gets the full region,
+  // otherwise in a region of two cities only one quest type fits and the request could fail (~0.5% of emissary quests)
+  const size = h.stats.quests === 0 && !asked ? 2 : QUEST_REGION_SIZE;
   const near = [...PLACES].sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y)).slice(0, size);
   const friend = h.prefs.friend ?? undefined, enemy = h.prefs.enemy ?? undefined;
   const mob = h.prefs.mob ? MOBS.findIndex((m) => m[0] === h.prefs.mob) : -1;
@@ -1385,10 +1421,12 @@ function questWorld(h: HeroState): QWorld {
   return {
     heroPlace: here.id,
     places: near.map((p) => ({ id: p.id, holy: isHoly(p.id) })),
-    persons: PERSONS.map((p) => ({ id: p.id, place: p.place, prof: questProfession(p.type) })),
+    persons: PERSONS.map((p) => ({ id: p.id, place: p.place, prof: questProfession(p.type), weight: questOfferWeight(p.race, h.race) })),
     social: Array.isArray(w?.social) ? w.social : undefined,
     prefs: { mob: mob >= 0 ? mob : undefined, place: h.prefs.place ? placeByName(h.prefs.place)?.id : undefined,
       friend: friend !== undefined && PERSONS[friend] ? friend : undefined, enemy: enemy !== undefined && PERSONS[enemy] ? enemy : undefined },
+    grudges: PERSONS.filter((p) => inConflict(h.race, p.race) && rnd() < QUEST_GRUDGE_PROBABILITY).map((p) => p.id),
+    sympathies: PERSONS.filter((p) => attitude(h.race, p.race)?.warmth === 2 && rnd() < QUEST_SYMPATHY_PROBABILITY).map((p) => p.id),
     notFirst: Object.entries(h.interfered ?? {}).filter(([, at]) => h.stats.ticks - at < INTERFERED_PERSONS_LIVE_TICKS).map(([id]) => Number(id)),
     upgradeCost: upgradeEquipmentCost(h),
     markers: preferredMarkers(h),
@@ -1421,7 +1459,9 @@ export function startEmissaryQuest(h: HeroState, t: number, emissaryId: number, 
   if (!em) return "Эмиссар не найден";
   const check = clanHooks?.emissaryQuest(h, em.id) ?? { expBonus: 0 };
   if (check.error) return check.error;
-  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name };
+  const clan = getWorld().clans?.[h.clanId];
+  const target: QuestTarget = { town: PLACES[em.place].name, placeId: em.place, action: harm ? "harm" : "help", emissaryId: em.id, emissaryName: em.name,
+    guild: { clanId: h.clanId, leaderRace: leaderRace(clan) } };
   const kb = prepareQuest(h, target);
   if (!kb) return "Сейчас для этого эмиссара не нашлось задания";
   if (h.mode === "fight" && h.monster) { h.monster.hp = 0; finishFight(h, t); }
@@ -1649,6 +1689,13 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   gainExp(h, exp, t);
   companionCoherence(h, 0.1, t);
   const bonus = q.powerBonus || 0;
+  const w = getWorld();
+  const clan = h.clanId ? w.clans?.[h.clanId] : undefined;
+  const guildQuest = q.target?.guild;
+  // every result is applied once per quest id + side + kind of effect
+  const qid = `${h.name}:${q.id ?? `${h.stats.quests}:${t}`}:${info.uid}`;
+  let repChanged = false;
+  const supplied = new Set<number>();
   for (const [who, result] of Object.entries(finish.results ?? {})) {
     if (result === "neutral") continue;
     const a = kb.actors[who];
@@ -1656,17 +1703,29 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
     if (place === undefined) continue;
     const dir = result === "successed" ? 1 : -1;
     let amount = dir * (questPower(h.level, place) * (1 + MOD.power(h)) + bonus);
+    // a guild quest counts for the guild with the leader's people fixed at issue (reputation.ts)
+    if (guildQuest && (a.k === "person" || a.k === "place"))
+      worldAct(h, { kind: "guildrep", clanId: guildQuest.clanId, place, personId: a.k === "person" && !a.emissary ? a.id : undefined, dir, leaderRace: guildQuest.leaderRace, key: `${qid}:${who}:guildrep` });
+    // help to a city whose imports are cut wins back some of the disruption
+    if (dir > 0 && !supplied.has(place) && hasSupplyOrder(w, place)) { supplied.add(place); worldAct(h, { kind: "supply", placeId: place, key: `${qid}:${place}:supply` }); }
     if (a.k === "person" && a.emissary) {
       worldAct(h, { kind: "emissary", op: "quest", emissaryId: a.id, action: dir > 0 ? "help" : "harm", amount: Math.abs(amount) });
       continue;
+    }
+    if (a.k === "person" && PERSONS[a.id]) {
+      // personal reputation with every Master the result concerns; the guild coefficient only for this new joint action
+      addQuestResult(h.rep ??= emptyRep(), a.id, dir as 1 | -1, clan ? guildCoef(clan, a.id) : 0);
+      repChanged = true;
     }
     if (a.k === "person") {
       if (kb.prof.includes(a.uid)) amount /= PERSON_TYPES_NUMBER;
       if (result === "failed") (h.interfered ??= {})[a.id] = h.stats.ticks;
       worldAct(h, { kind: "power", placeId: place, personId: a.id, amount: Math.round(amount), clanId: h.clanId, level: h.level,
-        inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place) });
-    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place) });
+        inner: h.prefs.friend === a.id || h.prefs.enemy === a.id, home: isHometown(h, place), key: `${qid}:${who}:power` });
+    } else worldAct(h, { kind: "power", placeId: place, amount: Math.round(amount), clanId: h.clanId, level: h.level, home: isHometown(h, place), key: `${qid}:${who}:power` });
   }
+  if (repChanged && clan) worldAct(h, { kind: "rep", clanId: clan.id, ...repSnapshot(h.rep!, h.race) });
+  if (finish.nesting === 0) questConsequences(h, t, q, kb, finish);
   if (h.worldOutbox && h.worldOutbox.length > 200) h.worldOutbox.splice(0, h.worldOutbox.length - 200);
   // HABIT_CHANGE_SOURCE: a player's choice moves the trait by the active delta, the hero's own one only against the trait
   for (const [m, def] of Object.entries(info.markers)) {
@@ -1679,6 +1738,19 @@ function finishQuestInfo(h: HeroState, t: number, q: Quest, finish: QState) {
   log(h, t, "quest", tell(h, "QUEST_DONE", { title: info.title, exp }), finish.nesting === 0);
 }
 
+const SUPPLY_QUEST_CHANCE = 0.5;
+/** Consequences of the outer quest beyond power: an explicit political effect, and an action tied to a conflict. */
+function questConsequences(h: HeroState, t: number, q: Quest, kb: KB, finish: QState) {
+  const target = q.target;
+  if (!target || (!target.policy && !target.conflict)) return;
+  const targetUid = target.personId !== undefined ? `ps${target.personId}` : target.placeId !== undefined ? `pl${target.placeId}` : undefined;
+  const results = Object.values(finish.results ?? {});
+  const ok = targetUid && finish.results?.[targetUid] !== undefined ? finish.results[targetUid] === "successed" : results.includes("successed");
+  if (!ok) return;
+  const id = `${h.name}:${q.id ?? `${h.stats.quests}:${t}`}`;
+  if (target.policy) worldAct(h, { kind: "policy", id: `${id}:${target.policy.place}:policy`, effect: target.policy });
+  if (target.conflict) worldAct(h, { kind: "assist", id: `${id}:${target.conflict.side}:assist`, place: target.conflict.place, side: target.conflict.side, related: true, at: t, hero: h.name });
+}
 /** QuestTarget of a card → questgen constructor of a quest for a city, a Master or an emissary */
 function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
   if (!target) return undefined;
@@ -1690,11 +1762,14 @@ function targetSpec(target?: QuestTarget): QuestTargetSpec | undefined {
 }
 /** create_random_quest_*: the quest graph for the hero (a card target: a quest for that city, Master or emissary) */
 function prepareQuest(h: HeroState, target?: QuestTarget): KB | null {
+  // a city with cut imports asks its heroes for supply quests (help for the city) more often
+  const here = heroPlace(h).id, w = getWorld();
+  if (!target && hasSupplyOrder(w, here) && rnd() < SUPPLY_QUEST_CHANCE) target = { placeId: here, town: PLACES[here].name, action: "help" };
   const spec = targetSpec(target);
   const prios = questPriorities(h);
   const types = spec ? shuffleByPriority(QUEST_RECORDS.filter((r) => r.cards).map((r): [string, number] => [r.type, r.priority]), rnd)
     : shuffleByPriority(prios, rnd);
-  return generateQuest(questWorld(h), types, rnd, spec, spec ? 8 : 3, spec ? [] : excludedQuests(h, prios.length));
+  return generateQuest(questWorld(h, !!spec), types, rnd, spec, spec ? 8 : 3, spec ? [] : excludedQuests(h, prios.length));
 }
 export function newQuest(h: HeroState, t: number, target?: QuestTarget): boolean {
   const kb = prepareQuest(h, target);
@@ -1709,7 +1784,7 @@ function startQuest(h: HeroState, t: number, kb: KB, target?: QuestTarget) {
   const here = heroPlace(h).id;
   const start = Object.values(kb.states).find((s) => s.k === "start" && s.nesting === 0)!;
   const q: Quest = { type: QUEST_ID[start.type!] ?? start.type!.toUpperCase(), title: "", length: 1, progress: 0, reward: 0, target,
-    kb, stack: [], task: null, pos: { at: here }, percent: 0, level: contentLevel(h) };
+    kb, stack: [], task: null, pos: { at: here }, percent: 0, level: contentLevel(h), id: `${h.stats.quests}-${t}` };
   h.quest = q;
   h.mode = "travel"; h.modeTicks = 0;
   // setup_quest_for_hero: the first step enters the start; then the hero goes where the start requires
@@ -1796,6 +1871,24 @@ function enterTown(h: HeroState, t: number) {
   setPlace(h, place.id);
   log(h, t, "town", tell(h, "TOWN_ENTER", { town: h.town }));
   enterTownEffects(h, t, place.id);
+  if (rnd() < RACE_DIARY_PROBABILITY) raceDiary(h, t);
+}
+/** chance on entering a city of a diary line about its peoples (race relations, api/_lib/race_relations.ts) */
+const RACE_DIARY_PROBABILITY = 0.25;
+/** share of those lines about a quarrel of peoples in open conflict, when the city has one */
+const RACE_TENSION_LINE_SHARE = 0.4;
+/** A diary line about the peoples of the hero's city: a quarrel of peoples in open conflict, or how the hero's people regard a local one. */
+function raceDiary(h: HeroState, t: number) {
+  const races = townRaces(h.town) ?? {};
+  const quarrels = DIRECT_CONFLICTS.filter(([a, b]) => races[a] && races[b]);
+  if (quarrels.length && raceTension(races) < 0 && rnd() < RACE_TENSION_LINE_SHARE) {
+    const [a, b] = weighted(quarrels, ([x, y]) => races[x] * races[y])!;
+    log(h, t, "town", tell(h, "RACE_TENSION", { town: h.town, race: RACE_INFO[a].many, what: RACE_INFO[b].many }));
+    return;
+  }
+  const other = weighted(Object.keys(races).filter((r) => r !== h.race && RACE_INFO[r]), (r) => races[r]);
+  if (!other) return;
+  log(h, t, "town", tell(h, "RACE_MEET", { town: h.town, race: RACE_INFO[other].many }, attitudeTags(h.race, other)));
 }
 /** world hook: city attributes on entering — tax, healing of a resort (game/places: TAX, HERO_REGEN_CHANCE, COMPANION_REGEN_CHANCE) */
 function enterTownEffects(h: HeroState, t: number, id: number) {
@@ -1863,6 +1956,8 @@ function spendMoney(h: HeroState, t: number) {
       const slots = prefer ?? (empty.length ? empty : SLOTS.map((_, i) => i).filter((i) => i !== h.prefs.favorite));
       const a = rollArtifact(h, undefined, 0, { better: true, slots });
       if (!a) return;
+      const market = heroMarket(h, "buy");
+      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, "buy", price, market.pct, market.restricted, market.basis));
       pay();
       if (!tryEquip(h, a, t, "BUY", false, { coins: price })) {
         h.inventory.push({ name: a.name, price: sellPrice(h, a) });
@@ -1908,8 +2003,10 @@ function spendMoney(h: HeroState, t: number) {
 function tickTown(h: HeroState, t: number) {
   if (h.modeTicks === 0) {
     if (h.inventory.length) {
-      const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE"));
+      const market = heroMarket(h, "sell");
+      const mult = (1 + MOD.sell(h)) * (1 + placeAttr(heroPlace(h).id, "SELL_PRICE")) * market.factor;
       const sum = Math.round(h.inventory.reduce((s, i) => s + i.price, 0) * mult);
+      if (market.factor !== 1) log(h, t, "town", RACE_TEXTS.tradeWarning(heroPlace(h).forms[2] ?? h.town, "sell", sum, market.pct, market.restricted, market.basis));
       log(h, t, "town", tell(h, "TOWN_SELL", { town: h.town, count: h.inventory.length, coins: sum }));
       gainGold(h, sum);
       h.inventory = [];
@@ -2048,10 +2145,16 @@ function drawCard(maxRarity = 4): number {
 }
 const argNum = (args: string, key: string, def: number) => { const m = new RegExp(`${key}=([\\d.]+)`).exec(args); return m ? Number(m[1]) : def; };
 /** ModificatorBase.modificator = base × LEVEL_MULTIPLIERS[level-1]; InvertModificatorBase divides */
-const cardMod = (args: string, base: number) => base * CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
-const cardInvMod = (args: string, base: number) => base / CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
-const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_power: EXPECTED_STABLE_BASE_QUEST_POWER × LEVEL_MULTIPLIERS[2]
-const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
+export const cardMod = (args: string, base: number) => base * CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
+export const cardInvMod = (args: string, base: number) => base / CARD_LEVEL_MULTIPLIERS[argNum(args, "level", 1) - 1];
+export const CARD_MAX_POWER = 600 * CARD_LEVEL_MULTIPLIERS[2]; // tt_logic politic_power: EXPECTED_STABLE_BASE_QUEST_POWER × LEVEL_MULTIPLIERS[2]
+export const TOP_CARD_POINTS_BONUS = 100; // tt_logic clans: 0.1 × PRICE_START_EVENT
+/** how far a worldview card moves a trait: the number printed on the card */
+export const habitCardAmount = (args: string) => Math.round(cardMod(args, 10));
+export const HABIT_NAMES: Record<"honor" | "peace", string> = { honor: "честь", peace: "миролюбие" };
+/** what a card gives at a hero's level, for the text on the card: gold, quest experience */
+export const cardGoldAt = (level: number, args: string) => ttGold(level, Math.ceil(cardMod(args, 1000)));
+export const cardExpAt = (level: number, args: string) => ttExp({ level } as HeroState, cardMod(args, 50));
 export const PREFERENCES: Record<string, string> = {
   risk: "уровень риска", slot: "экипировка", favorite: "любимая вещь", mob: "любимая добыча", place: "родной город", religion: "религиозность", archetype: "архетип",
   friend: "соратник", enemy: "противник", dedication: "отношение к спутнику", empathy: "эмпатия",
@@ -2070,7 +2173,15 @@ function setPreference(h: HeroState, key: string, raw: string | undefined): stri
   const p = h.prefs;
   const choose = <T>(list: T[], cur: T) => { const rest = list.filter((x) => x !== cur); return rest.length ? pick(rest) : cur; };
   switch (key) {
-    case "risk": { const val = raw ?? choose(RISK_LEVELS.map((r) => r[0]), p.risk); if (!RISK_LEVELS.some((r) => r[0] === val)) return "Нет такого уровня риска"; if (val === p.risk) return "Предпочтение уже такое"; p.risk = val; return `уровень риска: ${risk(h)[1]}`; }
+    case "risk": {
+      // the card moves risk by one step: "up" is riskier (more money and experience, rests later), "down" is safer
+      const i = RISK_LEVELS.findIndex((r) => r[0] === p.risk);
+      const to = raw === "up" ? i - 1 : raw === "down" ? i + 1 : NaN;
+      if (raw !== "up" && raw !== "down") return "Нет такого изменения риска";
+      if (!RISK_LEVELS[to]) return raw === "up" ? "Нет смысла: риск уже самый высокий" : "Нет смысла: риск уже самый низкий";
+      p.risk = RISK_LEVELS[to][0];
+      return `уровень риска: ${RISK_LEVELS[i][1]} → ${RISK_LEVELS[to][1]}`;
+    }
     case "slot": case "favorite": {
       const val = raw !== undefined ? Number(raw) : choose(SLOTS.map((_, i) => i), p[key] ?? -1);
       if (!(val >= 0 && val < SLOTS.length)) return "Нет такого слота";
@@ -2114,6 +2225,16 @@ function changeArchetype(h: HeroState, val: string): string {
   if (h.abilityPoints > 0) h.choices = abilityChoices(h);
   return `архетип: ${a.name}${hadClass ? `; класс «${hadClass.name}» сброшен, новый можно выбрать заново` : ""}`;
 }
+/** «Worldview» cards: the four moves the player can pick, each with the exact number printed on the card; value = "trait:±1" */
+export function habitCardOptions(h: HeroState, id: number): [string, string][] {
+  const n = habitCardAmount(CARDS[id].args);
+  const o: [string, string][] = [];
+  for (const k of ["honor", "peace"] as const) for (const dir of [1, -1]) {
+    const v = h.habits[k], after = clamp(v + dir * n, -HABIT_LIMIT, HABIT_LIMIT);
+    if (after !== v) o.push([`${k}:${dir}`, `${HABIT_NAMES[k]} ${dir > 0 ? "+" : "−"}${n}${Math.abs(after - v) < n ? ` (дойдёт до ${after > 0 ? "+" : "−"}${Math.abs(after)})` : ""}`]);
+  }
+  return o;
+}
 /** Options for the race / archetype / class change cards: [value, label], the current one left out; or why the card can't be used now. */
 export function changeCardOptions(h: HeroState, effect: string): { options: [string, string, string?][]; blocked?: string } {
   switch (effect) {
@@ -2132,7 +2253,9 @@ export function changeCardOptions(h: HeroState, effect: string): { options: [str
       const add = (key: string, list: [string | number, string][], cur: unknown) => {
         for (const [v, label] of list) if (v !== cur) o.push([`${key}:${v}`, label, PREFERENCES[key]]);
       };
-      add("risk", RISK_LEVELS.map((r) => [r[0], `${r[1]} (${riskText(r[0])})`]), p.risk);
+      const ri = RISK_LEVELS.findIndex((r) => r[0] === p.risk);
+      if (RISK_LEVELS[ri - 1]) o.push(["risk:up", `выше на 1 ступень: ${RISK_LEVELS[ri][1]} → ${RISK_LEVELS[ri - 1][1]} (${riskText(RISK_LEVELS[ri - 1][0])})`, PREFERENCES.risk]);
+      if (RISK_LEVELS[ri + 1]) o.push(["risk:down", `ниже на 1 ступень: ${RISK_LEVELS[ri][1]} → ${RISK_LEVELS[ri + 1][1]} (${riskText(RISK_LEVELS[ri + 1][0])})`, PREFERENCES.risk]);
       add("religion", Object.entries(RELIGIONS).map(([k, v]) => [k, v[0]]), p.religion);
       add("place", TOWNS.map((t) => [t, t]), p.place);
       add("mob", MOBS.filter((m) => m[1] <= h.level).map((m) => [m[0], m[0]]), p.mob);
@@ -2205,13 +2328,14 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       giveCompanion(h, t, Math.min(4, c.rarity), Math.min(4, c.rarity)); say("новый спутник."); break;
     }
     case "ChangeHabit": {
+      // a worldview card moves the trait by exactly the amount printed on it (artifact and ability multipliers do not apply)
       const k = vKey === "honor" || vKey === "peace" ? vKey : rnd() < 0.5 ? "honor" : "peace";
       const dir = vVal === "-1" ? -1 : vVal === "1" ? 1 : rnd() < 0.5 ? -1 : 1;
-      const d = dir * cardMod(c.args, 10);
+      const d = dir * habitCardAmount(c.args);
       const before = h.habits[k];
-      changeHabit(h, k, d);
-      if (before === h.habits[k]) return "Применение карты никак не изменит черты героя";
-      say(`${k === "honor" ? "честь" : "миролюбие"} ${d > 0 ? "+" : ""}${Math.round(d)}.`); break;
+      h.habits[k] = clamp(before + d, -HABIT_LIMIT, HABIT_LIMIT);
+      if (before === h.habits[k]) return "Эта черта уже на пределе: карта ничего не изменит";
+      say(`${HABIT_NAMES[k]} ${h.habits[k] > before ? "+" : "−"}${Math.round(Math.abs(h.habits[k] - before))}.`); break;
     }
     case "AddCompanionExpirence": {
       const cp = h.companion;
@@ -2227,14 +2351,15 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       say(`слаженность с ${cp.name} теперь ${Math.floor(cp.coherence)}.`); break;
     }
     case "ShortTeleport": case "LongTeleport": {
-      // The Tale: only while moving; short — to the nearest key point of the quest (or town), long — to the end of the road
+      // only while moving; short: a third of the current leg of the road, long: to the end of the leg (the nearest key point)
       if (h.mode === "return") { h.modeTicks = 0; say("герой перенесён к городу."); enterTown(h, t); break; }
       if (!h.quest || h.mode !== "travel") return "Герой не находится в движении";
       const task = h.quest.task;
       if (!task || task.k !== "move") return "Герой не находится в движении";
-      task.progress = task.length * task.stop;
-      arrive(h, h.quest, task);
-      say(c.effect === "LongTeleport" ? "герой перенесён в конец пути." : "герой перенесён к ближайшей точке задания.");
+      const end = task.length * task.stop;
+      task.progress = c.effect === "LongTeleport" ? end : Math.min(end, task.progress + task.length / 3);
+      if (task.progress >= end - 1e-9) arrive(h, h.quest, task);
+      say(c.effect === "LongTeleport" || !h.quest.task ? "герой перенесён к ближайшей точке задания." : "герой перенесён вперёд на треть участка пути.");
       break;
     }
     case "SharpRandomArtifact": { const own = h.equipment.filter(Boolean) as Artifact[]; if (!own.length) return "У героя нет снаряжения"; const a = sharpArtifact(h, pick(own))!; say(`${a.name} улучшен до силы ${a.power}.`); break; }
@@ -2292,11 +2417,11 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
     case "Regeneration": if (h.hp >= h.maxHp) return "Герой полностью здоров"; h.hp = h.maxHp; h.resting = false; say("здоровье восстановлено."); break;
     case "StopIdleness": if (h.mode !== "town") return "Герой не в городе"; h.hp = h.maxHp; newQuest(h, t); say("снова в путь!"); break;
     case "GiveCommonCards": {
-      const n = Math.ceil(cardMod(c.args, 1));
-      let got = 0;
+      const n = GIVE_COMMON_CARDS[c.rarity] ?? Math.ceil(cardMod(c.args, 1));
+      let got = 0, stashed = 0;
       removeCard(h, handIndex); h.stats.cardsUsed += 1;
-      for (let i = 0; i < n; i++) if (addCard(h, drawCard(0))) got++;
-      say(`+${got} обычных карт${got < n ? ` (${n - got} не поместились в руку)` : ""}.`);
+      for (let i = 0; i < n; i++) { const w = putCard(h, drawCard(0)); if (w !== "lost") got++; if (w === "stash") stashed++; }
+      say(`+${got} обычных карт${stashed ? ` (${stashed} ждут в сховище)` : ""}${got < n ? ` (${n - got} не поместились и пропали)` : ""}.`);
       return null;
     }
     case "ChangeItemOfExpenditure": {
@@ -2327,13 +2452,13 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
     case "KeepersGoods": {
       const pl = placeFromValue(h, vVal), town = pl.name;
       worldAct(h, { kind: "production", town, placeId: pl.id, delta: cardMod(c.args, 1) });
-      say(`производство в городе ${town} временно выросло на ${cardMod(c.args, 1)}.`); break;
+      say(`на склад города ${town} добавлено ${cardMod(c.args, 1)} ед. товаров.`); break;
     }
     case "GiveStability": {
       const pl = placeFromValue(h, vVal), town = pl.name;
       const d = cardMod(c.args, 0.01);
       worldAct(h, { kind: "stability", town, placeId: pl.id, delta: d });
-      say(`стабильность в городе ${town} выросла на ${(d * 100).toFixed(1)}%.`); break;
+      say(`стабильность в городе ${town} выросла на ${+(d * 100).toFixed(1)}% на 15 дней.`); break;
     }
     case "AddPoliticPower": {
       if (!h.quest) return "У героя нет задания";
@@ -2373,7 +2498,7 @@ export function useCard(h: HeroState, handIndex: number, t: number, value?: unkn
       if (!name || name.length < 3 || name.length > 40 || !abbr || abbr.length < 2 || abbr.length > 5) return "Укажите название гильдии (3–40 символов) и аббревиатуру (2–5): «АББР:Название»";
       const id = "c" + t.toString(36) + Math.floor(rnd() * 1679616).toString(36);
       h.clanId = id; // the server adds the player as the guild's leader (api/game.ts)
-      worldAct(h, { kind: "clan", op: "create", id, name, abbr, hero: h.name });
+      worldAct(h, { kind: "clan", op: "create", id, name, abbr, hero: h.name, race: h.race });
       say(`основана гильдия «${name}» [${abbr}].`); break;
     }
     case "AddClansPoints": {
@@ -2538,8 +2663,10 @@ export function step(h: HeroState, t: number) {
   if (h.cardTicks >= CARD_EVERY_TICKS) {
     h.cardTicks = 0;
     const c = drawCard();
-    if (addCard(h, c)) log(h, t, "card", tell(h, "CARD_DRAWN", { card: CARDS[c].title }));
-    else log(h, t, "card", tell(h, "CARD_LOST", { card: CARDS[c].title, count: MAX_CARDS }));
+    const where = putCard(h, c);
+    if (where === "hand") log(h, t, "card", tell(h, "CARD_DRAWN", { card: CARDS[c].title }));
+    else if (where === "stash") log(h, t, "card", `Рука полна: карта «${CARDS[c].title}» ждёт в сховище.`);
+    else log(h, t, "card", tell(h, "CARD_LOST", { card: CARDS[c].title, count: MAX_CARDS + STASH_MAX }));
   }
   if (!h.companion && h.mode !== "dead") {
     h.companionWait += 1;
@@ -2603,7 +2730,7 @@ export function advance(h: HeroState, lastTick: number, now: number): number {
 export function bless(h: HeroState, t: number): string | null {
   if (h.energy < HELP_COST) return "Недостаточно янтарной силы";
   h.energy -= HELP_COST;
-  if (rnd() < 0.25 && h.cards.length < MAX_CARDS) { const c = drawCard(); addCard(h, c); log(h, t, "card", tell(h, "CARD_WITH_HELP", { card: CARDS[c].title })); }
+  if (rnd() < 0.25) { const c = drawCard(); if (addCard(h, c)) log(h, t, "card", tell(h, "CARD_WITH_HELP", { card: CARDS[c].title })); }
   if (h.mode === "dead") revive(h, t, tell(h, "REVIVE_SPIRIT"));
   else if (h.mode === "fight" && h.monster) {
     const dmg = Math.ceil(h.monster.maxHp * 0.6);

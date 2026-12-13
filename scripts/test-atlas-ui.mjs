@@ -13,7 +13,7 @@ mkdirSync('.tmp/shots',{recursive:true});
 const errors=[];
 try {
 for(const width of [1360,390]) {
- const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
+ const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500,colorScheme:width<500?"dark":"light"});
  await ctx.addInitScript(s=>localStorage.setItem('sb-jxmkpocjihvasyubftlk-auth-token',s),JSON.stringify(session));
  await ctx.route(/supabase\.co/,r=>{const u=r.request().url();return r.fulfill({json:u.includes('site_role')?'player':u.includes('newspaper_days')?[{day:'2026-12-09',events:1}]:u.includes('newspaper_issue')?[{id:1,occurred_at:'2026-12-09T12:00:00Z',source:'world',hero_id:null,hero_name:null,body:'Проверка отображения выпуска.',score:1}]:u.includes('newspaper_editions')?null:[]})});
  await ctx.route('**/api/game',r=>r.fulfill({body:fixture,contentType:'application/json'}));
@@ -21,13 +21,18 @@ for(const width of [1360,390]) {
  await ctx.route('**/api/influence**',r=>r.fulfill({json:{available:false,impacts:[],circles:{}}}));
  await ctx.route('**/api/**',r=>{const u=r.request().url();if(u.includes('/api/_lib/') || /\/api\/(game|world|influence)/.test(u))return r.fallback();return r.fulfill({json:{issues:[],entries:[],available:false}})});
  const page=await ctx.newPage();page.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text())});
- for(const [name,path] of [['menu',''],['hero','#/tab/hero'],['encyclopedia','#/tab/knowledge'],['race','#/entry/races/ELF'],['bestiary','#/tab/knowledge/mobs'],['world','#/tab/world'],['collection','#/tab/collection'],['diary','#/tab/diary'],['newspaper','#/tab/newspaper']]) {
+ for(const [name,path] of [['menu',''],['hero','#/tab/hero'],['encyclopedia','#/tab/knowledge'],['race','#/entry/races/ELF'],['bestiary','#/tab/knowledge/mobs'],['world','#/tab/world'],['characters','#/tab/characters'],['fates','#/tab/fates'],['guilds','#/tab/guilds'],['collection','#/tab/collection'],['diary','#/tab/diary'],['newspaper','#/tab/newspaper']]) {
   await page.goto('http://127.0.0.1:5179/'+path);await page.locator('main').first().waitFor({timeout:60000});await page.waitForTimeout(700);await page.evaluate(()=>document.fonts.ready);
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
   assert.equal(overflow,false,`${width} ${name} overflow`);
   await page.screenshot({path:`.tmp/shots/${name}-${width}.png`,fullPage:!['bestiary','hero'].includes(name)});
+  if(name!=='menu') {
+   assert.equal(await page.locator('#site-navigation button').count(),7);
+   assert.equal(await page.locator('.painted-sky').isVisible(),true);
+   assert.equal(await page.locator('.app').evaluate(el=>getComputedStyle(el).getPropertyValue('--ink').trim()),'#000');
+  }
   if(name==='hero') {
-   for(const [label,id] of [['Снаряжение','gear'],['Спутник и навыки','skills'],['Хроника','chronicle']]) {
+   for(const [label,id] of [['Снаряжение','gear'],['Связи','skills'],['Обзор','overview'],['Хроника','chronicle']]) {
     await page.locator('.sheet-tabs').getByRole('button',{name:label,exact:true}).click();
     assert.equal(await page.locator(`#hero-${id}`).isVisible(),true);
     assert.equal(await page.locator('.sheet-tabs button[aria-pressed=true]').count(),1);
@@ -44,7 +49,7 @@ for(const width of [1360,390]) {
    await page.getByRole('button',{name:'Закрыть сведения'}).click();assert.equal(await page.locator('.map-selection.is-open').count(),0);
    await page.getByRole('button',{name:'Приблизить',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Отдалить',exact:true}).isEnabled(),true);
   }
-  if(name==='hero'&&width<500) {await page.locator('.nav-toggle').click();assert.equal(await page.locator('#site-navigation').isVisible(),true);await page.locator('#site-navigation').getByRole('button',{name:'Мир',exact:true}).click();await page.waitForURL('**/world');await page.locator('#site-navigation').waitFor({state:'hidden'});}
+  if(name==='hero'&&width<500) {await page.locator('.nav-toggle').click();assert.equal(await page.locator('#site-navigation').isVisible(),true);await page.locator('#site-navigation').getByRole('button',{name:'Мир',exact:true}).click();await page.waitForURL('**/world');assert.equal(await page.locator('#site-navigation').isVisible(),true);await page.locator('#utility-navigation').waitFor({state:'detached'});}
   console.log('PASS',width,name);
  }
  await ctx.close();
