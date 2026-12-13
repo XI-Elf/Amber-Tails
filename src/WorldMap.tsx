@@ -9,12 +9,14 @@ import { raceColor, type Pt } from "../api/_lib/heromap";
 /** a hero on the map: a circle in the colour of their people, and while travelling a line along the roads to the destination */
 export interface HeroMarker { name: string; race: string; raceName: string; mine?: boolean; at: Pt; path: Pt[]; to?: number; status: string; dead?: boolean }
 
-// Watercolor fills and ink marks retain the existing hex geometry and hit testing.
+// The Amber Ledge as a classic hex map: every cell is a hex with a flat terrain colour, a grid line and a small glyph;
+// sky and lakes are hexes too, mountains form chains of brown hexes, rivers and roads are lines over the grid,
+// red lines on hex edges mark the borders of cities' lands, and each city has an icon by its rank.
 const FILL: Record<string, string> = {
-  HEATH: "#c4c5a4", HILLS: "#c9b692", MOUNTAINS: "#a89980", PUMICE: "#e5d9ba", FOREST: "#a0b09a", DARK_FOREST: "#718d7d",
-  SWAMP: "#a7b8a8", MIST: "#cfdad2", RIVER: "#c4c5a4", FALLS: "#7a5a3a", LAKE: "#93b1b7", WRECKS: "#b89c78", CLIFF: "#7a5534",
-  FLOATING_ROCK: "#cdb47e", SKY: "#c4d4cf", STORM: "#85969c",
-  SUBURB: "#c6ae8c", FIELDS: "#d6c99e", CLEARING: "#bbc3a4", QUARRY: "#cbb79a", JUNKYARD: "#ab9d8c", MOORING: "#d8b87c",
+  HEATH: "#d6dd84", HILLS: "#c9a35e", MOUNTAINS: "#9a6a36", PUMICE: "#ecdfae", FOREST: "#69ad4c", DARK_FOREST: "#3e8a3a",
+  SWAMP: "#86bfa2", MIST: "#cfdad2", RIVER: "#d6dd84", FALLS: "#7a5a3a", LAKE: "#4f93d6", WRECKS: "#b89c78", CLIFF: "#7a5534",
+  FLOATING_ROCK: "#cdb47e", SKY: "#a8d4f2", STORM: "#5d6684",
+  SUBURB: "#e9a66e", FIELDS: "#f2e27a", CLEARING: "#b2cc6c", QUARRY: "#cbb79a", JUNKYARD: "#ab9d8c", MOORING: "#d8b87c",
   UNKNOWN: "#efe6cf",
 };
 const INK: Record<string, string> = {
@@ -311,9 +313,9 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         </pattern>
       </defs>
       <rect x={box.x - 1} y={box.y - 1} width={box.w + 2} height={box.h + 2} fill={FILL.UNKNOWN} />
-      {/* one polygon list per terrain keeps the DOM small; grid appears on hover */}
+      {/* one polygon list per terrain keeps the DOM small: fill + the hex grid line */}
       {Object.entries(map.fills).map(([t, polys]) => (
-        <g key={t} fill={FILL[t] ?? FILL.HEATH} fillOpacity={0.82} stroke="none">
+        <g key={t} fill={FILL[t] ?? FILL.HEATH} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.035}>
           <title>{TERRAIN_NAMES[t]}</title>
           {polys.map((p, i) => <polygon className="terrain-cell" key={i} points={p} />)}
         </g>
@@ -324,10 +326,10 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
           {k.stroke.length > 0 && <path d={k.stroke.join("")} fill="none" stroke={INK[t] ?? "#555"} strokeWidth={0.045} strokeLinecap="round" />}
         </g>
       ))}
-      <g fill="url(#wm-unknown)" stroke="none"><title>{TERRAIN_NAMES.UNKNOWN}</title>{map.fog.map((p, i) => <polygon key={i} points={p} />)}</g>
+      <g fill="url(#wm-unknown)" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.035}><title>{TERRAIN_NAMES.UNKNOWN}</title>{map.fog.map((p, i) => <polygon key={i} points={p} />)}</g>
       <path d={map.cliff} fill="none" stroke="#3b2410" strokeWidth={0.14} strokeLinecap="round" style={{ pointerEvents: "none" }} />
-      {map.rivers.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#638c97" strokeOpacity={0.65} strokeWidth={0.2} strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: "none" }} />)}
-      <path d={map.borders} fill="none" stroke="#8d4936" strokeWidth={0.055} strokeDasharray="0.12 0.1" strokeLinecap="round" opacity={0.65} style={{ pointerEvents: "none" }} />
+      {map.rivers.map((pts, i) => <polyline key={i} points={pts} fill="none" stroke="#2f7fd0" strokeWidth={0.2} strokeLinejoin="round" strokeLinecap="round" style={{ pointerEvents: "none" }} />)}
+      <path d={map.borders} fill="none" stroke="#c0281e" strokeWidth={0.09} strokeLinecap="round" opacity={0.85} style={{ pointerEvents: "none" }} />
       {map.lanes.map((l, i) => l.air
         ? <polyline key={i} points={l.pts} fill="none" stroke="#ffffff" strokeWidth={0.12} strokeDasharray="0.22 0.2" style={{ pointerEvents: "none" }} />
         : <polyline key={i} points={l.pts} fill="none" stroke="#4a2c10" strokeWidth={0.12} strokeDasharray="0.4 0.16" style={{ pointerEvents: "none" }} />)}
@@ -389,12 +391,12 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         return (
           <g key={c.id} className="city-pin" role="button" tabIndex={0} aria-label={`${c.name}: ${cityRank(size)}`} aria-pressed={chosen} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(c.id); } }} onClick={(e) => { e.stopPropagation(); onSelect(c.id); }} style={{ cursor: "pointer" }}>
             <title>{`${c.name}: ${cityRank(size)}, размер ${size}${flying ? ", летучий город" : ""}`}</title>
-            <polygon className="city-seal" points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#e2c693" : "#f1e5c8"} stroke={chosen ? "#a66f28" : "#1f4a45"} strokeWidth={chosen ? 0.12 : 0.06} />
-            <path d={cityIcon(cx, cy, size)} fill="#1f4a45" />
+            <polygon className="city-seal" points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#f6c25a" : "#fff7e0"} stroke={chosen ? "#d9581c" : "#1d1208"} strokeWidth={chosen ? 0.12 : 0.06} />
+            <path d={cityIcon(cx, cy, size)} fill="#1d1208" />
           </g>
         );
       })}
-      {selCell && <polygon points={hexPoints(selCell[0], selCell[1], 0.94)} fill="none" stroke="#a66f28" strokeWidth={0.12} style={{ pointerEvents: "none" }} />}
+      {selCell && <polygon points={hexPoints(selCell[0], selCell[1], 0.94)} fill="none" stroke="#d9581c" strokeWidth={0.12} style={{ pointerEvents: "none" }} />}
       {heroes && heroes.length > 0 && <HeroDots heroes={heroes} ts={ts} />}
     </svg>
     <div className="map-zoom-ctl">
