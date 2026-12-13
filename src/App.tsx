@@ -26,10 +26,15 @@ import Moderation from "./Moderation";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
 import { CardFan, GameCard } from "./ui/GameCard";
 
-type Tab = "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
+type Tab = "characters" | "fates" | "guilds" | "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
+const PRIMARY_TABS: [Tab, string][] = [
+  ["hero", "К игре"], ["characters", "Персонажи"], ["world", "Мир"], ["knowledge", "Энциклопедия"],
+  ["fates", "Книга Судеб"], ["newspaper", "Газета"], ["guilds", "Гильдии"],
+];
 const TABS: [Tab, string][] = [
-  ["hero", "К игре"], ["world", "Мир"], ["knowledge", "Энциклопедия"], ["collection", "Коллекция"],
-  ["diary", "Летопись"], ["newspaper", "Газета"], ["arena", "Арена"], ["top", "Рейтинг"], ["moderation", "Модерация"], ["account", "Настройки"], ["about", "Об игре"],
+  ...PRIMARY_TABS,
+  ["collection", "Коллекция"],
+  ["diary", "Летопись"], ["arena", "Арена"], ["top", "Рейтинг"], ["moderation", "Модерация"], ["account", "Настройки"], ["about", "Об игре"],
 ];
 
 function currentTab(): Tab | "menu" {
@@ -56,13 +61,14 @@ export default function App() {
     if (!session) { setSiteRole("player"); return; }
     supabase.rpc("site_role").then(({ data }) => setSiteRole(data ?? "player"));
   }, [session?.user.id]);
+  const [navOpen, setNavOpen] = useState(false);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+  useEffect(() => { window.scrollTo(0, 0); setNavOpen(false); }, [hash]);
   const entry = recovery ? null : readEntityRoute();
   const tab = recovery ? "hero" : entry ? "entry" : currentTab();
 
@@ -71,27 +77,29 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${tab === "hero" ? "app-game" : "app-book"}`} data-section={entry ? (["hero", "profile"].includes(entry.kind) ? "characters" : "knowledge") : tab}>
+      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>К содержанию</a>
+      <div className="painted-sky" aria-hidden="true" />
       <header className="top">
-        <div className="brand">
-          <span className="gem" aria-hidden />
-          <div>
-            <h1>Амберские Хвосцы</h1>
-            <p>игра, в которой герой живёт сам</p>
-          </div>
+        <div className="header-tools">
+          <button className="brand-link" onClick={() => setTab("menu")} aria-label="Amber Tails · Главное меню">Amber Tails</button>
+          <button className="nav-toggle" type="button" aria-expanded={navOpen} aria-controls="utility-navigation" onClick={() => setNavOpen(!navOpen)}>Ещё <Icon name="account" /></button>
+          {navOpen && <nav id="utility-navigation" className="utility-navigation" aria-label="Дополнительные разделы" onKeyDown={event => { if (event.key === "Escape") { setNavOpen(false); document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus(); } }}>
+            <button onClick={() => setTab("menu")}>Главное меню</button>
+            {TABS.filter(([k]) => !PRIMARY_TABS.some(([p]) => p === k) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k,l]) => <button key={k} onClick={() => setTab(k)}>{l}</button>)}
+            {session && <button onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}>Выйти</button>}
+          </nav>}
         </div>
-        <div className="brand-rule" aria-hidden><span /></div>
-        <nav className="tabs" aria-label="Разделы игры">
-          <button onClick={() => setTab("menu")}><Icon name="world" />Меню</button>
-          {TABS.filter(([k]) => (k !== "account" || session) && (k !== "moderation" || siteRole === "admin" || siteRole === "moderator")).map(([k, l]) => (
-            <button key={k} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
-              <Icon name={k} />{l}
-            </button>
-          ))}
-          {session && <button className="ghost" onClick={async () => { const { error } = await supabase.auth.signOut(); if (!error) setTab("menu"); }}><Icon name="exit" />Выйти</button>}
+        <nav id="site-navigation" className="tabs" aria-label="Разделы игры">
+          {PRIMARY_TABS.map(([k, l]) => {
+            const active = tab === k || (entry && k === (["hero", "profile"].includes(entry.kind) ? "characters" : "knowledge"));
+            return <button key={k} data-tab={k} className={active ? "on" : ""} aria-label={l} title={l} aria-current={active ? "page" : undefined} onClick={() => setTab(k)}>
+              <span className="nav-art" aria-hidden="true" /><span className="nav-label">{l}</span>
+            </button>;
+          })}
         </nav>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {recovery && session && <NewPassword onDone={() => setRecovery(false)} />}
         {tab === "hero" && (!ready ? <p className="muted">Загрузка…</p> : session ? <Game /> : <Auth />)}
         {tab === "world" && (
@@ -105,6 +113,8 @@ export default function App() {
         )}
         {tab === "knowledge" && <Knowledge signedIn={Boolean(session)} />}
         {entry && <EntityPage key={hash} route={entry} signedIn={Boolean(session)} />}
+        {tab === "characters" && <Top characters />}
+        {(tab === "fates" || tab === "guilds") && <World key={tab} section={tab} />}
         {tab === "collection" && <Collection />}
         {tab === "diary" && <DiaryPage />}
         {tab === "newspaper" && <Newspaper day={hash.split("/")[3]} />}
@@ -129,7 +139,7 @@ function DiaryPage() {
   useEffect(() => { gameCall("state").then((r) => setHero(r.hero ?? null)).catch(() => setHero(null)); }, []);
   if (hero === undefined) return <section className="card"><p className="muted">Открываем летопись…</p></section>;
   if (!hero) return <section className="card"><p>Чтобы вести личную летопись, войдите в игру и создайте героя.</p></section>;
-  return <section className="card"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
+  return <section className="card diary-page"><Chapter num={5} kicker="Память пути" title="Летопись" lead="Важные события, решения и происшествия в жизни героя." /><Diary h={hero} /></section>;
 }
 
 function Auth() {
@@ -189,6 +199,7 @@ function Auth() {
 }
 
 function Game() {
+  const [sheet, setSheet] = useState("overview");
   const [hero, setHero] = useState<HeroState | null | undefined>(undefined);
   const [lastTick, setLastTick] = useState(0);
   const [tickSec, setTickSec] = useState(15);
@@ -240,9 +251,10 @@ function Game() {
 
   const h = hero;
   return (
-    <div className="grid">
+    <>
       <AwayPanel h={h} />
-      <section className="card hero">
+      <div className="grid game-grid">
+      <section className="card portrait-sheet">
         <div className="hero-head">
           <div className="avatar" aria-hidden><img src={`/art/profile/${h.race.toLowerCase()}-${h.gender === "f" ? "f" : "m"}.webp`} alt="" /></div>
           <h2><EntityLink kind="hero" id={h.name} /></h2>
@@ -258,6 +270,10 @@ function Game() {
             Риск: {RISK_LEVELS.find((r) => r[0] === h.prefs.risk)?.[1] ?? "обычный"} — {riskText(h.prefs.risk)}
           </p>
         </div>
+        <div className="portrait-seal" aria-hidden="true">◇ ◇ ◇</div>
+      </section>
+      <section className="card hero">
+        <h2 className="hero-ribbon">{h.name}</h2>
         <Bar label="Здоровье" value={h.hp} max={h.maxHp} kind="hp" big />
         <Bar label="Опыт" value={h.exp} max={expToNext(h.level)} kind="exp" />
         <Bar label="Янтарная сила" value={Math.floor(h.energy)} max={MAX_ENERGY} kind="energy" />
@@ -279,14 +295,17 @@ function Game() {
         {err && <p className="err">{err}</p>}
       </section>
 
-      <section className="card now">
+      <nav className="sheet-tabs" aria-label="Страницы героя">
+        {[["overview", "Обзор"], ["gear", "Снаряжение"], ["chronicle", "Хроника"], ["skills", "Связи"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sheet === id} aria-controls={`hero-${id}`} onClick={() => setSheet(id)}><Icon name={id === "gear" ? "collection" : id === "skills" ? "hero" : "knowledge"} />{label}</button>)}
+      </nav>
+      <section id="hero-overview" hidden={sheet !== "overview"} className="card now">
         <h3>Сейчас</h3>
         <Activity h={h} onChoose={(option) => call("choose", { option })} />
         <p className="muted small">Следующий ход через {nextIn} с</p>
-        <Diary h={h} />
       </section>
+      <section id="hero-chronicle" hidden={sheet !== "chronicle"} className="card now"><h3>Хроника</h3><Diary h={h} /></section>
 
-      <section className="card gear">
+      <section id="hero-gear" hidden={sheet !== "gear"} className="card gear">
         <h3>Снаряжение</h3>
         <ul className="slots">
           {SLOTS.map((s, i) => (
@@ -301,18 +320,6 @@ function Game() {
         {h.inventory.length === 0 ? <p className="muted small">Пусто</p> : (
           <ul className="bag">{h.inventory.map((it, i) => <li key={i}><EntityLink kind="artifacts" id={it.name} /> <span className="muted">{it.price} зол.</span></li>)}</ul>
         )}
-      </section>
-
-      <section className="card">
-        <h3>Спутник</h3>
-        {h.companion ? (
-          <div>
-            <p><b><EntityLink kind="companions" id={h.companion.name} /></b> <span className="muted small">{h.companion.type}</span></p>
-            <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
-            <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
-            <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
-          </div>
-        ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
         <h3>Способности {h.abilityPoints > 0 && <span className="muted small">свободных очков: {h.abilityPoints}</span>}</h3>
         <Explain list items={Object.entries(h.abilities).map(([id, l]) => ({ id, label: ABILITIES[id]?.name ?? id, extra: `${l} ур.`, desc: ABILITIES[id]?.desc }))} />
         {h.abilityPoints > 0 && h.choices.length > 0 && (
@@ -329,6 +336,18 @@ function Game() {
         )}
       </section>
 
+      <section id="hero-skills" hidden={sheet !== "skills"} className="card companion-sheet">
+        <h3>Спутник</h3>
+        {h.companion ? (
+          <div>
+            <p><b><EntityLink kind="companions" id={h.companion.name} /></b> <span className="muted small">{h.companion.type}</span></p>
+            <Bar label="Здоровье спутника" value={h.companion.hp} max={h.companion.maxHp} kind="hp" />
+            <Bar label="Слаженность" value={Math.floor(h.companion.coherence)} max={100} kind="energy" />
+            <Explain items={h.companion.abilities.map((a) => ({ id: a, label: a, desc: COMPANION_ABILITIES[a]?.desc }))} />
+          </div>
+        ) : <p className="muted small">Спутника пока нет. Он может прибиться в пути или прийти по карте.</p>}
+      </section>
+
       <section className="card hand">
         <HandOfCards h={h} call={call} />
       </section>
@@ -339,7 +358,7 @@ function Game() {
           <ul className="bag">{[...h.collection].reverse().slice(0, 12).map((i) => <li key={i}>{COLLECTION[i][2]} <span className="muted">· {COLLECTION[i][0]}</span></li>)}</ul>
         )}
       </section>
-    </div>
+    </div></>
   );
 }
 
@@ -627,7 +646,7 @@ function CreateHero({ onCreate, err }: { onCreate: (o: { name: string; gender: "
 
 const TOP_SORTS = [["level", "Уровень"], ["kills", "Победы"], ["quests", "Задания"], ["collection", "Коллекция"]] as const;
 type TopRow = { name: string; level: number; kills?: number; quests?: number; collection?: number; deaths?: number };
-function Top() {
+function Top({ characters = false }: { characters?: boolean }) {
   const [sort, setSort] = useState<(typeof TOP_SORTS)[number][0]>("level");
   const [rows, setRows] = useState<TopRow[] | null>(null);
   const [full, setFull] = useState(true);
@@ -644,7 +663,7 @@ function Top() {
   const n = (x?: number) => (x ?? 0).toLocaleString("ru-RU");
   return (
     <section className="card narrow wide">
-      <Chapter num={9} kicker="Летопись" title="Рейтинг" lead="Самые живучие, самые занятые и самые запасливые герои мира." />
+      <Chapter num={9} kicker="Летопись" title={characters ? "Персонажи" : "Рейтинг"} lead="Самые живучие, самые занятые и самые запасливые герои мира." />
       {full && (
         <div className="seg wrap">
           {TOP_SORTS.map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}

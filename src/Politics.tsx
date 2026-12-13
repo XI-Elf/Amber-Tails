@@ -47,7 +47,7 @@ function billText(b: Bill) {
   return `Летопись ${placeName(b.place)}: «${b.text}»`;
 }
 
-export default function Politics({ world, onWorld }: { world: WorldState; onWorld: (w: WorldState) => void }) {
+export default function Politics({ world, onWorld, section = "guilds" }: { section?: "guilds" | "fates"; world: WorldState; onWorld: (w: WorldState) => void }) {
   const [hero, setHero] = useState<Hero | null>(null);
   const [key, setKey] = useState("");
   const [msg, setMsg] = useState("");
@@ -77,7 +77,7 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
 
   return (
     <section className="card politics">
-      <h2>Гильдии и Книга Судеб</h2>
+      <h2>{section === "guilds" ? "Гильдии" : "Книга Судеб"}</h2>
       <p className="muted small">
         Игроки объединяются в гильдии, гильдии отправляют в города эмиссаров, а законы для городов принимаются
         голосованием в Книге Судеб. Задания героев-участников в городе с эмиссаром их гильдии приносят эмиссару половину влияния.
@@ -88,6 +88,7 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
       {!hero && <p className="small muted">Войдите и создайте героя, чтобы вступить в гильдию и голосовать.</p>}
       {msg && <p className="small">{msg}</p>}
 
+      {section === "guilds" && <>
       <h3>Гильдии <span className="muted small">{clans.length}</span></h3>
       {clans.length === 0 && <p className="muted small">Пока ни одной гильдии.</p>}
       <ul className="plain">
@@ -113,6 +114,9 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
         <EmissaryForm busy={busy} points={my!.points} count={ems.filter((e) => e.clan === my!.id).length} max={emissariesMaximum(my!)} onCreate={(o) => act("emissary_create", o)} />
       )}
 
+      </>}
+
+      {section === "fates" && <>
       <CityAffairs world={world} hero={hero} myKey={key} busy={busy} act={act} />
 
       <h3>Книга Судеб</h3>
@@ -140,6 +144,7 @@ export default function Politics({ world, onWorld }: { world: WorldState; onWorl
       </ul>
       {hero && <BillForm world={world} busy={busy} onCreate={(o) => act("bill_create", o)} />}
       <p className="muted small">Закон голосуется 4 дня и принимается, если «за» не меньше 60% голосов. Предлагать законы можно с 5-го уровня.</p>
+      </>}
     </section>
   );
 }

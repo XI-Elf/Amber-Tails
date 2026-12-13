@@ -66,17 +66,17 @@ export default function Knowledge({ signedIn }: { signedIn: boolean }) {
             {!section ? <>
               <h2>Amber Tails</h2>
               <p className="wiki-subtitle">Из Энциклопедии Amber Tails</p>
-              <aside className="wiki-infobox"><strong>Amber Tails</strong><dl>
+              <aside className="wiki-infobox"><img className="wiki-opening-art" src="/art/menu/world.webp" alt="" /><strong>Amber Tails</strong><dl>
                 <dt>Мир</dt><dd>Янтарный Уступ</dd>
                 <dt>Жанр</dt><dd>Приключение героя</dd>
                 <dt>Народы</dt><dd>Шесть игровых рас</dd>
                 <dt>Путь</dt><dd>Герой живёт сам</dd>
               </dl></aside>
-              <p><b>Amber Tails</b> («Амберские Хвосцы») — игра о герое, который путешествует по <a href="#/tab/world">Янтарному Уступу</a>, встречает существ, собирает вещи и принимает решения даже тогда, когда Хранитель отвлёкся. На востоке Уступ заканчивается <a href="#/tab/world">Великим Срывом</a>; за ним идут воздушные пути и летучие города.</p>
-              <p>Корабли здесь выращивают из хряща, жести и смолы, а громовые котлы иногда кусают механиков. Почётное общество вольных воздухоплавателей занимается официальной благотворительностью, которую остальные почему-то называют пиратством.</p>
+              <div className="wiki-lead"><img className="wiki-lead-art" src="/art/menu/world.webp" alt="Янтарный Уступ" /><p><b>Amber Tails</b> («Амберские Хвосцы») — игра о герое, который путешествует по <a href="#/tab/world">Янтарному Уступу</a>, встречает существ, собирает вещи и принимает решения даже тогда, когда Хранитель отвлёкся. На востоке Уступ заканчивается <a href="#/tab/world">Великим Срывом</a>; за ним идут воздушные пути и летучие города.</p>
+              <p>Корабли здесь выращивают из хряща, жести и смолы, а громовые котлы иногда кусают механиков. Почётное общество вольных воздухоплавателей занимается официальной благотворительностью, которую остальные почему-то называют пиратством.</p></div>
               <div className="wiki-toc"><strong>Содержание</strong><ol>{[
                 ["wiki-world", "Мир и герой"], ["wiki-index", "Разделы энциклопедии"], ["wiki-contribute", "Дополнения игроков"],
-              ].map(([id, label]) => <li key={id}><button type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}>{label}</button></li>)}</ol></div>
+              ].map(([id, label]) => <li key={id}><button type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>{label}</button></li>)}</ol></div>
               <h3 id="wiki-world">Мир и герой</h3>
               <p>Герой выбирает <a href="#/tab/knowledge/races">народ</a> и путь развития, встречает <a href="#/tab/knowledge/mobs">существ</a>, находит <a href="#/tab/knowledge/artifacts">артефакты</a> и участвует в жизни городов. Его имя ведёт на личную страницу, если владелец сделал её доступной.</p>
               <h3 id="wiki-index">Разделы энциклопедии</h3>

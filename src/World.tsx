@@ -43,7 +43,7 @@ function useMyHero(signedIn: boolean) {
   return hero;
 }
 
-export default function World() {
+export default function World({ section = "world" }: { section?: "world" | "fates" | "guilds" }) {
   const [ver, setVer] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [cell, setCell] = useState<[number, number] | null>(null);
@@ -67,6 +67,8 @@ export default function World() {
   const markers = useMemo<HeroMarker[]>(() => (hero && where ? [{
     name: hero.name, race: hero.race, raceName: RACE_ONE_TITLE(hero.race, hero.gender), mine: true, at: where.at, path: where.path, to: where.to, status: where.status, dead: hero.mode === "dead",
   }] : []), [hero, where]);
+
+  if (section !== "world") return <Politics section={section} world={w} onWorld={() => setVer((x) => x + 1)} />;
 
   return (
     <>
@@ -92,6 +94,8 @@ export default function World() {
           {Object.entries(RACE_COLORS).map(([r, c]) => <li key={r}><i className="hero-chip" style={{ background: c }} />{RACE_INFO[r]?.many ?? r}</li>)}
         </ul>
       )}
+      <section className={`map-selection${cell || p ? " is-open" : ""}`} aria-label="Выбранное место" onKeyDown={event => { if (event.key === "Escape") { setSel(null); setCell(null); } }}>
+      {(cell || p) && <button type="button" className="map-selection-close" onClick={() => { setSel(null); setCell(null); }}>Закрыть сведения</button>}
       {cell && <HexPanel key={`${cell[0]}:${cell[1]}`} cell={cell} ver={ver} signedIn={signedIn} onWorld={() => setVer((x) => x + 1)} />}
       {cell ? null : p ? (
         <div className="city">
@@ -127,6 +131,7 @@ export default function World() {
           </details>
         </div>
       ) : <p className="muted small">Ни город, ни земля не выбраны.</p>}
+      </section>
       {events.length > 0 && (
         <details open>
           <summary className="small">Летопись мира</summary>
@@ -137,7 +142,7 @@ export default function World() {
       )}
     </section>
     <Influence world={w} signedIn={signedIn} focusPlace={focus} ver={ver} />
-    <Politics world={w} onWorld={() => setVer((x) => x + 1)} />
+    <p className="world-section-links"><a href="#/tab/fates">Книга Судеб</a> · <a href="#/tab/guilds">Гильдии</a></p>
     </>
   );
 }

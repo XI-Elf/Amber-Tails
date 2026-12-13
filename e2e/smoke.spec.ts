@@ -73,3 +73,22 @@ test("no error reports leave the browser when monitoring is off", async ({ page,
   await expect(page.locator(".hero-head h2")).toHaveText(HERO_NAME);
   expect(external.filter((u) => /sentry/.test(u))).toEqual([]);
 });
+
+test("approved seven-tab navigation keeps each section live in dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#/tab/hero");
+  const nav = page.getByRole("navigation", { name: "Разделы игры", exact: true });
+  await expect(nav.getByRole("button")).toHaveCount(7);
+  for (const [name, route] of [["Персонажи", "characters"], ["Мир", "world"], ["Энциклопедия", "knowledge"], ["Книга Судеб", "fates"], ["Газета", "newspaper"], ["Гильдии", "guilds"], ["К игре", "hero"]]) {
+    await nav.getByRole("button", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#/tab/${route}$`));
+    await expect(page.locator(".painted-sky")).toBeVisible();
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator(".app")).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expectNoHorizontalScroll(page);
+  }
+  await expect(page.locator('[data-tab="guilds"] .nav-art')).toHaveCSS("background-image", /mockingbird-rest/);
+  await page.getByRole("button", { name: "Ещё", exact: true }).click();
+  await page.getByRole("navigation", { name: "Дополнительные разделы" }).getByRole("button", { name: "Коллекция", exact: true }).click();
+  await expect(page).toHaveURL(/#\/tab\/collection$/);
+});

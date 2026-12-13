@@ -1,34 +1,34 @@
-.hero-profile-page { max-width: 1220px; padding: 20px; background: #f7f2e7; }
+.hero-profile-page { max-width: 1220px; padding: 20px; background: var(--surface); }
 .hero-profile-page::after { display: none; }
-.hero-dossier { color: #292821; font: .95rem/1.48 Arial, sans-serif; }
-.dossier-heading { padding: 4px 2px 15px; border-bottom: 1px solid #c9c9c1; }
-.dossier-heading h2 { margin: 3px 0; font: 700 clamp(1.6rem, 3vw, 2.15rem) Arial, sans-serif; overflow-wrap: anywhere; }
-.dossier-heading h2 a { color: #27527a; }
-.dossier-heading p:last-child { margin: 0; color: #696b69; }
+.hero-dossier { color: var(--ink); font: .95rem/1.48 var(--f-body); }
+.dossier-heading { padding: 4px 2px 15px; border-bottom: 1px solid var(--line); }
+.dossier-heading h2 { margin: 3px 0; font: 400 clamp(2rem, 4vw, 3.5rem) var(--f-display); overflow-wrap: anywhere; }
+.dossier-heading h2 a { color: var(--teal); }
+.dossier-heading p:last-child { margin: 0; color: var(--muted); }
 .dossier-columns { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(240px, 1.25fr) minmax(190px, 1fr); gap: clamp(18px, 3vw, 42px); margin: 22px 0; align-items: start; }
 .dossier-columns--public { grid-template-columns: minmax(230px, 1.5fr) minmax(190px, 1fr); }
 .dossier-columns section { min-width: 0; }
-.dossier-columns h3, .dossier-chronicle h3, .dossier-bio h3, .dossier-mentions h3 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid #c5c9c8; color: #27608a; font: 700 1rem Arial, sans-serif; }
-.dossier-bio, .dossier-mentions { margin-top: 20px; padding-top: 12px; border-top: 1px solid #c9c9c1; }
+.dossier-columns h3, .dossier-chronicle h3, .dossier-bio h3, .dossier-mentions h3 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid var(--line); color: var(--teal); font: 700 1rem var(--f-body); }
+.dossier-bio, .dossier-mentions { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dossier-mentions li { margin-bottom: 10px; }
 .dossier-mentions p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dossier-portrait { float: left; width: min(42%, 130px); margin: 0 14px 10px 0; border: 1px solid #b8ab92; background: #e9dec4; }
 .dossier-portrait img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 .dossier-facts { margin: 0; display: grid; grid-template-columns: minmax(75px, .8fr) minmax(0, 1.4fr); gap: 6px 10px; font-size: .9rem; }
-.dossier-facts dt { color: #7e827e; }
+.dossier-facts dt { color: var(--muted); }
 .dossier-facts dd { margin: 0; overflow-wrap: anywhere; }
-.dossier-facts a, .dossier-list a, .dossier-chronicle a, .dossier-heading a { color: #27608a; text-decoration: none; }
+.dossier-facts a, .dossier-list a, .dossier-chronicle a, .dossier-heading a { color: var(--teal); text-decoration: none; }
 .dossier-facts a:hover, .dossier-list a:hover, .dossier-heading a:hover { text-decoration: underline; }
 .dossier-gear-row { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(75px, .8fr) minmax(0, 1.4fr) auto; gap: 10px; }
-.dossier-gear-row span { color: #46728b; font-variant-numeric: tabular-nums; }
+.dossier-gear-row span { color: var(--teal); font-variant-numeric: tabular-nums; }
 .dossier-equipment h3:not(:first-child) { margin-top: 32px; }
-.dossier-list { margin: 0; padding-left: 19px; }.dossier-list li { padding: 3px 0; }.dossier-list span { color: #7e827e; font-size: .8rem; margin-left: 5px; }
-.dossier-aside { margin: 22px 0 0; color: #7a766e; font-size: .85rem; font-style: italic; }
-.dossier-chronicle { margin-top: 22px; padding-top: 15px; border-top: 1px solid #c9c9c1; }
-.dossier-chronicle ul { padding: 0; margin: 0; list-style: none; max-width: 900px; }.dossier-chronicle li { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 7px 4px; border-bottom: 1px solid #e1ded6; }
-.dossier-chronicle time { color: #83827d; font-size: .85rem; }
-.dossier-sharing { margin: 20px 0 0; padding: 12px; border: 1px solid #c9c9c1; background: #f2efe7; }.dossier-sharing p { margin: 0 0 8px; }
-.encyclopedia-notes { clear: both; margin-top: 24px; padding-top: 12px; border-top: 1px solid #c9c9c1; }.encyclopedia-notes h3 { color: #333; font: normal 1.35rem Georgia,serif; }
+.dossier-list { margin: 0; padding-left: 19px; }.dossier-list li { padding: 3px 0; }.dossier-list span { color: var(--muted); font-size: .8rem; margin-left: 5px; }
+.dossier-aside { margin: 22px 0 0; color: var(--muted); font-size: .85rem; font-style: italic; }
+.dossier-chronicle { margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--line); }
+.dossier-chronicle ul { padding: 0; margin: 0; list-style: none; max-width: 900px; }.dossier-chronicle li { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.dossier-chronicle time { color: var(--muted); font-size: .85rem; }
+.dossier-sharing { margin: 20px 0 0; padding: 12px; border: 1px solid var(--line); background: var(--surface-2); }.dossier-sharing p { margin: 0 0 8px; }
+.encyclopedia-notes { clear: both; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }.encyclopedia-notes h3 { color: #333; font: normal 1.35rem var(--f-display); }
 .encyclopedia-notes textarea { display: block; width: 100%; resize: vertical; font: inherit; }.encyclopedia-notes .lore-text { overflow-wrap: anywhere; white-space: pre-wrap; }
 @media(max-width:800px) { .dossier-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }.dossier-achievements { grid-column: 1 / -1; }.dossier-achievements .dossier-facts { max-width: 500px; } }
 @media(max-width:800px) { .dossier-columns--public .dossier-achievements { grid-column: auto; } }

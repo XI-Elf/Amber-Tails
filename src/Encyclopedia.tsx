@@ -66,7 +66,7 @@ function OfficialArticle({ kind, id }: { kind: LoreKind; id: string }) {
       <aside className="wiki-infobox wiki-infobox--race"><strong>{race.many}</strong>
         <img src={`/art/profile/${id.toLowerCase()}-m.webp`} alt={`${race.one[0]} — иллюстрация`} loading="lazy" />
         <dl><dt>Варианты</dt><dd>{race.one.join(" · ")}</dd><dt>Поселения</dt><dd>{race.home}</dd></dl></aside>
-      <p>{race.desc}</p><h3>Внешность</h3><p>{race.look}</p>
+      <div className="wiki-lead"><img className="wiki-lead-art" src={`/art/profile/${id.toLowerCase()}-f.webp`} alt={race.one[1]} /><p>{race.desc}</p></div><h3>Внешность</h3><p>{race.look}</p>
       <h3>Культура и образ жизни</h3><p>{race.culture}</p>
       <h3>Где живут</h3><p>{race.home}</p>
       <h3>Особенность</h3><p>{race.quirk}</p>
