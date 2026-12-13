@@ -449,7 +449,8 @@ input.hp { position: absolute; left: -10000px; width: 1px; height: 1px; opacity:
 .now { border-top:3px solid var(--teal); }.gear,.away-panel { border-top:3px solid var(--amber); }
 .city { padding:18px; background:var(--surface); border:1px solid var(--line); }
 .terrain-cell:hover { stroke:#806b4c; stroke-opacity:.8; stroke-width:.04; }
-.city-pin:focus-visible { outline:none; }.city-pin:focus-visible .city-seal { stroke:#c58a35; stroke-width:.12; }
+/* no browser focus ring on map marks: inside the scaled SVG Chrome draws it as a huge black-and-white disc after a tap */
+.city-pin:focus, .hero-dot:focus { outline:none; }.city-pin:focus-visible .city-seal { stroke:#c58a35; stroke-width:.12; }
 .diary-page { max-width:1000px; margin-inline:auto; padding:clamp(20px,4vw,48px); }
 .diary-page .diary { max-height:none; }.diary-page .diary li { padding:12px 0; }
 @media(max-width:680px) { .card { padding:20px 14px; }.race-plates { grid-template-columns:1fr; } }
