@@ -92,3 +92,28 @@ test("approved seven-tab navigation keeps each section live in dark mode", async
   await page.getByRole("navigation", { name: "Дополнительные разделы" }).getByRole("button", { name: "Коллекция", exact: true }).click();
   await expect(page).toHaveURL(/#\/tab\/collection$/);
 });
+
+test("map markers retain cell scale and city details stay below the map", async ({ page }) => {
+  await page.goto("/#/tab/world");
+  const map = page.locator('.world-map svg');
+  const pin = page.locator('.city-pin').first();
+  await pin.waitFor();
+  for (let step = 0; step < 3; step++) {
+    if (step) await page.getByRole('button', { name: 'Приблизить', exact: true }).click();
+    const dimensions = await pin.evaluate(el => {
+      const icon = el.querySelector('.city-seal')!.getBoundingClientRect();
+      const svg = el.ownerSVGElement!.getBoundingClientRect();
+      return { width: icon.width / svg.width, height: icon.height / svg.height };
+    });
+    expect(dimensions.width).toBeLessThan(.15);
+    expect(dimensions.height).toBeLessThan(.2);
+  }
+  await pin.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.map-selection .city')).toBeVisible();
+  await expect(page.locator('.map-selection')).toHaveCSS('position', 'static');
+  const mapBox = await map.boundingBox();
+  const details = await page.locator('.map-selection').boundingBox();
+  expect(details!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height);
+  await expectNoHorizontalScroll(page);
+});

@@ -389,13 +389,8 @@ export default memo(function WorldMap({ heroTown, sel, onSelect, sizes, ver, sel
         return (
           <g key={c.id} className="city-pin" role="button" tabIndex={0} aria-label={`${c.name}: ${cityRank(size)}`} aria-pressed={chosen} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(c.id); } }} onClick={(e) => { e.stopPropagation(); onSelect(c.id); }} style={{ cursor: "pointer" }}>
             <title>{`${c.name}: ${cityRank(size)}, размер ${size}${flying ? ", летучий город" : ""}`}</title>
-            <g transform={`translate(${cx} ${cy}) scale(${1 / view.s})`}>
-              <circle r={0.7} fill="transparent" />
-              {size <= 4 ? <path className="city-seal" d={size <= 2 ? "M-.36 .3V-.12L0-.4L.36-.12V.3Z" : "M0-.53 .53 0 0 .53-.53 0Z"} fill={mine ? "#e2c693" : "#f1e5c8"} stroke={chosen ? "#a66f28" : "#1f4a45"} strokeWidth={chosen ? 2 : 1} vectorEffect="non-scaling-stroke" />
-                : <circle className="city-seal" r={0.5} fill={mine ? "#e2c693" : "#f1e5c8"} stroke={chosen ? "#a66f28" : "#1f4a45"} strokeWidth={chosen ? 2 : 1} vectorEffect="non-scaling-stroke" />}
-              {size > 6 && <circle r={0.6} fill="none" stroke="#1f4a45" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-              <path d={cityIcon(0, 0, size)} fill="#1f4a45" />
-            </g>
+            <polygon className="city-seal" points={hexPoints(c.x, c.y, 0.92)} fill={mine ? "#e2c693" : "#f1e5c8"} stroke={chosen ? "#a66f28" : "#1f4a45"} strokeWidth={chosen ? 0.12 : 0.06} />
+            <path d={cityIcon(cx, cy, size)} fill="#1f4a45" />
           </g>
         );
       })}
@@ -449,7 +444,7 @@ function HeroDots({ heroes, ts }: { heroes: HeroMarker[]; ts: number }) {
             {h.mine && <circle className="hero-halo" cx={h.at[0]} cy={h.at[1]} r={r * 1.9} fill={c} opacity={0.28} />}
             <circle cx={h.at[0]} cy={h.at[1]} r={r * k} fill={c} stroke="#fffaf2" strokeWidth={0.09 * ts} />
             <circle cx={h.at[0]} cy={h.at[1]} r={r * k + 0.045 * ts} fill="none" stroke="#1d1208" strokeWidth={0.035 * ts} />
-            {h.mine && <path d={`M${h.at[0]} ${h.at[1]-r*1.5}l${r*.6} ${r*1.5}l${-r*.6} ${r*.5}l${-r*.6} ${-r*.5}Z`} fill="#c58a35" stroke="#1f4a45" strokeWidth={0.035*ts} />}
+            {h.mine && <circle cx={h.at[0]} cy={h.at[1]} r={r * 0.36} fill="#fffaf2" />}
           </a>
         );
       })}
