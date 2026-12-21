@@ -121,7 +121,6 @@ export function AwayPanel({ h }: { h: HeroState }) {
         <span className="muted small">с {fullText(from)} по {timeText(away.t)}</span>
       </div>
       <p className="away-sum">{summary.charAt(0).toUpperCase() + summary.slice(1)}</p>
-      {/больше 3 суток/.test(away.text) && <p className="muted small">Без вас герой живёт не больше трёх суток подряд, поэтому в сводке только последние 3 суток.</p>}
       {highlights.length > 0 && (
         <>
           <p className="muted small">Главное (остальное в дневнике ниже):</p>

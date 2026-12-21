@@ -25,7 +25,8 @@ export { ARCHETYPE_LEVEL, CLASS_LEVEL, classOptions, HERO_ARCHETYPES, HERO_CLASS
 export { ABILITIES, ARCHETYPES, ARTIFACT_EFFECTS, CARDS, COLLECTION, COMPANION_ABILITIES, HABITS, RACES, SLOTS };
 
 export const TICK_SEC = 15;
-export const MAX_CATCHUP_TICKS = Math.floor((3 * 24 * 3600) / TICK_SEC); // 3 days
+/** offline progress has no limit; one request lives at most this many ticks (30 days), the rest is lived on the next requests */
+export const CATCHUP_TICKS_PER_CALL = Math.floor((30 * 24 * 3600) / TICK_SEC);
 export const DIARY_LIMIT = 80; // journal: every recent entry (The Tale: MESSAGES_LOG_LENGTH)
 export const CHRONICLE_LIMIT = 500; // diary: important events only, kept much longer (The Tale: DIARY_LOG_LENGTH)
 export const HELP_COST = 30;
@@ -247,6 +248,8 @@ export interface HeroState {
   placeId?: number;
   /** world: actions for the shared world, applied by the server after saving (see world.ts applyWorldAction) */
   worldOutbox?: WorldAction[];
+  /** an absence that is still being lived over several requests: when it began and the counters before it (for the summary) */
+  awayPending?: AwayBefore & { from: number };
   /** city layout the ids of this hero refer to (world CITY_LAYOUT) */
   cities?: number;
   quest: Quest | null; monster: Monster | null; heroFx: Effects;
@@ -2702,15 +2705,35 @@ export function durationText(sec: number) {
   return `${m} мин`;
 }
 
-export function advance(h: HeroState, lastTick: number, now: number): number {
-  let ticks = Math.floor((now - lastTick) / (TICK_SEC * 1000));
-  if (ticks <= 0) return lastTick;
-  let start = lastTick;
-  if (ticks > MAX_CATCHUP_TICKS) { start = now - MAX_CATCHUP_TICKS * TICK_SEC * 1000; ticks = MAX_CATCHUP_TICKS; }
-  const capped = start > lastTick;
-  const before = { ...h.stats, level: h.level, coll: h.collection.length, gear: gearPower(h), cards: h.cards.length + h.stats.cardsUsed, companion: h.companion?.name };
-  for (let i = 1; i <= ticks; i++) step(h, start + i * TICK_SEC * 1000);
-  if (ticks >= 40) {
+interface AwayBefore { kills: number; quests: number; deaths: number; goldEarned: number; level: number; coll: number; gear: number; cards: number; companion?: string }
+const awaySnapshot = (h: HeroState): AwayBefore => ({ kills: h.stats.kills, quests: h.stats.quests, deaths: h.stats.deaths, goldEarned: h.stats.goldEarned,
+  level: h.level, coll: h.collection.length, gear: gearPower(h), cards: h.cards.length + h.stats.cardsUsed, companion: h.companion?.name });
+
+/**
+ * Lives the ticks between lastTick and now. There is no limit on the absence: a long one is lived in parts of at most
+ * `maxTicks` ticks (and, with `deadline`, until that wall-clock time), the returned tick tells where the hero stopped,
+ * and the next call goes on from there. The «Пока Янтарный дух дремал» summary covers the whole absence and is written
+ * once the hero has caught up.
+ */
+export function advance(h: HeroState, lastTick: number, now: number, opts: { maxTicks?: number; deadline?: number } = {}): number {
+  const TICK_MS = TICK_SEC * 1000;
+  const total = Math.floor((now - lastTick) / TICK_MS);
+  if (total <= 0) return lastTick;
+  const limit = Math.min(total, Math.max(1, opts.maxTicks ?? CATCHUP_TICKS_PER_CALL));
+  const pending = h.awayPending;
+  const from = pending?.from ?? lastTick;
+  const before: AwayBefore = pending ?? awaySnapshot(h);
+  let done = 0;
+  while (done < limit) {
+    step(h, lastTick + (done + 1) * TICK_MS);
+    done++;
+    if (opts.deadline !== undefined && done % 1024 === 0 && Date.now() >= opts.deadline) break;
+  }
+  const reached = lastTick + done * TICK_MS;
+  if (done < total) { h.awayPending = { ...before, from }; return reached; }
+  delete h.awayPending;
+  const lived = Math.floor((reached - from) / TICK_MS);
+  if (lived >= 40) {
     const n = (x: number) => x.toLocaleString("ru-RU");
     const parts = [`побед: ${n(h.stats.kills - before.kills)}`, `заданий: ${n(h.stats.quests - before.quests)}`, `золота добыто: ${n(h.stats.goldEarned - before.goldEarned)}`];
     if (h.level > before.level) parts.push(`уровень: ${before.level} → ${h.level}`);
@@ -2720,10 +2743,9 @@ export function advance(h: HeroState, lastTick: number, now: number): number {
     const newCards = h.cards.length + h.stats.cardsUsed - before.cards;
     if (newCards > 0) parts.push(`новых карт: ${newCards}`);
     if (h.companion?.name !== before.companion) parts.push(h.companion ? `новый спутник: ${h.companion.name}` : `спутник ${before.companion} ушёл`);
-    const span = capped ? `больше 3 суток; герой прожил последние 3 из них` : durationText(ticks * TICK_SEC);
-    log(h, now, "away", `Пока Янтарный дух дремал (${span}): ${parts.join(", ")}.`, true, lastTick);
+    log(h, now, "away", `Пока Янтарный дух дремал (${durationText(lived * TICK_SEC)}): ${parts.join(", ")}.`, true, from);
   }
-  return start + ticks * TICK_SEC * 1000;
+  return reached;
 }
 
 // ---------- player actions ----------

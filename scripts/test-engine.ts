@@ -1,5 +1,5 @@
 // Engine checks: run with `npm test`. Plain assertions, no framework.
-import { CARDS, combineCards, combinePlan, COMBINE_ERRORS, MAX_CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
+import { advance, CATCHUP_TICKS_PER_CALL, CARDS, combineCards, combinePlan, COMBINE_ERRORS, MAX_CARDS, newHero, newQuest, step, useCard, migrate, gearPower, TICK_SEC, normalActionPrice, pendingPick, pickArchetype, pickClass, heroClassOptions, abilityChoices, heroAttack, type HeroState, type Artifact,
   contentLevel, CONTENT_LEVEL_ABOVE, changeCardOptions, habitCardAmount, habitCardOptions, cardGoldAt, cardExpAt, cardMod, cardInvMod, STASH_MAX, HABIT_LIMIT, GIVE_COMMON_CARDS, CARD_MAX_POWER, TOP_CARD_POINTS_BONUS, RISK_LEVELS, artifactEffect, bagSize, MOD, heroBattleAbilities, habitText } from "../api/_lib/engine.js";
 import { ARTIFACTS, ARTIFACT_EFFECTS, COMPANION_ABILITIES, SLOTS } from "../api/_lib/tale.js";
 import { PERSONS, PLACES } from "../api/_lib/world.js";
@@ -449,6 +449,36 @@ for (let n = 0; n < 40; n++) {
   check("short teleport: a third of the leg", (a.quest!.task as any)?.progress === 10, JSON.stringify(a.quest!.task));
   const b = mk(); useCard(b, give(b, cardId("LongTeleport")), T);
   check("long teleport: to the end of the leg", !b.quest!.task && b.quest!.pos?.at === 1, JSON.stringify(b.quest!.pos));
+}
+// offline progress: no limit on the absence; a long one is lived in parts and summed up once
+{
+  const DAY = 86400e3, TICKS_PER_DAY = 86400 / TICK_SEC;
+  const awayLog = (h: HeroState) => (h.chronicle ?? []).filter((e) => e.kind === "away");
+  const a = newHero("Долгий", "m", 0);
+  const r = advance(a, 0, 10 * DAY, { maxTicks: 20 * TICKS_PER_DAY });
+  check("10 days away are lived in full", a.stats.ticks === 10 * TICKS_PER_DAY && r === 10 * DAY, `${a.stats.ticks}`);
+  check("one summary for the absence", awayLog(a).length === 1 && awayLog(a)[0].from === 0 && /10 сут/.test(awayLog(a)[0].text), JSON.stringify(awayLog(a)));
+  check("no «3 days» cap text", !/больше 3 суток/.test(awayLog(a)[0]?.text ?? ""));
+
+  const b = newHero("Частями", "f", 0);
+  const now = 10 * DAY + 7000; // not a whole number of ticks: the remainder waits for the next tick
+  let t = 0, calls = 0;
+  while (calls < 20) { const nt = advance(b, t, now, { maxTicks: 3 * TICKS_PER_DAY }); calls++; if (nt === t) break; t = nt;
+    if (t < 10 * DAY) check("pending summary while behind", !!b.awayPending && b.awayPending.from === 0 && awayLog(b).length === 0); }
+  check("parts: all ticks lived", b.stats.ticks === 10 * TICKS_PER_DAY && t === 10 * DAY, `${b.stats.ticks} ${t}`);
+  check("parts: 3+3+3+1 days, then nothing left", calls === 5, String(calls));
+  check("parts: one summary covering the whole absence", awayLog(b).length === 1 && awayLog(b)[0].from === 0 && /10 сут/.test(awayLog(b)[0].text) && !b.awayPending, JSON.stringify(awayLog(b)));
+  check("parts: summary counts all wins", (awayLog(b)[0]?.text ?? "").includes(`побед: ${b.stats.kills.toLocaleString("ru-RU")}`), awayLog(b)[0]?.text);
+  check("parts: the pending state survives migrate", (() => { const c = newHero("М", "m", 0); advance(c, 0, 5 * DAY, { maxTicks: TICKS_PER_DAY }); return !!migrate(JSON.parse(JSON.stringify(c))).awayPending; })());
+
+  const d = newHero("Спешащий", "m", 0);
+  const nd = advance(d, 0, 400 * DAY, { deadline: 0 }); // the deadline has passed: stop after the first block of ticks, but move on
+  check("deadline stops early but progresses", nd > 0 && nd < 400 * DAY && d.stats.ticks === 1024, `${d.stats.ticks}`);
+  const e = newHero("Обычный", "f", 0);
+  advance(e, 0, 400 * DAY);
+  check("default part is 30 days", e.stats.ticks === CATCHUP_TICKS_PER_CALL && CATCHUP_TICKS_PER_CALL === 30 * TICKS_PER_DAY);
+  const f = newHero("Короткий", "m", 0);
+  check("short absence: no summary", advance(f, 0, 5 * 60e3) === 5 * 60e3 && awayLog(f).length === 0 && !f.awayPending);
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
