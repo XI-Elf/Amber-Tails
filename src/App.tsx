@@ -24,7 +24,7 @@ import Account, { NewPassword } from "./Account";
 import Newspaper from "./Newspaper";
 import Moderation from "./Moderation";
 import { Badge, Chapter, DuskScene, Icon } from "./ui/Ornament";
-import { CardFan, GameCard } from "./ui/GameCard";
+import { CardFan, CardGrid, GameCard } from "./ui/GameCard";
 
 type Tab = "characters" | "fates" | "guilds" | "hero" | "world" | "arena" | "knowledge" | "collection" | "diary" | "top" | "newspaper" | "moderation" | "account" | "about";
 const PRIMARY_TABS: [Tab, string][] = [
@@ -373,6 +373,7 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
   const toggle = (i: number) => setPicked(() => picked.includes(i) ? picked.filter((x) => x !== i).map((x) => [x, h.cards[x]])
     : picked.length >= COMBINE_MAX ? picked.map((x) => [x, h.cards[x]]) : [...picked, i].map((x) => [x, h.cards[x]]));
   const stop = () => { setMerging(false); setPicked([]); };
+  const Cards = merging ? CardGrid : CardFan;
   async function combine() {
     setBusy(true);
     await call("combine", { indices: picked });
@@ -390,8 +391,8 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
         )}
       </div>
       {merging && (
-        <div className="combine-panel">
-          <p className="small">Отметьте карты одной редкости. Одна карта даёт случайную карту редкостью ниже, две — случайную другую карту
+        <>
+          <p className="small combine-help">Отметьте карты одной редкости. Одна карта даёт случайную карту редкостью ниже, две — случайную другую карту
             той же редкости, три — случайную карту редкостью выше. Некоторые одинаковые карты складываются в особые.</p>
           <div className="combine-bar" aria-live="polite">
             <span className="small">
@@ -400,14 +401,14 @@ function HandOfCards({ h, call }: { h: HeroState; call: (action: string, extra?:
             </span>
             <button disabled={!plan || "error" in plan || busy} onClick={combine}>Превратить</button>
           </div>
-        </div>
+        </>
       )}
       {h.cards.length === 0 ? <p className="muted small">Новая карта приходит раз в 2 часа.</p> : (
-        <CardFan label="Карты Хранителя">
+        <Cards label="Карты Хранителя">
           {h.cards.map((c, i) => <HandCard key={`${i}:${c}`} h={h} id={c} meta={h.cardMeta?.[i] ?? null}
             pick={merging ? { on: picked.includes(i), toggle: () => toggle(i) } : undefined}
             onUse={(value) => call("card", value === undefined ? { index: i } : { index: i, value })} />)}
-        </CardFan>
+        </Cards>
       )}
     </>
   );
