@@ -17,15 +17,17 @@ export function artSlug(name: string) {
 
 type ArtEntry = { file: string; thumb?: string; focus?: [number, number] };
 let manifest: Promise<Record<string, ArtEntry>> | null = null;
+let loaded: Record<string, ArtEntry> | null = null; // once known, new cards are painted from the first frame
 function cardArtManifest() {
   manifest ??= fetch("/art/manifest.json")
     .then((r) => (r.ok && (r.headers.get("content-type") ?? "").includes("json") ? r.json() : {}))
     .then((m: { cards?: Record<string, ArtEntry> }) => m?.cards ?? {})
-    .catch(() => ({}));
+    .catch(() => ({}))
+    .then((m: Record<string, ArtEntry>) => (loaded = m));
   return manifest;
 }
 function useCardArt(title: string): ArtEntry | null {
-  const [art, setArt] = useState<ArtEntry | null>(null);
+  const [art, setArt] = useState<ArtEntry | null>(() => loaded?.[artSlug(title)] ?? null);
   useEffect(() => { let live = true; cardArtManifest().then((m) => live && setArt(m[artSlug(title)] ?? null)); return () => { live = false; }; }, [title]);
   return art;
 }
@@ -114,6 +116,11 @@ export function GameCard({ title, subtitle, rarity, effect, when, text, picked, 
       {picked && <span className="gc-check" aria-hidden>✓</span>}
     </article>
   );
+}
+
+/** Every card whole, side by side: used while combining, when several cards are compared and marked. */
+export function CardGrid({ children, label }: { children: ReactNode; label: string }) {
+  return <div className="card-grid" role="group" aria-label={label}>{children}</div>;
 }
 
 /* ---------- the hand: a swipeable fan ---------- */
